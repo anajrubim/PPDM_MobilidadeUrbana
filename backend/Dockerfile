@@ -18,6 +18,7 @@ RUN npm ci --omit=dev --no-audit --no-fund && npm cache clean --force
 COPY --from=build /app/dist ./dist
 ARG APP_VERSION=dev
 ENV APP_VERSION=$APP_VERSION
+RUN mkdir -p /app/uploads && chown node:node /app/uploads
 USER node
 EXPOSE 3333 3443
 HEALTHCHECK --interval=30s --timeout=5s --retries=3 CMD wget -qO- http://127.0.0.1:3333/api/v1/health || exit 1

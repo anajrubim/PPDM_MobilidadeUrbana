@@ -129,8 +129,8 @@ describe('US29 — proteção dos dados de localização', () => {
 
   it('em produção o PUBLIC_SHARE_URL é obrigatório', async () => {
     const { loadConfig } = await import('../src/config.js');
-    expect(() => loadConfig({ NODE_ENV: 'production', JWT_SECRET: 'x'.repeat(40) })).toThrow(/PUBLIC_SHARE_URL/);
-    expect(loadConfig({ NODE_ENV: 'production', JWT_SECRET: 'x'.repeat(40), PUBLIC_SHARE_URL: 'https://a.b/s' }).PUBLIC_SHARE_URL).toBe('https://a.b/s');
+    expect(() => loadConfig({ NODE_ENV: 'production', MFA_ENC_KEY: Buffer.alloc(32, 7).toString('base64'), CARD_HASH_KEY: 'k'.repeat(32), JWT_SECRET: 'x'.repeat(40) })).toThrow(/PUBLIC_SHARE_URL/);
+    expect(loadConfig({ NODE_ENV: 'production', MFA_ENC_KEY: Buffer.alloc(32, 7).toString('base64'), CARD_HASH_KEY: 'k'.repeat(32), JWT_SECRET: 'x'.repeat(40), PUBLIC_SHARE_URL: 'https://a.b/s' }).PUBLIC_SHARE_URL).toBe('https://a.b/s');
   });
 
   it('o token do link nunca vai para o log', async () => {

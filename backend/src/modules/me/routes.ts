@@ -7,7 +7,9 @@ import { AppError, badRequest, notFound } from '../../lib/errors.js';
 import { haversine, polylineLength, type LatLng } from '../../lib/geo.js';
 import { dbId, idParam, parse, personName } from '../../lib/http.js';
 import { hashPassword, passwordSchema, verifyPassword } from '../../lib/password.js';
-import { invalidateResetLinks, sessionFor } from '../auth/routes.js';
+import { audit, clientIp } from '../../lib/audit.js';
+import { invalidateResetLinks } from '../auth/routes.js';
+import { issueSession } from '../auth/sessions.js';
 import { findUserById, toPublicUser, type UserRow } from '../auth/user-repo.js';
 import { ratingSummaries } from '../community/ratings.js';
 import { alertDto } from '../realtime/service-alerts.js';
@@ -16,6 +18,8 @@ import { clockFor, predictedArrivals } from '../realtime/simulation.js';
 import type { Network, NetworkCache } from '../transit/network.js';
 import { lineSummary } from '../transit/routes.js';
 import { isOperating } from '../transit/schedule.js';
+import { listZones, savingsVsCar } from '../fares/fares.js';
+import { awardBoarding } from '../gamification/rules.js';
 
 export interface TripLeg {
   lineId: number;
@@ -42,6 +46,7 @@ interface TripRow {
   walk_min: number;
   completed_at: Date | null;
   created_at: Date;
+  boarding_outcome: 'ok' | 'missed' | 'wrong_bus' | null;
 }
 
 const tripDto = (t: TripRow) => ({
@@ -57,6 +62,7 @@ const tripDto = (t: TripRow) => ({
   transfers: t.transfers,
   legs: t.legs,
   completedAt: t.completed_at?.toISOString() ?? null,
+  boardingOutcome: t.boarding_outcome,
   createdAt: t.created_at.toISOString(),
 });
 
@@ -150,20 +156,26 @@ export function meRoutes(deps: Deps, cache: NetworkCache, services: Services): R
     // Um link de "esqueci minha senha" pedido antes não pode desfazer a troca
     await invalidateResetLinks(db, user.id, clock());
     // Sessões antigas ficam inválidas; esta recebe um token novo
-    res.json({ data: sessionFor(config.JWT_SECRET, rows[0]!) });
+    await db.query('UPDATE sessions SET revoked_at = now() WHERE user_id = $1 AND revoked_at IS NULL', [user.id]);
+    void audit(db, { actorId: user.id, action: 'auth.password_changed', entity: 'user', entityId: user.id, ip: clientIp(req) }, deps.logger);
+    res.json({ data: await issueSession(db, config.JWT_SECRET, rows[0]!, req) });
   });
 
   // ---------- Favoritos (US11) ----------
   const listFavorites = async (userId: string) => {
     const net = await cache.get();
     const [{ rows }, ratings] = await Promise.all([
-      db.query<{ line_id: number }>('SELECT line_id FROM favorites WHERE user_id = $1 ORDER BY created_at', [userId]),
+      db.query<{ line_id: number; icon: string | null; color: string | null }>(
+        'SELECT line_id, icon, color FROM favorites WHERE user_id = $1 ORDER BY created_at',
+        [userId],
+      ),
       ratingSummaries(db),
     ]);
     const ids = new Set(rows.map((f) => f.line_id));
+    // RF47 — ícone/cor escolhidos; US33 — favorita de linha arquivada continua na lista ("Linha desativada")
     return rows.flatMap((f) => {
       const line = net.lineById.get(f.line_id);
-      return line ? [lineSummary(line, ids, ratings)] : [];
+      return line ? [{ ...lineSummary(line, ids, ratings), favoriteIcon: f.icon, favoriteColor: f.color }] : [];
     });
   };
 
@@ -274,6 +286,28 @@ export function meRoutes(deps: Deps, cache: NetworkCache, services: Services): R
     res.json({ data: tripDto(rows[0]) });
   });
 
+  // RF81 — fim da viagem ativa: deu certo / perdi o ônibus / peguei o errado (+ distância real percorrida)
+  r.post('/trips/:id/outcome', async (req, res) => {
+    const id = parse(z.uuid('Id inválido'), req.params.id);
+    const body = parse(
+      z.object({ outcome: z.enum(['ok', 'missed', 'wrong_bus']), distanceM: z.number().int().min(0).max(500_000).optional() }),
+      req.body,
+    );
+    const userId = currentUser(req).id;
+    const now = clock();
+    const { rows } = await db.query<TripRow>(
+      `UPDATE trips SET boarding_outcome = $3,
+              kind = CASE WHEN $3 = 'ok' THEN 'completed' ELSE kind END,
+              completed_at = CASE WHEN $3 = 'ok' THEN COALESCE(completed_at, $4) ELSE completed_at END,
+              distance_m = CASE WHEN $3 = 'ok' AND $5::int IS NOT NULL AND $5::int > 0 THEN $5::int ELSE distance_m END
+        WHERE id = $1 AND user_id = $2 RETURNING *`,
+      [id, userId, body.outcome, now, body.distanceM ?? null],
+    );
+    if (!rows[0]) throw notFound('Viagem');
+    const points = await awardBoarding(db, deps.push, userId, id, now);
+    res.json({ data: { ...tripDto(rows[0]), pointsAwarded: points } });
+  });
+
   r.delete('/trips/:id', async (req, res) => {
     const { rowCount } = await db.query('DELETE FROM trips WHERE id = $1 AND user_id = $2', [
       parse(z.uuid('Id inválido'), req.params.id),
@@ -364,6 +398,26 @@ export function meRoutes(deps: Deps, cache: NetworkCache, services: Services): R
     ]);
     const favIds = new Set(favorites.map((f) => f.id));
 
+    // RF77 — economia estimada no mês (desde o dia 1, fuso de SP) em relação a fazer as mesmas viagens de carro
+    const [zones, monthTrips] = await Promise.all([
+      listZones(db),
+      db.query<{ distance_m: number; duration_min: number; origin_stop_id: number | null; dest_stop_id: number | null }>(
+        `SELECT distance_m, duration_min, origin_stop_id, dest_stop_id FROM trips
+          WHERE user_id = $1 AND kind = 'completed'
+            AND created_at >= date_trunc('month', $2::timestamptz AT TIME ZONE 'America/Sao_Paulo') AT TIME ZONE 'America/Sao_Paulo'`,
+        [userId, now],
+      ),
+    ]);
+    const zoneFare = new Map(zones.map((z) => [z.id, z.fareCents]));
+    const fareOfStop = (id: number | null) => (id != null ? zoneFare.get(net.stops.get(id)?.zoneId ?? -1) : undefined) ?? zones[0]?.fareCents ?? 0;
+    const savings = savingsVsCar(
+      monthTrips.rows.map((t) => ({
+        distanceM: t.distance_m,
+        durationMin: t.duration_min,
+        fareCents: Math.max(fareOfStop(t.origin_stop_id), fareOfStop(t.dest_stop_id)),
+      })),
+    );
+
     res.json({
       data: {
         favorites,
@@ -376,6 +430,7 @@ export function meRoutes(deps: Deps, cache: NetworkCache, services: Services): R
         },
         // US17/US20 — sininho com o número de não lidas e avisos ativos das favoritas
         unreadNotifications: unread.rows[0]!.n,
+        savings,
         alerts: active.filter((a) => favIds.has(a.lineId)).map((a) => alertDto(a, now)),
       },
     });

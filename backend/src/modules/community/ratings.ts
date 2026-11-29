@@ -1,3 +1,4 @@
+import { awardRating } from '../gamification/rules.js';
 import { Router, type RequestHandler } from 'express';
 import { z } from 'zod';
 import type { Deps } from '../../app.js';
@@ -119,6 +120,8 @@ export function ratingRoutes(deps: Deps, cache: NetworkCache, requireAuth: Reque
       [userId, line.id, b.score, b.comment || null, clock()],
     );
     const row = rows[0]!;
+    // US57 — avaliação com comentário vale pontos (1 vez por linha a cada 30 dias)
+    await awardRating(db, deps.push, userId, line.id, b.comment ?? null, clock());
     res.status(row.inserted ? 201 : 200).json({ data: { rating: ratingDto(row, userId), summary: await lineRating(db, line.id) } });
   });
 

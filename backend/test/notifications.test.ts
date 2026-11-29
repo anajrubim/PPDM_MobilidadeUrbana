@@ -98,7 +98,7 @@ describe('US17 — notificações de atrasos e mudanças de itinerário', () => 
     });
     ctx.app.services.alerts.invalidate();
     const t = await ctx.app.services.monitor.tick();
-    expect(t).toEqual({ serviceAlerts: 0, delays: 0, proximity: 0 });
+    expect(t).toEqual({ serviceAlerts: 0, delays: 0, proximity: 0, dailySummaries: 0 });
   });
 });
 

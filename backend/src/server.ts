@@ -8,6 +8,7 @@ import { runMigrations } from './db/migrator.js';
 import { createPool } from './db/pool.js';
 import { createMailer } from './lib/mailer.js';
 import { expoPush, noPush } from './modules/notifications/push.js';
+import { listenNetworkChanges } from './modules/transit/network-listener.js';
 
 const config = loadConfig();
 const logger = pino({
@@ -43,6 +44,8 @@ const deps: Deps = {
 const app = createApp(deps);
 // US17/US18 — verificação periódica de atrasos, avisos de itinerário e ônibus chegando aos pontos
 app.services.monitor.start(config.MONITOR_INTERVAL_S);
+// A-04 — recarrega a rede quando outra instância grava linhas/paradas
+const stopListening = listenNetworkChanges(config.DATABASE_URL, app.cache, logger);
 if (config.MONITOR_INTERVAL_S > 0) logger.info(`Monitor de atrasos e alertas a cada ${config.MONITOR_INTERVAL_S} s (push: ${config.PUSH_PROVIDER})`);
 const servers: (http.Server | https.Server)[] = [];
 
@@ -72,6 +75,7 @@ if (config.NODE_ENV !== 'production') {
 const shutdown = () => {
   logger.info('encerrando...');
   app.services.monitor.stop();
+  void stopListening();
   let open = servers.length;
   for (const s of servers) {
     s.close(() => {

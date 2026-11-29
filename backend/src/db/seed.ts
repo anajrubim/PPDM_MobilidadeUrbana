@@ -10,6 +10,7 @@ import { seedNetwork } from './demo-data.js';
 import { runMigrations } from './migrator.js';
 import { createPool } from './pool.js';
 import { seedSprint2 } from './demo-sprint2.js';
+import { DEMO_ADMIN, seedSprint3 } from './demo-sprint3.js';
 
 const config = loadConfig();
 // A conta de demonstração tem senha conhecida: nunca rodar contra produção por acidente
@@ -90,9 +91,13 @@ if (!found.rows[0]) {
 // ---------- Sprint 2: comunidade, avisos de serviço e alertas ----------
 await seedSprint2(db, email);
 
+// ---------- Sprint 3: zonas, admin com 2FA, lugares, uso para os relatórios ----------
+await seedSprint3(db, config, email);
+
 const counts = await db.query<{ lines: number; stops: number }>(
   'SELECT (SELECT count(*)::int FROM lines) AS lines, (SELECT count(*)::int FROM stops) AS stops',
 );
 console.log(`Seed concluído: ${counts.rows[0]!.lines} linhas, ${counts.rows[0]!.stops} paradas.`);
 console.log(`  Usuária de demonstração: ${email} / Senha@123`);
+console.log(`  Admin de demonstração: ${DEMO_ADMIN.email} / ${DEMO_ADMIN.password} (2FA: segredo ${DEMO_ADMIN.totpSecret}; "npm run totp" mostra o código)`);
 await db.end();
