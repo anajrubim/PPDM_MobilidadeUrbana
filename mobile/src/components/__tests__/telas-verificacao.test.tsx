@@ -19,7 +19,13 @@ jest.mock('expo-router', () => ({
 }));
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
 jest.mock('../../lib/query', () => ({
-  useApi: (path: string | null) => ({ data: path && !path.includes('/vehicles') ? mockData.current : undefined, isLoading: false, error: null, savedAt: null, refetch: jest.fn() }),
+  useApi: (path: string | null) => ({
+    data: path && !path.includes('/vehicles') ? mockData.current : undefined,
+    isLoading: false,
+    error: null,
+    savedAt: null,
+    refetch: jest.fn(),
+  }),
 }));
 jest.mock('../../lib/app-state', () => ({ useApp: () => ({ user: { id: 'u1', name: 'Ana', role: 'user' } }) }));
 jest.mock('../../lib/favorites', () => ({ useToggleFavorite: () => ({ mutate: jest.fn(), isPending: false }) }));
@@ -35,7 +41,17 @@ const StopScreen = (require('../../app/stops/[id]') as { default: () => React.JS
 const LiveScreen = (require('../../app/live/[lineId]') as { default: () => React.JSX.Element }).default;
 /* eslint-enable @typescript-eslint/no-require-imports */
 
-const stop = (id: number, offsetMin: number) => ({ id, code: `P${id}`, name: `Parada ${id}`, lat: -23.2 - id / 1000, lng: -45.9, seq: id, offsetMin, linesCount: 1, nextArrival: null });
+const stop = (id: number, offsetMin: number) => ({
+  id,
+  code: `P${id}`,
+  name: `Parada ${id}`,
+  lat: -23.2 - id / 1000,
+  lng: -45.9,
+  seq: id,
+  offsetMin,
+  linesCount: 1,
+  nextArrival: null,
+});
 
 function lineDetail(isFavorite: boolean): LineDetail {
   return {

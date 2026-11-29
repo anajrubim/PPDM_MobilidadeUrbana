@@ -95,7 +95,20 @@ const contactSchema = z
   .refine((c) => c.phone || c.email, { message: 'Informe telefone ou e-mail', path: ['phone'] });
 
 /** Ícones permitidos nas favoritas (RF47) — os mesmos nomes de `Icon.tsx` no app. */
-export const FAVORITE_ICONS = ['bus', 'star', 'home', 'work', 'school', 'heart', 'cart', 'hospital', 'park', 'moon', 'bolt', 'flag'] as const;
+export const FAVORITE_ICONS = [
+  'bus',
+  'star',
+  'home',
+  'work',
+  'school',
+  'heart',
+  'cart',
+  'hospital',
+  'park',
+  'moon',
+  'bolt',
+  'flag',
+] as const;
 
 /** Rotas da conta: preferências, sessões, tutorial, contato de emergência, favoritas personalizadas e lugares frequentes. */
 export function accountRoutes(deps: Deps, cache: NetworkCache): Router {
@@ -162,7 +175,10 @@ export function accountRoutes(deps: Deps, cache: NetworkCache): Router {
   r.delete('/sessions/:id', async (req, res) => {
     const u = currentUser(req);
     const id = parse(z.uuid('Id inválido'), req.params.id);
-    const { rowCount } = await db.query('UPDATE sessions SET revoked_at = now() WHERE id = $1 AND user_id = $2 AND revoked_at IS NULL', [id, u.id]);
+    const { rowCount } = await db.query('UPDATE sessions SET revoked_at = now() WHERE id = $1 AND user_id = $2 AND revoked_at IS NULL', [
+      id,
+      u.id,
+    ]);
     if (!rowCount) throw notFound('Sessão');
     void audit(db, { actorId: u.id, action: 'session.revoked', entity: 'session', entityId: id, ip: clientIp(req) }, logger);
     res.status(204).end();
@@ -174,7 +190,11 @@ export function accountRoutes(deps: Deps, cache: NetworkCache): Router {
       'UPDATE sessions SET revoked_at = now() WHERE user_id = $1 AND revoked_at IS NULL AND id IS DISTINCT FROM $2',
       [u.id, u.sessionId ?? null],
     );
-    void audit(db, { actorId: u.id, action: 'session.revoked_others', entity: 'session', details: { count: rowCount }, ip: clientIp(req) }, logger);
+    void audit(
+      db,
+      { actorId: u.id, action: 'session.revoked_others', entity: 'session', details: { count: rowCount }, ip: clientIp(req) },
+      logger,
+    );
     res.json({ data: { revoked: rowCount ?? 0 } });
   });
 
@@ -233,7 +253,9 @@ export function accountRoutes(deps: Deps, cache: NetworkCache): Router {
       `SELECT origin_stop_id, dest_stop_id, created_at FROM trips WHERE user_id = $1 ORDER BY created_at DESC LIMIT 300`,
       [userId],
     );
-    const nowHour = Number(new Intl.DateTimeFormat('en-GB', { hour: 'numeric', hourCycle: 'h23', timeZone: 'America/Sao_Paulo' }).format(clock()));
+    const nowHour = Number(
+      new Intl.DateTimeFormat('en-GB', { hour: 'numeric', hourCycle: 'h23', timeZone: 'America/Sao_Paulo' }).format(clock()),
+    );
     const groups: { stopId: number; pos: LatLng; score: number; count: number; last: number }[] = [];
     const add = (stopId: number | null, at: Date, weight: number) => {
       if (stopId == null) return;
@@ -243,7 +265,9 @@ export function accountRoutes(deps: Deps, cache: NetworkCache): Router {
       // Agrupa lugares a até 150 m (pontos vizinhos contam como o mesmo lugar)
       let g = groups.find((x) => haversine(x.pos, pos) <= 150);
       if (!g) groups.push((g = { stopId, pos, score: 0, count: 0, last: 0 }));
-      const hour = Number(new Intl.DateTimeFormat('en-GB', { hour: 'numeric', hourCycle: 'h23', timeZone: 'America/Sao_Paulo' }).format(at));
+      const hour = Number(
+        new Intl.DateTimeFormat('en-GB', { hour: 'numeric', hourCycle: 'h23', timeZone: 'America/Sao_Paulo' }).format(at),
+      );
       const diff = Math.min(Math.abs(hour - nowHour), 24 - Math.abs(hour - nowHour));
       // Viagens no mesmo horário do dia pesam mais
       g.score += weight * (diff <= 1 ? 2 : diff <= 3 ? 1.3 : 1);
@@ -258,7 +282,10 @@ export function accountRoutes(deps: Deps, cache: NetworkCache): Router {
       const s = net.stops.get(g.stopId)!;
       return { stopId: s.id, name: s.name, lat: s.lat, lng: s.lng, count: g.count, lastUsedAt: new Date(g.last).toISOString() };
     };
-    const recent = [...groups].sort((a, b) => b.last - a.last).slice(0, 5).map(dto);
+    const recent = [...groups]
+      .sort((a, b) => b.last - a.last)
+      .slice(0, 5)
+      .map(dto);
     const frequent = groups
       .filter((g) => g.count >= 2)
       .sort((a, b) => b.score - a.score)

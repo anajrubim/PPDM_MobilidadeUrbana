@@ -157,7 +157,11 @@ export function meRoutes(deps: Deps, cache: NetworkCache, services: Services): R
     await invalidateResetLinks(db, user.id, clock());
     // Sessões antigas ficam inválidas; esta recebe um token novo
     await db.query('UPDATE sessions SET revoked_at = now() WHERE user_id = $1 AND revoked_at IS NULL', [user.id]);
-    void audit(db, { actorId: user.id, action: 'auth.password_changed', entity: 'user', entityId: user.id, ip: clientIp(req) }, deps.logger);
+    void audit(
+      db,
+      { actorId: user.id, action: 'auth.password_changed', entity: 'user', entityId: user.id, ip: clientIp(req) },
+      deps.logger,
+    );
     res.json({ data: await issueSession(db, config.JWT_SECRET, rows[0]!, req) });
   });
 
@@ -224,7 +228,10 @@ export function meRoutes(deps: Deps, cache: NetworkCache, services: Services): R
     const summaryParams = params.slice();
     if (q.before) where.push(`created_at < $${params.push(q.before)}`);
     const [rows, summary] = await Promise.all([
-      db.query<TripRow>(`SELECT * FROM trips WHERE ${where.join(' AND ')} ORDER BY created_at DESC, id LIMIT $${params.push(q.limit + 1)}`, params),
+      db.query<TripRow>(
+        `SELECT * FROM trips WHERE ${where.join(' AND ')} ORDER BY created_at DESC, id LIMIT $${params.push(q.limit + 1)}`,
+        params,
+      ),
       db.query<{ trips: number; planned: number; minutes: number; distance: number }>(
         `SELECT count(*) FILTER (WHERE kind = 'completed')::int AS trips, count(*) FILTER (WHERE kind = 'planned')::int AS planned,
                 COALESCE(sum(duration_min) FILTER (WHERE kind = 'completed'), 0)::int AS minutes,
@@ -361,7 +368,11 @@ export function meRoutes(deps: Deps, cache: NetworkCache, services: Services): R
     const now = clock();
     const c = clockFor(now);
     const here: LatLng | null = q.lat != null && q.lng != null ? [q.lat, q.lng] : null;
-    const [favorites, extra, active] = await Promise.all([listFavorites(userId), services.alerts.extraDelay(now), services.alerts.active(now)]);
+    const [favorites, extra, active] = await Promise.all([
+      listFavorites(userId),
+      services.alerts.extraDelay(now),
+      services.alerts.active(now),
+    ]);
 
     // Próxima passagem de cada favorita no ponto da linha mais perto do usuário (ou no ponto inicial)
     const nextDepartures = favorites.flatMap((f) => {
@@ -409,7 +420,8 @@ export function meRoutes(deps: Deps, cache: NetworkCache, services: Services): R
       ),
     ]);
     const zoneFare = new Map(zones.map((z) => [z.id, z.fareCents]));
-    const fareOfStop = (id: number | null) => (id != null ? zoneFare.get(net.stops.get(id)?.zoneId ?? -1) : undefined) ?? zones[0]?.fareCents ?? 0;
+    const fareOfStop = (id: number | null) =>
+      (id != null ? zoneFare.get(net.stops.get(id)?.zoneId ?? -1) : undefined) ?? zones[0]?.fareCents ?? 0;
     const savings = savingsVsCar(
       monthTrips.rows.map((t) => ({
         distanceM: t.distance_m,

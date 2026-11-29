@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { inWindow } from '../src/modules/realtime/monitor.js';
-import { addDays, clockFor, predictedArrivals, simulatedDelay, tripInstances, vehicleOf, vehiclesOfLine } from '../src/modules/realtime/simulation.js';
+import {
+  addDays,
+  clockFor,
+  predictedArrivals,
+  simulatedDelay,
+  tripInstances,
+  vehicleOf,
+  vehiclesOfLine,
+} from '../src/modules/realtime/simulation.js';
 import { buildNetwork, type NetLine } from '../src/modules/transit/network.js';
 import { parseHHMM } from '../src/modules/transit/schedule.js';
 
@@ -53,7 +61,11 @@ describe('US16 — simulação de tempo real', () => {
   });
 
   it('clockFor usa o fuso de São Paulo', () => {
-    expect(clockFor(new Date('2026-09-21T12:00:00Z'))).toEqual({ nowMin: 540, today: '2026-09-21', epochMs: Date.parse('2026-09-21T12:00:00Z') });
+    expect(clockFor(new Date('2026-09-21T12:00:00Z'))).toEqual({
+      nowMin: 540,
+      today: '2026-09-21',
+      epochMs: Date.parse('2026-09-21T12:00:00Z'),
+    });
     // 02:30 UTC ainda é dia 20 em São Paulo
     expect(clockFor(new Date('2026-09-21T02:30:00Z')).today).toBe('2026-09-20');
     expect(addDays('2026-12-31', 1)).toBe('2027-01-01');

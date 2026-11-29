@@ -20,7 +20,9 @@ export function formatHHMM(min: number): string {
 /** Minutos desde a meia-noite em São Paulo (fuso da operação), independentemente do fuso do aparelho. */
 export function minutesOfDay(date = new Date(), tz = 'America/Sao_Paulo'): number {
   try {
-    const parts = new Intl.DateTimeFormat('en-GB', { timeZone: tz, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(date);
+    const parts = new Intl.DateTimeFormat('en-GB', { timeZone: tz, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(
+      date,
+    );
     const get = (t: string) => Number(parts.find((p) => p.type === t)?.value ?? 0);
     return get('hour') * 60 + get('minute') + date.getSeconds() / 60;
   } catch {
@@ -54,5 +56,12 @@ export function offlineArrivals(line: ScheduleLine, offsets: number[], nowMin: n
     .filter((t) => t >= nowMin)
     .sort((a, b) => a - b)
     .slice(0, count)
-    .map((t) => ({ inMin: Math.max(0, Math.round(t - nowMin)), at: formatHHMM(t), scheduledAt: formatHHMM(t), delayMin: 0, live: false, offline: true }));
+    .map((t) => ({
+      inMin: Math.max(0, Math.round(t - nowMin)),
+      at: formatHHMM(t),
+      scheduledAt: formatHHMM(t),
+      delayMin: 0,
+      live: false,
+      offline: true,
+    }));
 }

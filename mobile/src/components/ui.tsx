@@ -20,7 +20,7 @@ import { cardShadow, useTheme } from '../lib/theme';
 import { Icon, type IconName } from './Icon';
 import { isAvailable } from '../lib/capabilities';
 import { speak } from '../lib/tts';
-
+import { useKeyboardHeight } from '../lib/keyboard';
 
 // ---------- Texto ----------
 type Variant = 'h1' | 'h2' | 'h3' | 'body' | 'small' | 'label' | 'caption' | 'mono';
@@ -54,7 +54,11 @@ export function T({
     mono: { fontFamily: t.font.mono, fontSize: 12, fontWeight: '600', color: t.colors.text },
   };
   return (
-    <Text numberOfLines={numberOfLines} accessibilityLabel={accessibilityLabel} style={[base[v], color ? { color } : null, center ? { textAlign: 'center' } : null, style]}>
+    <Text
+      numberOfLines={numberOfLines}
+      accessibilityLabel={accessibilityLabel}
+      style={[base[v], color ? { color } : null, center ? { textAlign: 'center' } : null, style]}
+    >
       {children}
     </Text>
   );
@@ -80,6 +84,7 @@ export function Screen({
 }) {
   const t = useTheme();
   const insets = useSafeAreaInsets();
+  const keyboardHeight = useKeyboardHeight();
   const body = <View style={[padded && { padding: 20 }, { paddingBottom: 40 + insets.bottom }]}>{children}</View>;
   return (
     <View style={{ flex: 1, backgroundColor: t.colors.bg }}>
@@ -111,7 +116,14 @@ export function Screen({
           {right}
         </View>
       )}
-      {scroll ? <ScrollView keyboardShouldPersistTaps="handled">{body}</ScrollView> : <View style={{ flex: 1 }}>{children}</View>}
+      {scroll ? (
+        <ScrollView keyboardShouldPersistTaps="handled">
+          {body}
+          <View style={{ height: keyboardHeight }} />
+        </ScrollView>
+      ) : (
+        <View style={{ flex: 1 }}>{children}</View>
+      )}
     </View>
   );
 }
@@ -465,10 +477,29 @@ export function Toggle({
 }
 
 /** Controle segmentado ("Novas | Histórico"). */
-export function Segment<K extends string>({ options, value, onChange }: { options: { key: K; label: string }[]; value: K; onChange: (k: K) => void }) {
+export function Segment<K extends string>({
+  options,
+  value,
+  onChange,
+}: {
+  options: { key: K; label: string }[];
+  value: K;
+  onChange: (k: K) => void;
+}) {
   const t = useTheme();
   return (
-    <View accessibilityRole="tablist" style={{ flexDirection: 'row', backgroundColor: t.colors.bg, borderRadius: 10, padding: 3, marginBottom: 14, borderWidth: 1, borderColor: t.colors.border }}>
+    <View
+      accessibilityRole="tablist"
+      style={{
+        flexDirection: 'row',
+        backgroundColor: t.colors.bg,
+        borderRadius: 10,
+        padding: 3,
+        marginBottom: 14,
+        borderWidth: 1,
+        borderColor: t.colors.border,
+      }}
+    >
       {options.map((o) => {
         const active = o.key === value;
         return (
@@ -479,7 +510,10 @@ export function Segment<K extends string>({ options, value, onChange }: { option
             // react-native-web 0.21 ignora accessibilityState: sem isto a aba escolhida não é anunciada no navegador
             aria-selected={active}
             onPress={() => onChange(o.key)}
-            style={[{ flex: 1, alignItems: 'center', paddingVertical: 8, borderRadius: 8 }, active && { backgroundColor: t.colors.surface, ...cardShadow }]}
+            style={[
+              { flex: 1, alignItems: 'center', paddingVertical: 8, borderRadius: 8 },
+              active && { backgroundColor: t.colors.surface, ...cardShadow },
+            ]}
           >
             <Text style={{ fontFamily: t.font.bold, fontSize: 12.5, color: active ? t.colors.primary : t.colors.textSoft }}>{o.label}</Text>
           </Pressable>
@@ -495,7 +529,13 @@ export function Stars({ value, onChange, size = 18 }: { value: number; onChange?
   return (
     <View style={{ flexDirection: 'row', gap: onChange ? 8 : 2 }} accessibilityLabel={`${value} de 5 estrelas`}>
       {[1, 2, 3, 4, 5].map((n) => {
-        const icon = <Icon name={n <= Math.round(value) ? 'starfill' : 'star'} size={size} color={n <= Math.round(value) ? t.colors.gold : t.colors.border} />;
+        const icon = (
+          <Icon
+            name={n <= Math.round(value) ? 'starfill' : 'star'}
+            size={size}
+            color={n <= Math.round(value) ? t.colors.gold : t.colors.border}
+          />
+        );
         return onChange ? (
           <Pressable
             key={n}
@@ -564,7 +604,15 @@ export function TextArea({
 }
 
 /** Aviso de serviço (atraso, desvio, suspensão, manutenção — US17/US38), com botão "ouvir" (RF62). */
-export function AlertBanner({ kind, title, message }: { kind: 'delay' | 'detour' | 'suspension' | 'maintenance'; title: string; message?: string }) {
+export function AlertBanner({
+  kind,
+  title,
+  message,
+}: {
+  kind: 'delay' | 'detour' | 'suspension' | 'maintenance';
+  title: string;
+  message?: string;
+}) {
   const t = useTheme();
   const [bg, fg, icon] =
     kind === 'suspension' || kind === 'maintenance'

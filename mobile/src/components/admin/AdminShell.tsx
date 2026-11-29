@@ -3,6 +3,7 @@ import { useState, type ReactNode } from 'react';
 import { Modal, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp } from '../../lib/app-state';
+import { useKeyboardHeight } from '../../lib/keyboard';
 import { useTheme } from '../../lib/theme';
 import { Icon, type IconName } from '../Icon';
 import { T } from '../ui';
@@ -36,10 +37,23 @@ function isActive(path: string, href: string) {
  * B-02 — moldura do painel: barra lateral fixa (≥ 1024 px), gaveta (600–1023 px) ou barra inferior (< 600 px) + tela "Mais".
  * Conteúdo com largura máxima, sem rolagem horizontal.
  */
-export function AdminShell({ title, subtitle, actions, children, scroll = true }: { title: string; subtitle?: string; actions?: ReactNode; children: ReactNode; scroll?: boolean }) {
+export function AdminShell({
+  title,
+  subtitle,
+  actions,
+  children,
+  scroll = true,
+}: {
+  title: string;
+  subtitle?: string;
+  actions?: ReactNode;
+  children: ReactNode;
+  scroll?: boolean;
+}) {
   const theme = useTheme();
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
+  const keyboardHeight = useKeyboardHeight();
   const path = usePathname();
   const mode = navModeFor(width);
   const [drawer, setDrawer] = useState(false);
@@ -47,7 +61,7 @@ export function AdminShell({ title, subtitle, actions, children, scroll = true }
   const header = (
     <View
       style={{
-        paddingTop: (mode === 'sidebar' ? 16 : insets.top + 10),
+        paddingTop: mode === 'sidebar' ? 16 : insets.top + 10,
         paddingBottom: 12,
         paddingHorizontal: 16,
         backgroundColor: mode === 'sidebar' ? theme.colors.surface : theme.colors.heroFrom,
@@ -59,12 +73,22 @@ export function AdminShell({ title, subtitle, actions, children, scroll = true }
       }}
     >
       {mode === 'drawer' && (
-        <Pressable accessibilityRole="button" accessibilityLabel="Abrir menu" onPress={() => setDrawer(true)} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center', marginLeft: -10 }}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Abrir menu"
+          onPress={() => setDrawer(true)}
+          style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center', marginLeft: -10 }}
+        >
           <Icon name="menu" size={22} color="#fff" />
         </Pressable>
       )}
       {mode === 'tabs' && router.canGoBack() && !TAB_HREFS.includes(path) && path !== '/admin/more' && (
-        <Pressable accessibilityRole="button" accessibilityLabel="Voltar" onPress={() => router.back()} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center', marginLeft: -10 }}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Voltar"
+          onPress={() => router.back()}
+          style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center', marginLeft: -10 }}
+        >
           <Icon name="back" size={22} color="#fff" />
         </Pressable>
       )}
@@ -83,7 +107,17 @@ export function AdminShell({ title, subtitle, actions, children, scroll = true }
   );
 
   const body = (
-    <View style={{ width: '100%', maxWidth: 1200, alignSelf: 'center', padding: mode === 'tabs' ? 14 : 24, paddingBottom: mode === 'tabs' ? 90 + insets.bottom : 40 }}>{children}</View>
+    <View
+      style={{
+        width: '100%',
+        maxWidth: 1200,
+        alignSelf: 'center',
+        padding: mode === 'tabs' ? 14 : 24,
+        paddingBottom: mode === 'tabs' ? 90 + insets.bottom : 40,
+      }}
+    >
+      {children}
+    </View>
   );
 
   return (
@@ -94,6 +128,7 @@ export function AdminShell({ title, subtitle, actions, children, scroll = true }
         {scroll ? (
           <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexGrow: 1 }}>
             {body}
+            <View style={{ height: keyboardHeight }} />
           </ScrollView>
         ) : (
           <View style={{ flex: 1 }}>{body}</View>
@@ -104,7 +139,12 @@ export function AdminShell({ title, subtitle, actions, children, scroll = true }
         <Modal visible={drawer} transparent animationType="fade" onRequestClose={() => setDrawer(false)}>
           <View style={{ flex: 1, flexDirection: 'row' }}>
             <Sidebar path={path} onNavigate={() => setDrawer(false)} />
-            <Pressable accessibilityRole="button" accessibilityLabel="Fechar menu" onPress={() => setDrawer(false)} style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.4)' }} />
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Fechar menu"
+              onPress={() => setDrawer(false)}
+              style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.4)' }}
+            />
           </View>
         </Modal>
       )}
@@ -140,7 +180,16 @@ function Sidebar({ path, onNavigate }: { path: string; onNavigate?: () => void }
               accessibilityState={{ selected: active }}
               accessibilityLabel={n.label}
               onPress={() => go(n.href)}
-              style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 44, paddingHorizontal: 20, backgroundColor: active ? 'rgba(255,255,255,0.14)' : undefined, borderLeftWidth: 3, borderLeftColor: active ? theme.colors.amber : 'transparent' }}
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 12,
+                minHeight: 44,
+                paddingHorizontal: 20,
+                backgroundColor: active ? 'rgba(255,255,255,0.14)' : undefined,
+                borderLeftWidth: 3,
+                borderLeftColor: active ? theme.colors.amber : 'transparent',
+              }}
             >
               <Icon name={n.icon} size={18} color="#fff" />
               <T v="body" color="#fff" style={{ fontFamily: active ? theme.font.bold : theme.font.medium }}>
@@ -154,7 +203,11 @@ function Sidebar({ path, onNavigate }: { path: string; onNavigate?: () => void }
         <T v="caption" color="#BFD3E0" numberOfLines={1}>
           {user?.email}
         </T>
-        <Pressable accessibilityRole="button" onPress={() => go('/home')} style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => go('/home')}
+          style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 8 }}
+        >
           <Icon name="home" size={16} color="#fff" />
           <T v="small" color="#fff">
             Voltar ao app
@@ -187,7 +240,17 @@ function BottomTabs({ path }: { path: string }) {
   return (
     <View
       accessibilityRole="tablist"
-      style={{ position: 'absolute', left: 0, right: 0, bottom: 0, flexDirection: 'row', backgroundColor: theme.colors.surface, borderTopWidth: 1, borderTopColor: theme.colors.border, paddingBottom: insets.bottom }}
+      style={{
+        position: 'absolute',
+        left: 0,
+        right: 0,
+        bottom: 0,
+        flexDirection: 'row',
+        backgroundColor: theme.colors.surface,
+        borderTopWidth: 1,
+        borderTopColor: theme.colors.border,
+        paddingBottom: insets.bottom,
+      }}
     >
       {tabs.map((t) => {
         const active = t.href === '/admin/more' ? moreActive : isActive(path, t.href);

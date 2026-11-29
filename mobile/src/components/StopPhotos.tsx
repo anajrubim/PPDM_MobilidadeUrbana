@@ -11,7 +11,15 @@ import { Icon } from './Icon';
 import { Button, Card, ErrorNote, Pill, Segment, SuccessNote, T, TextArea } from './ui';
 
 /** E-02 (US48, RF41) — galeria das fotos aprovadas do ponto e envio de foto ou denúncia com foto. */
-export function StopPhotos({ stopId, loggedIn, position }: { stopId: number; loggedIn: boolean; position: { latitude: number; longitude: number } | null }) {
+export function StopPhotos({
+  stopId,
+  loggedIn,
+  position,
+}: {
+  stopId: number;
+  loggedIn: boolean;
+  position: { latitude: number; longitude: number } | null;
+}) {
   const theme = useTheme();
   const saver = useDataSaver();
   // Economia de dados: fotos só ao tocar (D-03)
@@ -37,7 +45,13 @@ export function StopPhotos({ stopId, loggedIn, position }: { stopId: number; log
       const r = await pickPhoto(from);
       if (r) setDraft(r.uri);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Não foi possível abrir a câmera');
+      const msg = e instanceof Error ? e.message : '';
+      // expo-image-picker perde o retorno quando o Android recria a tela (ex.: mudou a fonte ou girou o aparelho)
+      setError(
+        /unregistered ActivityResultLauncher/i.test(msg)
+          ? 'A tela foi recriada pelo Android. Toque de novo; se continuar, feche e abra o app.'
+          : msg || 'Não foi possível abrir a câmera',
+      );
     }
   };
 
@@ -49,7 +63,11 @@ export function StopPhotos({ stopId, loggedIn, position }: { stopId: number; log
       await uploadStopPhoto(stopId, draft, { kind, description: desc.trim() || undefined, position });
       setDraft(null);
       setDesc('');
-      setOk(kind === 'damage' ? 'Denúncia enviada com a foto. Você será avisado quando for analisada.' : 'Foto enviada! Ela aparece aqui depois de aprovada.');
+      setOk(
+        kind === 'damage'
+          ? 'Denúncia enviada com a foto. Você será avisado quando for analisada.'
+          : 'Foto enviada! Ela aparece aqui depois de aprovada.',
+      );
       await queryClient.invalidateQueries({ queryKey: ['stops'] });
     } catch (e) {
       setError(errorText(e));
@@ -71,7 +89,12 @@ export function StopPhotos({ stopId, loggedIn, position }: { stopId: number; log
       ) : (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
           {list.map((p) => (
-            <Pressable key={p.id} accessibilityRole="imagebutton" accessibilityLabel={p.description ?? 'Foto do ponto'} onPress={() => setZoom(p)}>
+            <Pressable
+              key={p.id}
+              accessibilityRole="imagebutton"
+              accessibilityLabel={p.description ?? 'Foto do ponto'}
+              onPress={() => setZoom(p)}
+            >
               <Image source={src(p)} style={{ width: 120, height: 90, borderRadius: 10, backgroundColor: theme.colors.tint }} />
               {p.status !== 'approved' && (
                 <View style={{ position: 'absolute', left: 4, top: 4 }}>
@@ -103,13 +126,28 @@ export function StopPhotos({ stopId, loggedIn, position }: { stopId: number; log
                 max={500}
               />
               <View style={{ flexDirection: 'row', gap: 8 }}>
-                <Button title="Enviar" icon="upload" onPress={() => void send()} loading={sending} disabled={kind === 'damage' && desc.trim().length < 3} style={{ flex: 1 }} />
+                <Button
+                  title="Enviar"
+                  icon="upload"
+                  onPress={() => void send()}
+                  loading={sending}
+                  disabled={kind === 'damage' && desc.trim().length < 3}
+                  style={{ flex: 1 }}
+                />
                 <Button title="Descartar" variant="ghost" onPress={() => setDraft(null)} />
               </View>
             </>
           ) : (
             <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
-              {isAvailable('camera') && <Button title="Fotografar" icon="camera" variant="secondary" onPress={() => void choose('camera')} style={{ flexGrow: 1 }} />}
+              {isAvailable('camera') && (
+                <Button
+                  title="Fotografar"
+                  icon="camera"
+                  variant="secondary"
+                  onPress={() => void choose('camera')}
+                  style={{ flexGrow: 1 }}
+                />
+              )}
               <Button title="Da galeria" icon="upload" variant="secondary" onPress={() => void choose('library')} style={{ flexGrow: 1 }} />
             </View>
           )}
@@ -120,7 +158,12 @@ export function StopPhotos({ stopId, loggedIn, position }: { stopId: number; log
       {ok && <SuccessNote message={ok} />}
 
       <Modal visible={!!zoom} transparent animationType="fade" onRequestClose={() => setZoom(null)}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Fechar foto" onPress={() => setZoom(null)} style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.9)', justifyContent: 'center', padding: 16 }}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Fechar foto"
+          onPress={() => setZoom(null)}
+          style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.9)', justifyContent: 'center', padding: 16 }}
+        >
           {zoom && <Image source={src(zoom)} style={{ width: '100%', height: '70%' }} resizeMode="contain" />}
           {zoom?.description ? (
             <T v="body" color="#fff" center style={{ marginTop: 12 }}>

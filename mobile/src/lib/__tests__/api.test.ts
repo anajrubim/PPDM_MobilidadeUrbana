@@ -13,7 +13,9 @@ describe('endereço da API', () => {
     expect(resolveApiUrl({ platform: 'android', hostUri: null })).toBe('http://10.0.2.2:3333');
   });
   it('no build do Android Studio usa o host do Metro (debug) ou 10.0.2.2 (APK release)', () => {
-    expect(resolveApiUrl({ platform: 'android', scriptUrl: 'http://10.0.2.2:8081/index.bundle?platform=android' })).toBe('http://10.0.2.2:3333');
+    expect(resolveApiUrl({ platform: 'android', scriptUrl: 'http://10.0.2.2:8081/index.bundle?platform=android' })).toBe(
+      'http://10.0.2.2:3333',
+    );
     expect(resolveApiUrl({ platform: 'android', scriptUrl: 'http://localhost:8081/index.bundle' })).toBe('http://localhost:3333');
     expect(resolveApiUrl({ platform: 'android', scriptUrl: 'assets://index.android.bundle' })).toBe('http://10.0.2.2:3333');
   });

@@ -18,7 +18,12 @@ beforeEach(async () => {
 const text = (res: request.Response) => (typeof res.text === 'string' ? res.text : String(res.body));
 
 async function usage(userId: string | null, kind: string, at: Date, lineIdValue: number | null = null) {
-  await db().query('INSERT INTO usage_events (user_id, kind, line_id, created_at) VALUES ($1, $2, $3, $4)', [userId, kind, lineIdValue, at]);
+  await db().query('INSERT INTO usage_events (user_id, kind, line_id, created_at) VALUES ($1, $2, $3, $4)', [
+    userId,
+    kind,
+    lineIdValue,
+    at,
+  ]);
 }
 async function trip(userId: string, outcome: string | null, at: Date) {
   await db().query(
@@ -28,7 +33,12 @@ async function trip(userId: string, outcome: string | null, at: Date) {
   );
 }
 async function rating(userId: string, line: number, score: number, at: Date) {
-  await db().query('INSERT INTO line_ratings (user_id, line_id, score, created_at, updated_at) VALUES ($1, $2, $3, $4, $4)', [userId, line, score, at]);
+  await db().query('INSERT INTO line_ratings (user_id, line_id, score, created_at, updated_at) VALUES ($1, $2, $3, $4, $4)', [
+    userId,
+    line,
+    score,
+    at,
+  ]);
 }
 async function report(userId: string, line: number, category: string, at: Date, status = 'received') {
   const { rows } = await db().query<{ id: string }>(
@@ -84,7 +94,16 @@ describe('US35 — relatório de uso', () => {
     expect(d.activeByDay.find((x: { date: string }) => x.date === '2026-09-15').value).toBe(0);
     expect(d.signupsByDay.reduce((a: number, x: { value: number }) => a + x.value, 0)).toBe(1);
     expect(d.plansByDay.find((x: { date: string }) => x.date === '2026-09-20').value).toBe(1);
-    expect(d.kpis).toMatchObject({ active7: 2, active30: 2, users: 2, qrScans: 1, voiceSearches: 1, lineSearches: 1, boardingSuccessRate: 50, boardingFeedbacks: 2 });
+    expect(d.kpis).toMatchObject({
+      active7: 2,
+      active30: 2,
+      users: 2,
+      qrScans: 1,
+      voiceSearches: 1,
+      lineSearches: 1,
+      boardingSuccessRate: 50,
+      boardingFeedbacks: 2,
+    });
     expect(d.topLines[0]).toMatchObject({ lineId: id175, code: '175', searches: 1, views: 2 });
     expect(d.topLines[1]).toMatchObject({ code: '232', views: 1 });
 
@@ -216,7 +235,8 @@ describe('US35/RF37 — relatório de avaliações', () => {
     expect(res.headers['content-type']).toMatch(/^text\/csv/);
     expect(res.headers['content-disposition']).toBe('attachment; filename="relatorio-avaliacoes-2026-09-21.csv"');
     const body = text(res);
-    for (const s of ['Média por linha', 'Distribuição das notas', 'Evolução semanal', 'Denúncias por categoria', 'Atraso grande;1']) expect(body).toContain(s);
+    for (const s of ['Média por linha', 'Distribuição das notas', 'Evolução semanal', 'Denúncias por categoria', 'Atraso grande;1'])
+      expect(body).toContain(s);
     expect(body).toMatch(/175;[^;]+;3;1/);
     const logs = await auditRows(ctx, 'admin.report.exported');
     expect(logs[0]).toMatchObject({ entity_id: 'ratings', details: { format: 'csv' } });
@@ -232,7 +252,10 @@ describe('B-02 — visão geral do painel', () => {
     await rating(u.id, id175, 4, daysAgo(1));
     await report(u.id, id175, 'delay', daysAgo(1));
     await report(u.id, id175, 'vehicle', daysAgo(1), 'resolved');
-    await db().query("INSERT INTO suggestions (user_id, protocol, category, message) VALUES ($1, 'SUG-X-1', 'app', 'Uma sugestão qualquer')", [u.id]);
+    await db().query(
+      "INSERT INTO suggestions (user_id, protocol, category, message) VALUES ($1, 'SUG-X-1', 'app', 'Uma sugestão qualquer')",
+      [u.id],
+    );
     await db().query(
       "INSERT INTO stop_photos (stop_id, user_id, file_name, mime, bytes) VALUES ((SELECT id FROM stops WHERE code = 'P001'), $1, 'x.jpg', 'image/jpeg', 10)",
       [u.id],

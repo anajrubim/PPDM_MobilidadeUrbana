@@ -146,7 +146,10 @@ export default function Security() {
   const enabled = user?.mfaEnabled || status.data?.enabled;
 
   return (
-    <Screen title={setupOnly ? 'Ative a verificação em duas etapas' : 'Segurança'} subtitle={setupOnly ? 'Obrigatória para administradores' : 'Verificação em duas etapas e aparelhos'}>
+    <Screen
+      title={setupOnly ? 'Ative a verificação em duas etapas' : 'Segurança'}
+      subtitle={setupOnly ? 'Obrigatória para administradores' : 'Verificação em duas etapas e aparelhos'}
+    >
       <View style={{ maxWidth: 560, width: '100%', alignSelf: 'center' }}>
         {error && <ErrorNote message={error} />}
         {ok && <SuccessNote message={ok} />}
@@ -154,12 +157,13 @@ export default function Security() {
         {codes ? (
           <Card style={{ gap: 10 }}>
             <T v="h3">Guarde seus códigos de recuperação</T>
-            <T v="small">
-              Cada código entra uma vez, se você perder o celular com o app autenticador. Eles não serão mostrados de novo.
-            </T>
+            <T v="small">Cada código entra uma vez, se você perder o celular com o app autenticador. Eles não serão mostrados de novo.</T>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
               {codes.map((c) => (
-                <View key={c} style={{ backgroundColor: theme.colors.tint, borderRadius: 8, paddingVertical: 8, paddingHorizontal: 10, minWidth: 120 }}>
+                <View
+                  key={c}
+                  style={{ backgroundColor: theme.colors.tint, borderRadius: 8, paddingVertical: 8, paddingHorizontal: 10, minWidth: 120 }}
+                >
                   <T v="mono" style={{ fontSize: 14 }} accessibilityLabel={c.split('').join(' ')}>
                     {c}
                   </T>
@@ -168,7 +172,9 @@ export default function Security() {
             </View>
             <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
               <Button title="Copiar" icon="copy" variant="secondary" onPress={copyCodes} style={{ flex: 1 }} />
-              {Platform.OS !== 'web' && <Button title="Compartilhar" icon="share" variant="secondary" onPress={shareCodes} style={{ flex: 1 }} />}
+              {Platform.OS !== 'web' && (
+                <Button title="Compartilhar" icon="share" variant="secondary" onPress={shareCodes} style={{ flex: 1 }} />
+              )}
             </View>
             <Button
               title="Concluir"
@@ -234,7 +240,14 @@ export default function Security() {
                 </View>
               ) : (
                 <View>
-                  <Field label="Senha atual" icon="lock" value={password} onChangeText={setPassword} secureTextEntry autoComplete="password" />
+                  <Field
+                    label="Senha atual"
+                    icon="lock"
+                    value={password}
+                    onChangeText={setPassword}
+                    secureTextEntry
+                    autoComplete="password"
+                  />
                   <Field
                     label="Código do app autenticador"
                     icon="shield"
@@ -273,7 +286,12 @@ export default function Security() {
                     subtitle={`Ativo ${timeAgo(s.lastSeenAt)} · entrou em ${new Date(s.createdAt).toLocaleDateString('pt-BR')}`}
                     right={
                       s.current ? undefined : (
-                        <Button title="Sair" variant="ghost" onPress={() => revoke(s)} style={{ minHeight: 44, paddingVertical: 6, paddingHorizontal: 10 }} />
+                        <Button
+                          title="Sair"
+                          variant="ghost"
+                          onPress={() => revoke(s)}
+                          style={{ minHeight: 44, paddingVertical: 6, paddingHorizontal: 10 }}
+                        />
                       )
                     }
                   />

@@ -167,7 +167,14 @@ describe('cabeçalhos forjados (sem proxy na frente)', () => {
 function directApp() {
   return (directCache ??= createApp({
     ...ctx.deps,
-    config: loadConfig({ NODE_ENV: 'production', MFA_ENC_KEY: Buffer.alloc(32, 7).toString('base64'), CARD_HASH_KEY: 'k'.repeat(32), JWT_SECRET: 'x'.repeat(40), PUBLIC_SHARE_URL: 'https://mobilidade.app/s', FORCE_HTTPS: 'false' }),
+    config: loadConfig({
+      NODE_ENV: 'production',
+      MFA_ENC_KEY: Buffer.alloc(32, 7).toString('base64'),
+      CARD_HASH_KEY: 'k'.repeat(32),
+      JWT_SECRET: 'x'.repeat(40),
+      PUBLIC_SHARE_URL: 'https://mobilidade.app/s',
+      FORCE_HTTPS: 'false',
+    }),
   }));
 }
 let directCache: ReturnType<typeof createApp> | undefined;

@@ -29,7 +29,8 @@ export default function RateLine() {
   const setScore = (v: number) => setDraft({ score: v, comment });
   const setComment = (v: string) => setDraft({ score, comment: v });
 
-  const refresh = () => Promise.all([queryClient.invalidateQueries({ queryKey: ['lines'] }), queryClient.invalidateQueries({ queryKey: ['me'] })]);
+  const refresh = () =>
+    Promise.all([queryClient.invalidateQueries({ queryKey: ['lines'] }), queryClient.invalidateQueries({ queryKey: ['me'] })]);
 
   const send = () =>
     once(async () => {
@@ -67,7 +68,12 @@ export default function RateLine() {
       },
     ]);
 
-  if (!d) return <Screen title="Avaliar linha">{data.isLoading ? <Loading /> : <ErrorNote message="Linha não encontrada ou sem conexão." onRetry={() => void data.refetch()} />}</Screen>;
+  if (!d)
+    return (
+      <Screen title="Avaliar linha">
+        {data.isLoading ? <Loading /> : <ErrorNote message="Linha não encontrada ou sem conexão." onRetry={() => void data.refetch()} />}
+      </Screen>
+    );
   const total = d.summary.count || 1;
 
   return (
@@ -110,7 +116,13 @@ export default function RateLine() {
             <Stars value={score} onChange={setScore} size={34} />
             <T v="small">{SCORE_TEXT[score] || 'Toque nas estrelas'}</T>
           </View>
-          <TextArea label="Comentário (opcional)" value={comment} onChangeText={setComment} max={500} placeholder="Ex.: pontual, mas bem cheio no horário de pico…" />
+          <TextArea
+            label="Comentário (opcional)"
+            value={comment}
+            onChangeText={setComment}
+            max={500}
+            placeholder="Ex.: pontual, mas bem cheio no horário de pico…"
+          />
           {error && <ErrorNote message={error} />}
           <Button title={d.mine ? 'Atualizar avaliação' : 'Enviar avaliação'} icon="star" onPress={send} loading={busy} disabled={!score} />
           {d.mine && <Button title="Apagar minha avaliação" variant="ghost" onPress={remove} style={{ marginTop: 6 }} />}

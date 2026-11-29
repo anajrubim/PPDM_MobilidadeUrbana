@@ -76,7 +76,7 @@ export async function seedSprint2(db: Db, demoEmail: string): Promise<void> {
   }
 
   // Avisos: atraso por obra na 232 (agora) e desvio da 08 no próximo sábado de manhã
-  const hasAlerts = (await db.query("SELECT 1 FROM service_alerts WHERE ends_at > now() LIMIT 1")).rowCount;
+  const hasAlerts = (await db.query('SELECT 1 FROM service_alerts WHERE ends_at > now() LIMIT 1')).rowCount;
   if (!hasAlerts) {
     const now = new Date();
     await insertServiceAlert(db, {

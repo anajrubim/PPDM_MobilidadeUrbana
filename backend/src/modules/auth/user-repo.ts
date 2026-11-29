@@ -32,7 +32,11 @@ export interface PublicUser {
 
 /** Nunca devolve o hash da senha para o cliente. */
 export function toPublicUser(u: UserRow): PublicUser {
-  return { id: u.id, name: u.name, email: u.email, role: u.role,
+  return {
+    id: u.id,
+    name: u.name,
+    email: u.email,
+    role: u.role,
     createdAt: u.created_at.toISOString(),
     mfaEnabled: u.mfa_enabled_at !== null,
     onboarded: u.onboarded_at !== null,

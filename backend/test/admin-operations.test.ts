@@ -35,7 +35,11 @@ describe('US38 — manutenções', () => {
 
   it('manutenção ativa tira a linha de operação em /lines, aparece nos avisos e no painel', async () => {
     const id175 = await lineId(ctx, '175');
-    const res = await api().post('/api/v1/admin/maintenance').set(A()).send(await body()).expect(201);
+    const res = await api()
+      .post('/api/v1/admin/maintenance')
+      .set(A())
+      .send(await body())
+      .expect(201);
     expect(res.body.data).toEqual({ id: expect.any(Number), warnings: [] });
 
     const lines = await api().get('/api/v1/lines').expect(200);
@@ -44,7 +48,9 @@ describe('US38 — manutenções', () => {
     expect(lines.body.data.find((x: { code: string }) => x.code === '232').inMaintenance).toBe(false);
 
     const alerts = await api().get('/api/v1/service-alerts').expect(200);
-    expect(alerts.body.data).toEqual([expect.objectContaining({ title: 'Obras na Av. Central', line: expect.objectContaining({ id: id175 }) })]);
+    expect(alerts.body.data).toEqual([
+      expect.objectContaining({ title: 'Obras na Av. Central', line: expect.objectContaining({ id: id175 }) }),
+    ]);
 
     const list = await api().get('/api/v1/admin/maintenance').set(A()).expect(200);
     expect(list.body.data[0]).toMatchObject({ state: 'active', author: 'Ana Gestora', line: { code: '175' } });
@@ -57,10 +63,25 @@ describe('US38 — manutenções', () => {
   });
 
   it('filtra por estado (programada, ativa, encerrada)', async () => {
-    await api().post('/api/v1/admin/maintenance').set(A()).send(await body()).expect(201);
-    await api().post('/api/v1/admin/maintenance').set(A()).send(await body({ lineId: await lineId(ctx, '232'), startsAt: at(600), endsAt: at(700) })).expect(201);
-    await api().post('/api/v1/admin/maintenance').set(A()).send(await body({ lineId: await lineId(ctx, '08'), startsAt: at(-600), endsAt: at(-500) })).expect(201);
-    const states = async (s: string) => (await api().get(`/api/v1/admin/maintenance?state=${s}`).set(A()).expect(200)).body.data.map((m: { line: { code: string } }) => m.line.code);
+    await api()
+      .post('/api/v1/admin/maintenance')
+      .set(A())
+      .send(await body())
+      .expect(201);
+    await api()
+      .post('/api/v1/admin/maintenance')
+      .set(A())
+      .send(await body({ lineId: await lineId(ctx, '232'), startsAt: at(600), endsAt: at(700) }))
+      .expect(201);
+    await api()
+      .post('/api/v1/admin/maintenance')
+      .set(A())
+      .send(await body({ lineId: await lineId(ctx, '08'), startsAt: at(-600), endsAt: at(-500) }))
+      .expect(201);
+    const states = async (s: string) =>
+      (await api().get(`/api/v1/admin/maintenance?state=${s}`).set(A()).expect(200)).body.data.map(
+        (m: { line: { code: string } }) => m.line.code,
+      );
     expect(await states('active')).toEqual(['175']);
     expect(await states('upcoming')).toEqual(['232']);
     expect(await states('ended')).toEqual(['08']);
@@ -69,8 +90,16 @@ describe('US38 — manutenções', () => {
   });
 
   it('avisa quando sobrepõe outra manutenção da mesma linha (sem bloquear)', async () => {
-    const first = await api().post('/api/v1/admin/maintenance').set(A()).send(await body()).expect(201);
-    const second = await api().post('/api/v1/admin/maintenance').set(A()).send(await body({ startsAt: at(60), endsAt: at(240) })).expect(201);
+    const first = await api()
+      .post('/api/v1/admin/maintenance')
+      .set(A())
+      .send(await body())
+      .expect(201);
+    const second = await api()
+      .post('/api/v1/admin/maintenance')
+      .set(A())
+      .send(await body({ startsAt: at(60), endsAt: at(240) }))
+      .expect(201);
     expect(second.body.data.warnings[0]).toContain(String(first.body.data.id));
   });
 
@@ -81,26 +110,48 @@ describe('US38 — manutenções', () => {
     ['data sem fuso', { startsAt: '2026-09-21T10:00:00' }, 'startsAt'],
     ['linha inválida', { lineId: 'abc' }, 'lineId'],
   ])('valida manutenção: %s → 422', async (_l, patch, field) => {
-    const res = await api().post('/api/v1/admin/maintenance').set(A()).send(await body(patch)).expect(422);
+    const res = await api()
+      .post('/api/v1/admin/maintenance')
+      .set(A())
+      .send(await body(patch))
+      .expect(422);
     expect(res.body.error.details.map((d: { field: string }) => d.field)).toContain(field);
   });
 
   it('linha inexistente → 404', async () => {
-    await api().post('/api/v1/admin/maintenance').set(A()).send(await body({ lineId: 999999 })).expect(404);
+    await api()
+      .post('/api/v1/admin/maintenance')
+      .set(A())
+      .send(await body({ lineId: 999999 }))
+      .expect(404);
   });
 
   it('edita e exclui manutenção; a linha volta a operar; 404 para inexistentes', async () => {
     const id175 = await lineId(ctx, '175');
-    const { id } = (await api().post('/api/v1/admin/maintenance').set(A()).send(await body()).expect(201)).body.data;
+    const { id } = (
+      await api()
+        .post('/api/v1/admin/maintenance')
+        .set(A())
+        .send(await body())
+        .expect(201)
+    ).body.data;
     // Move para o futuro: deixa de estar ativa agora
-    const upd = await api().put(`/api/v1/admin/maintenance/${id}`).set(A()).send(await body({ startsAt: at(300), endsAt: at(400), title: 'Obras adiadas' })).expect(200);
+    const upd = await api()
+      .put(`/api/v1/admin/maintenance/${id}`)
+      .set(A())
+      .send(await body({ startsAt: at(300), endsAt: at(400), title: 'Obras adiadas' }))
+      .expect(200);
     expect(upd.body.data).toEqual({ id, warnings: [] });
     let l = (await api().get('/api/v1/lines').expect(200)).body.data.find((x: { id: number }) => x.id === id175);
     expect(l.inMaintenance).toBe(false);
     const list = await api().get('/api/v1/admin/maintenance').set(A()).expect(200);
     expect(list.body.data[0]).toMatchObject({ title: 'Obras adiadas', state: 'upcoming' });
 
-    await api().put(`/api/v1/admin/maintenance/${id}`).set(A()).send(await body()).expect(200);
+    await api()
+      .put(`/api/v1/admin/maintenance/${id}`)
+      .set(A())
+      .send(await body())
+      .expect(200);
     l = (await api().get('/api/v1/lines').expect(200)).body.data.find((x: { id: number }) => x.id === id175);
     expect(l.inMaintenance).toBe(true);
 
@@ -108,10 +159,19 @@ describe('US38 — manutenções', () => {
     l = (await api().get('/api/v1/lines').expect(200)).body.data.find((x: { id: number }) => x.id === id175);
     expect(l.inMaintenance).toBe(false);
 
-    await api().put('/api/v1/admin/maintenance/999999').set(A()).send(await body()).expect(404);
+    await api()
+      .put('/api/v1/admin/maintenance/999999')
+      .set(A())
+      .send(await body())
+      .expect(404);
     await api().delete(`/api/v1/admin/maintenance/${id}`).set(A()).expect(404);
     const actions = (await auditRows(ctx, 'admin.maintenance.')).map((r) => r.action);
-    expect(actions).toEqual(['admin.maintenance.deleted', 'admin.maintenance.updated', 'admin.maintenance.updated', 'admin.maintenance.created']);
+    expect(actions).toEqual([
+      'admin.maintenance.deleted',
+      'admin.maintenance.updated',
+      'admin.maintenance.updated',
+      'admin.maintenance.created',
+    ]);
   });
 });
 
@@ -131,9 +191,17 @@ describe('US37 — comunicados em massa', () => {
     const { id175 } = await audience();
     const all = await api().post('/api/v1/admin/announcements/preview').set(A()).send({ audience: 'all' }).expect(200);
     expect(all.body.data.recipients).toBe(3);
-    const fav = await api().post('/api/v1/admin/announcements/preview').set(A()).send({ audience: 'line_favorites', lineId: id175 }).expect(200);
+    const fav = await api()
+      .post('/api/v1/admin/announcements/preview')
+      .set(A())
+      .send({ audience: 'line_favorites', lineId: id175 })
+      .expect(200);
     expect(fav.body.data.recipients).toBe(2);
-    const none = await api().post('/api/v1/admin/announcements/preview').set(A()).send({ audience: 'line_favorites', lineId: await lineId(ctx, '232') }).expect(200);
+    const none = await api()
+      .post('/api/v1/admin/announcements/preview')
+      .set(A())
+      .send({ audience: 'line_favorites', lineId: await lineId(ctx, '232') })
+      .expect(200);
     expect(none.body.data.recipients).toBe(0);
   });
 
@@ -145,15 +213,20 @@ describe('US37 — comunicados em massa', () => {
 
   it('envia para todos: cria notificações, dispara push e grava auditoria com o total', async () => {
     const { a } = await audience();
-    await ctx.deps.db.query("INSERT INTO push_devices (token, user_id, platform) VALUES ('ExponentPushToken[aaaaaaaa]', $1, 'android')", [a.id]);
-    const preview = (await api().post('/api/v1/admin/announcements/preview').set(A()).send({ audience: 'all' }).expect(200)).body.data.recipients;
+    await ctx.deps.db.query("INSERT INTO push_devices (token, user_id, platform) VALUES ('ExponentPushToken[aaaaaaaa]', $1, 'android')", [
+      a.id,
+    ]);
+    const preview = (await api().post('/api/v1/admin/announcements/preview').set(A()).send({ audience: 'all' }).expect(200)).body.data
+      .recipients;
     const res = await api()
       .post('/api/v1/admin/announcements')
       .set(A())
       .send({ title: 'Nova tarifa', message: 'A partir de segunda a tarifa muda.', audience: 'all' })
       .expect(201);
     expect(res.body.data.recipients).toBe(preview);
-    const { rows } = await ctx.deps.db.query<{ n: number }>("SELECT count(*)::int AS n FROM notifications WHERE title = 'Nova tarifa' AND type = 'system'");
+    const { rows } = await ctx.deps.db.query<{ n: number }>(
+      "SELECT count(*)::int AS n FROM notifications WHERE title = 'Nova tarifa' AND type = 'system'",
+    );
     expect(rows[0]!.n).toBe(3);
     const notes = (await api().get('/api/v1/me/notifications').set(auth(a.token)).expect(200)).body.data.items;
     expect(notes[0]).toMatchObject({ title: 'Nova tarifa', body: 'A partir de segunda a tarifa muda.' });
@@ -186,7 +259,11 @@ describe('US37 — comunicados em massa', () => {
     await api().post('/api/v1/admin/announcements').set(A()).send({ title: '', message: 'x y z', audience: 'all' }).expect(422);
     await api().post('/api/v1/admin/announcements').set(A()).send({ title: 'Oi', message: '<b>negrito</b>', audience: 'all' }).expect(422);
     await api().post('/api/v1/admin/announcements').set(A()).send({ title: 'Oi', message: 'Olá', audience: 'line_favorites' }).expect(422);
-    await api().post('/api/v1/admin/announcements').set(A()).send({ title: 'Oi', message: 'Olá', audience: 'line_favorites', lineId: 999999 }).expect(404);
+    await api()
+      .post('/api/v1/admin/announcements')
+      .set(A())
+      .send({ title: 'Oi', message: 'Olá', audience: 'line_favorites', lineId: 999999 })
+      .expect(404);
     expect((await api().get('/api/v1/admin/announcements').set(A()).expect(200)).body.data).toEqual([]);
   });
 });
@@ -203,7 +280,11 @@ describe('US41 — zonas tarifárias', () => {
       expect.objectContaining({ code: 'B', fareCents: 450, stopsCount: 0 }),
       expect.objectContaining({ code: 'A', name: 'Centro', fareCents: 500, stopsCount: 2 }),
     ]);
-    await api().put(`/api/v1/admin/fares/${a.body.data.id}`).set(A()).send({ code: 'A', name: 'Centro expandido', fareCents: 550 }).expect(200);
+    await api()
+      .put(`/api/v1/admin/fares/${a.body.data.id}`)
+      .set(A())
+      .send({ code: 'A', name: 'Centro expandido', fareCents: 550 })
+      .expect(200);
     const after = await api().get('/api/v1/admin/fares').set(A()).expect(200);
     expect(after.body.data[1]).toMatchObject({ name: 'Centro expandido', fareCents: 550 });
     const logs = await auditRows(ctx, 'admin.fare_zone.');
@@ -221,7 +302,11 @@ describe('US41 — zonas tarifárias', () => {
     const b = await api().post('/api/v1/admin/fares').set(A()).send({ code: 'B', name: 'Bairros', fareCents: 450 }).expect(201);
     const dup = await api().post('/api/v1/admin/fares').set(A()).send({ code: 'A', name: 'Outra', fareCents: 300 }).expect(409);
     expect(dup.body.error.code).toBe('zone_code_taken');
-    const dupPut = await api().put(`/api/v1/admin/fares/${b.body.data.id}`).set(A()).send({ code: 'A', name: 'Bairros', fareCents: 450 }).expect(409);
+    const dupPut = await api()
+      .put(`/api/v1/admin/fares/${b.body.data.id}`)
+      .set(A())
+      .send({ code: 'A', name: 'Bairros', fareCents: 450 })
+      .expect(409);
     expect(dupPut.body.error.code).toBe('zone_code_taken');
     await api().put('/api/v1/admin/fares/999999').set(A()).send({ code: 'Z', name: 'Zona', fareCents: 100 }).expect(404);
   });

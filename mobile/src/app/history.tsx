@@ -35,7 +35,8 @@ export default function History() {
   const trips = useInfiniteQuery({
     queryKey: ['me', 'trips', 'history', kind, period],
     initialPageParam: null as string | null,
-    queryFn: ({ pageParam }) => api.page<TripsPage['data'], TripsPage['meta']>(`${base}${pageParam ? `&before=${encodeURIComponent(pageParam)}` : ''}`),
+    queryFn: ({ pageParam }) =>
+      api.page<TripsPage['data'], TripsPage['meta']>(`${base}${pageParam ? `&before=${encodeURIComponent(pageParam)}` : ''}`),
     getNextPageParam: (last) => last.meta.nextBefore,
   });
   const refresh = () => queryClient.invalidateQueries({ queryKey: ['me'] });
@@ -82,7 +83,18 @@ export default function History() {
             { v: formatDistance(summary.distance), l: 'percorridos' },
             { v: String(summary.planned), l: 'planejadas' },
           ].map((s) => (
-            <View key={s.l} style={{ flex: 1, backgroundColor: theme.colors.surface, borderRadius: 12, borderWidth: 1, borderColor: theme.colors.border, paddingVertical: 10, paddingHorizontal: 8 }}>
+            <View
+              key={s.l}
+              style={{
+                flex: 1,
+                backgroundColor: theme.colors.surface,
+                borderRadius: 12,
+                borderWidth: 1,
+                borderColor: theme.colors.border,
+                paddingVertical: 10,
+                paddingHorizontal: 8,
+              }}
+            >
               <T v="h3" color={theme.colors.blueDeep} style={{ fontSize: 14 }} numberOfLines={1}>
                 {s.v}
               </T>
@@ -97,12 +109,20 @@ export default function History() {
       {trips.isLoading && <Loading />}
       {trips.error && !trips.data && <ErrorNote message="Não foi possível carregar o histórico." onRetry={() => void trips.refetch()} />}
       {trips.data && items.length === 0 && (
-        <Empty icon="history" title="Nenhuma viagem neste período" text="Registre uma viagem numa linha ou salve uma opção do planejador." action="Planejar viagem" onAction={() => router.push('/plan')} />
+        <Empty
+          icon="history"
+          title="Nenhuma viagem neste período"
+          text="Registre uma viagem numa linha ou salve uma opção do planejador."
+          action="Planejar viagem"
+          onAction={() => router.push('/plan')}
+        />
       )}
 
       {/* Linha do tempo (UI kit) */}
       <View style={{ paddingLeft: 22 }}>
-        {items.length > 0 && <View style={{ position: 'absolute', left: 6, top: 6, bottom: 6, width: 1.5, backgroundColor: theme.colors.border }} />}
+        {items.length > 0 && (
+          <View style={{ position: 'absolute', left: 6, top: 6, bottom: 6, width: 1.5, backgroundColor: theme.colors.border }} />
+        )}
         {items.map((t) => (
           <View key={t.id} style={{ marginBottom: 18 }}>
             <View
@@ -124,7 +144,11 @@ export default function History() {
               </T>
               {t.kind === 'planned' && <Pill label="Planejada" tone="purple" />}
             </View>
-            <Pressable accessibilityRole={t.lineId ? 'button' : undefined} disabled={!t.lineId} onPress={() => t.lineId && router.push(`/lines/${t.lineId}`)}>
+            <Pressable
+              accessibilityRole={t.lineId ? 'button' : undefined}
+              disabled={!t.lineId}
+              onPress={() => t.lineId && router.push(`/lines/${t.lineId}`)}
+            >
               <T v="h3" style={{ marginTop: 2 }}>
                 {t.originLabel} → {t.destLabel}
               </T>
@@ -135,7 +159,12 @@ export default function History() {
             </Pressable>
             <View style={{ flexDirection: 'row', gap: 14, marginTop: 6 }}>
               {t.kind === 'planned' && (
-                <Pressable accessibilityRole="button" accessibilityLabel="Marcar como realizada" onPress={() => complete.mutate(t)} style={{ flexDirection: 'row', gap: 4, alignItems: 'center' }}>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Marcar como realizada"
+                  onPress={() => complete.mutate(t)}
+                  style={{ flexDirection: 'row', gap: 4, alignItems: 'center' }}
+                >
                   <Icon name="check" size={15} color={theme.colors.green} />
                   <T v="label" color={theme.colors.green}>
                     Fiz esta viagem

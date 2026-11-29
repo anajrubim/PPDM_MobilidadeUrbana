@@ -17,7 +17,18 @@ export const DEMO_ADMIN = {
   password: 'Admin@123',
   /** Segredo TOTP fixo de demonstração: cadastre no app autenticador ou use `npm run totp` no backend. */
   totpSecret: 'MOBILIDADEURBANADEMOADMINSECRET2',
-  recoveryCodes: ['demo1-00001', 'demo2-00002', 'demo3-00003', 'demo4-00004', 'demo5-00005', 'demo6-00006', 'demo7-00007', 'demo8-00008', 'demo9-00009', 'demoa-0000a'],
+  recoveryCodes: [
+    'demo1-00001',
+    'demo2-00002',
+    'demo3-00003',
+    'demo4-00004',
+    'demo5-00005',
+    'demo6-00006',
+    'demo7-00007',
+    'demo8-00008',
+    'demo9-00009',
+    'demoa-0000a',
+  ],
 };
 
 /** US41 — zonas tarifárias de demonstração (ADR-011). */
@@ -88,7 +99,11 @@ const POIS: [string, string, LatLng][] = [
 export async function seedSprint3(db: Db, config: Config, demoEmail: string): Promise<void> {
   // ---------- Zonas (US41) ----------
   for (const z of DEMO_ZONES) {
-    await db.query('INSERT INTO fare_zones (code, name, fare_cents) VALUES ($1, $2, $3) ON CONFLICT (code) DO NOTHING', [z.code, z.name, z.fareCents]);
+    await db.query('INSERT INTO fare_zones (code, name, fare_cents) VALUES ($1, $2, $3) ON CONFLICT (code) DO NOTHING', [
+      z.code,
+      z.name,
+      z.fareCents,
+    ]);
   }
   const { rows: zones } = await db.query<{ id: number; code: string }>('SELECT id, code FROM fare_zones');
   const zoneId = new Map(zones.map((z) => [z.code, z.id]));
@@ -136,7 +151,9 @@ export async function seedSprint3(db: Db, config: Config, demoEmail: string): Pr
     const push = (userId: string | null, kind: string, lineId: number | null, stopId: number | null, daysAgo: number, minute: number) => {
       const i = values.length;
       values.push(userId, kind, lineId, stopId, daysAgo, minute);
-      tuples.push(`($${i + 1}::uuid, $${i + 2}, $${i + 3}::int, $${i + 4}::int, now() - make_interval(days => $${i + 5}::int, mins => $${i + 6}::int))`);
+      tuples.push(
+        `($${i + 1}::uuid, $${i + 2}, $${i + 3}::int, $${i + 4}::int, now() - make_interval(days => $${i + 5}::int, mins => $${i + 6}::int))`,
+      );
     };
     for (let d = 0; d < 30; d++) {
       const weekday = (new Date(Date.now() - d * 86_400_000).getDay() + 6) % 7 < 5;
@@ -146,10 +163,30 @@ export async function seedSprint3(db: Db, config: Config, demoEmail: string): Pr
         // As linhas do começo da lista (mais centrais) são mais procuradas
         const line = lines[Math.min(lines.length - 1, Math.floor(rand() ** 2 * lines.length))]!;
         const r = rand();
-        const kind = r < 0.3 ? 'line_view' : r < 0.5 ? 'line_search' : r < 0.68 ? 'stop_view' : r < 0.85 ? 'plan' : r < 0.93 ? 'login' : r < 0.97 ? 'qr_scan' : 'voice_search';
+        const kind =
+          r < 0.3
+            ? 'line_view'
+            : r < 0.5
+              ? 'line_search'
+              : r < 0.68
+                ? 'stop_view'
+                : r < 0.85
+                  ? 'plan'
+                  : r < 0.93
+                    ? 'login'
+                    : r < 0.97
+                      ? 'qr_scan'
+                      : 'voice_search';
         const withLine = kind === 'line_view' || kind === 'line_search';
         const withStop = kind === 'stop_view' || kind === 'qr_scan';
-        push(u, kind, withLine ? line.id : null, withStop ? stopIds[Math.floor(rand() * stopIds.length)]! : null, d, Math.floor(rand() * 1000));
+        push(
+          u,
+          kind,
+          withLine ? line.id : null,
+          withStop ? stopIds[Math.floor(rand() * stopIds.length)]! : null,
+          d,
+          Math.floor(rand() * 1000),
+        );
       }
     }
     for (let i = 0; i < tuples.length; i += 500) {
@@ -157,7 +194,10 @@ export async function seedSprint3(db: Db, config: Config, demoEmail: string): Pr
       const offset = i * 6;
       // Renumera os parâmetros do lote
       const sql = slice.map((t) => t.replace(/\$(\d+)/g, (_m, n: string) => `$${Number(n) - offset}`)).join(',');
-      await db.query(`INSERT INTO usage_events (user_id, kind, line_id, stop_id, created_at) VALUES ${sql}`, values.slice(offset, offset + slice.length * 6));
+      await db.query(
+        `INSERT INTO usage_events (user_id, kind, line_id, stop_id, created_at) VALUES ${sql}`,
+        values.slice(offset, offset + slice.length * 6),
+      );
     }
   }
 
@@ -206,7 +246,10 @@ export async function seedSprint3(db: Db, config: Config, demoEmail: string): Pr
       [2, 'report_resolved', 'seed:10'],
       [3, 'rating', 'seed:11'],
     ];
-    const value = { report_resolved: 10, photo_approved: 15, rating: 3, suggestion_done: 20, boarding_feedback: 1 } as Record<string, number>;
+    const value = { report_resolved: 10, photo_approved: 15, rating: 3, suggestion_done: 20, boarding_feedback: 1 } as Record<
+      string,
+      number
+    >;
     for (const [idx, reason, ref] of plan) {
       const u = people[idx];
       if (!u) continue;
@@ -221,7 +264,8 @@ export async function seedSprint3(db: Db, config: Config, demoEmail: string): Pr
   // ---------- Uma foto pendente para a moderação (US48) ----------
   const { rows: ph } = await db.query<{ n: number }>('SELECT count(*)::int AS n FROM stop_photos');
   if (ph[0]!.n === 0) {
-    const stop = (await db.query<{ id: number; lat: number; lng: number }>("SELECT id, lat, lng FROM stops ORDER BY code LIMIT 1 OFFSET 3")).rows[0];
+    const stop = (await db.query<{ id: number; lat: number; lng: number }>('SELECT id, lat, lng FROM stops ORDER BY code LIMIT 1 OFFSET 3'))
+      .rows[0];
     if (stop) {
       const dir = path.resolve(config.UPLOAD_DIR);
       await mkdir(dir, { recursive: true });

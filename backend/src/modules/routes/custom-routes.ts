@@ -40,7 +40,12 @@ type Segment =
   | { type: 'walk'; fromStopId: number; toStopId: number; distanceM: number; durationMin: number; long: boolean };
 
 /** Para cada par de paradas: linha direta (a mais rápida, com próximos horários) ou caminhada. */
-export function routeSegments(net: Network, stopIds: number[], now: Date, extra?: Map<number, number>): { segments: Segment[]; totalMin: number } {
+export function routeSegments(
+  net: Network,
+  stopIds: number[],
+  now: Date,
+  extra?: Map<number, number>,
+): { segments: Segment[]; totalMin: number } {
   const c = clockFor(now);
   const segments: Segment[] = [];
   let total = 0;
@@ -101,7 +106,15 @@ export function customRouteRoutes(deps: Deps, cache: NetworkCache, services: Ser
     const base = { id: row.id, name: row.name, stops, createdAt: row.created_at.toISOString(), updatedAt: row.updated_at.toISOString() };
     if (!detail) return base;
     const now = clock();
-    return { ...base, ...routeSegments(net, stops.map((s) => s.id), now, await services.alerts.extraDelay(now)) };
+    return {
+      ...base,
+      ...routeSegments(
+        net,
+        stops.map((s) => s.id),
+        now,
+        await services.alerts.extraDelay(now),
+      ),
+    };
   };
 
   const select = `SELECT r.id, r.name, r.created_at, r.updated_at,
@@ -115,7 +128,9 @@ export function customRouteRoutes(deps: Deps, cache: NetworkCache, services: Ser
   };
 
   r.get('/routes', async (req, res) => {
-    const { rows } = await db.query<RouteRow>(`${select} WHERE r.user_id = $1 GROUP BY r.id ORDER BY r.updated_at DESC`, [currentUser(req).id]);
+    const { rows } = await db.query<RouteRow>(`${select} WHERE r.user_id = $1 GROUP BY r.id ORDER BY r.updated_at DESC`, [
+      currentUser(req).id,
+    ]);
     res.json({ data: await Promise.all(rows.map((row) => dto(row, false))) });
   });
 
@@ -136,12 +151,15 @@ export function customRouteRoutes(deps: Deps, cache: NetworkCache, services: Ser
       await c.query('SELECT pg_advisory_xact_lock(hashtext($1))', [`routes:${userId}`]);
       const { rows: n } = await c.query<{ n: number }>('SELECT count(*)::int AS n FROM custom_routes WHERE user_id = $1', [userId]);
       if (n[0]!.n >= MAX_ROUTES) throw new AppError(409, 'too_many_routes', `Você pode salvar até ${MAX_ROUTES} rotas`);
-      const { rows } = await c.query<{ id: string }>('INSERT INTO custom_routes (user_id, name) VALUES ($1, $2) RETURNING id', [userId, body.name]);
-      const rid = rows[0]!.id;
-      await c.query('INSERT INTO custom_route_stops (route_id, stop_id, seq) SELECT $1, x.id, x.ord FROM unnest($2::int[]) WITH ORDINALITY AS x(id, ord)', [
-        rid,
-        body.stopIds,
+      const { rows } = await c.query<{ id: string }>('INSERT INTO custom_routes (user_id, name) VALUES ($1, $2) RETURNING id', [
+        userId,
+        body.name,
       ]);
+      const rid = rows[0]!.id;
+      await c.query(
+        'INSERT INTO custom_route_stops (route_id, stop_id, seq) SELECT $1, x.id, x.ord FROM unnest($2::int[]) WITH ORDINALITY AS x(id, ord)',
+        [rid, body.stopIds],
+      );
       return rid;
     });
     const { rows } = await db.query<RouteRow>(`${select} WHERE r.id = $1 GROUP BY r.id`, [id]);
@@ -154,20 +172,27 @@ export function customRouteRoutes(deps: Deps, cache: NetworkCache, services: Ser
     await validateStops(body.stopIds);
     const userId = currentUser(req).id;
     await withTransaction(db, async (c) => {
-      const { rowCount } = await c.query('UPDATE custom_routes SET name = $3, updated_at = now() WHERE id = $1 AND user_id = $2', [id, userId, body.name]);
+      const { rowCount } = await c.query('UPDATE custom_routes SET name = $3, updated_at = now() WHERE id = $1 AND user_id = $2', [
+        id,
+        userId,
+        body.name,
+      ]);
       if (!rowCount) throw notFound('Rota');
       await c.query('DELETE FROM custom_route_stops WHERE route_id = $1', [id]);
-      await c.query('INSERT INTO custom_route_stops (route_id, stop_id, seq) SELECT $1, x.id, x.ord FROM unnest($2::int[]) WITH ORDINALITY AS x(id, ord)', [
-        id,
-        body.stopIds,
-      ]);
+      await c.query(
+        'INSERT INTO custom_route_stops (route_id, stop_id, seq) SELECT $1, x.id, x.ord FROM unnest($2::int[]) WITH ORDINALITY AS x(id, ord)',
+        [id, body.stopIds],
+      );
     });
     const { rows } = await db.query<RouteRow>(`${select} WHERE r.id = $1 GROUP BY r.id`, [id]);
     res.json({ data: await dto(rows[0]!, true) });
   });
 
   r.delete('/routes/:id', async (req, res) => {
-    const { rowCount } = await db.query('DELETE FROM custom_routes WHERE id = $1 AND user_id = $2', [parse(uuid, req.params.id), currentUser(req).id]);
+    const { rowCount } = await db.query('DELETE FROM custom_routes WHERE id = $1 AND user_id = $2', [
+      parse(uuid, req.params.id),
+      currentUser(req).id,
+    ]);
     if (!rowCount) throw notFound('Rota');
     res.status(204).end();
   });

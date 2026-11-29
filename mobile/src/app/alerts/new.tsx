@@ -37,7 +37,13 @@ export default function NewAlert() {
       setBusy(true);
       setError(null);
       try {
-        const a = await api.post<ProximityAlert>('/me/alerts', { lineId, stopId, minutesBefore: minutes, windowStart: w.start, windowEnd: w.end });
+        const a = await api.post<ProximityAlert>('/me/alerts', {
+          lineId,
+          stopId,
+          minutesBefore: minutes,
+          windowStart: w.start,
+          windowEnd: w.end,
+        });
         setSaved(a);
         await queryClient.invalidateQueries({ queryKey: ['me', 'alerts'] });
       } catch (e) {
@@ -50,7 +56,9 @@ export default function NewAlert() {
   if (saved) {
     return (
       <Screen title="Alerta criado">
-        <SuccessNote message={`Pronto! Avisamos quando a linha ${saved.line.code} estiver a ${saved.minutesBefore} min de ${saved.stop.name}.`} />
+        <SuccessNote
+          message={`Pronto! Avisamos quando a linha ${saved.line.code} estiver a ${saved.minutesBefore} min de ${saved.stop.name}.`}
+        />
         <Button title="Ver meus alertas" icon="target" onPress={() => router.replace('/alerts')} />
         <Button title="Voltar" variant="ghost" onPress={() => router.back()} style={{ marginTop: 8 }} />
       </Screen>
@@ -75,7 +83,11 @@ export default function NewAlert() {
                   <T v="h3" style={{ flex: 1 }} numberOfLines={1}>
                     {l.name}
                   </T>
-                  {l.isFavorite && <T v="label" color={theme.colors.gold}>★</T>}
+                  {l.isFavorite && (
+                    <T v="label" color={theme.colors.gold}>
+                      ★
+                    </T>
+                  )}
                 </View>
               </Card>
             ))}
@@ -91,7 +103,13 @@ export default function NewAlert() {
                 {line.data.name}
               </T>
               {!params.lineId && (
-                <Pressable accessibilityRole="button" onPress={() => { setLineId(null); setStopId(null); }}>
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => {
+                    setLineId(null);
+                    setStopId(null);
+                  }}
+                >
                   <T v="label" color={theme.colors.primary}>
                     trocar
                   </T>
@@ -109,9 +127,26 @@ export default function NewAlert() {
                 accessibilityRole="radio"
                 accessibilityState={{ selected: s.id === stopId }}
                 onPress={() => setStopId(s.id)}
-                style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10, borderTopWidth: i ? 1 : 0, borderTopColor: theme.colors.border }}
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 10,
+                  paddingVertical: 10,
+                  borderTopWidth: i ? 1 : 0,
+                  borderTopColor: theme.colors.border,
+                }}
               >
-                <View style={{ width: 18, height: 18, borderRadius: 9, borderWidth: 2, borderColor: s.id === stopId ? theme.colors.primary : theme.colors.border, alignItems: 'center', justifyContent: 'center' }}>
+                <View
+                  style={{
+                    width: 18,
+                    height: 18,
+                    borderRadius: 9,
+                    borderWidth: 2,
+                    borderColor: s.id === stopId ? theme.colors.primary : theme.colors.border,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
                   {s.id === stopId && <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: theme.colors.primary }} />}
                 </View>
                 <T v="body" style={{ flex: 1 }}>

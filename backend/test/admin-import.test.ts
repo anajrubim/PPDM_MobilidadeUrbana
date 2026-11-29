@@ -91,7 +91,8 @@ describe('US34 — importação CSV: pré-visualização e gravação', () => {
   it('atualiza linha existente sem trocar o trajeto e reconhece linha inalterada', async () => {
     const { rows } = await ctx.deps.db.query<Record<string, string | number>>("SELECT * FROM lines WHERE code = '232'");
     const l = rows[0]!;
-    const row = (name: string) => `232;${name};${l.origin};${l.destination};${l.service_type};${l.color};${l.first_departure};${l.last_departure};${l.headway_min};ativa`;
+    const row = (name: string) =>
+      `232;${name};${l.origin};${l.destination};${l.service_type};${l.color};${l.first_departure};${l.last_departure};${l.headway_min};ativa`;
     const same = await upload({ linhas: csv(LINES_HEADER, row(String(l.name))) }).expect(200);
     expect(same.body.data.summary.linhas).toEqual({ criar: 0, atualizar: 0, inalterado: 1 });
     const stopsBefore = await count('SELECT count(*)::int AS n FROM line_stops WHERE line_id = $1', [l.id]);
@@ -112,7 +113,9 @@ describe('US34 — importação CSV: pré-visualização e gravação', () => {
     await api().post('/api/v1/admin/fares').set(auth(admin.token)).send({ code: 'B', name: 'Bairros', fareCents: 450 }).expect(201);
     const res = await upload({ paradas: csv(STOPS_HEADER, 'P001;Terminal Renovado;-23.18;-45.88;b') }, '0').expect(200);
     expect(res.body.data.summary.paradas).toEqual({ criar: 0, atualizar: 1, inalterado: 0 });
-    const { rows } = await ctx.deps.db.query<{ name: string; zone_id: number | null }>("SELECT name, zone_id FROM stops WHERE code = 'P001'");
+    const { rows } = await ctx.deps.db.query<{ name: string; zone_id: number | null }>(
+      "SELECT name, zone_id FROM stops WHERE code = 'P001'",
+    );
     expect(rows[0]!.name).toBe('Terminal Renovado');
     expect(rows[0]!.zone_id).not.toBeNull();
   });
@@ -130,7 +133,9 @@ describe('US34 — formatos aceitos (aliases, BOM, separador, Latin-1)', () => {
     };
     const res = await upload(files, '0').expect(200);
     expect(res.body.data.errors).toEqual([]);
-    const { rows } = await ctx.deps.db.query<{ service_type: string; status: string; color: string }>("SELECT service_type, status, color FROM lines WHERE code = '777'");
+    const { rows } = await ctx.deps.db.query<{ service_type: string; status: string; color: string }>(
+      "SELECT service_type, status, color FROM lines WHERE code = '777'",
+    );
     expect(rows[0]).toEqual({ service_type: 'normal', status: 'inactive', color: '#00AA00' });
     const { rows: s } = await ctx.deps.db.query<{ lat: number }>("SELECT lat FROM stops WHERE code = 'P777'");
     expect(s[0]!.lat).toBeCloseTo(-23.189);
@@ -260,11 +265,16 @@ describe('US34 — erros por linha (com número da linha do arquivo)', () => {
 
   it('cabeçalho sem colunas obrigatórias → erro na linha 1', async () => {
     const res = await upload({ paradas: csv('codigo;nome', 'P1;Ponto') }).expect(200);
-    expect(res.body.data.errors).toEqual([{ arquivo: 'paradas', linha: 1, campo: null, mensagem: 'Colunas obrigatórias ausentes: lat, lng' }]);
+    expect(res.body.data.errors).toEqual([
+      { arquivo: 'paradas', linha: 1, campo: null, mensagem: 'Colunas obrigatórias ausentes: lat, lng' },
+    ]);
   });
 
   it('erro em um arquivo impede gravar os outros (uma transação só)', async () => {
-    const res = await upload({ paradas: csv(STOPS_HEADER, 'P811;Ponto Bom;-23.1;-45.8;'), linhas: csv(LINES_HEADER, '1;X;Y;Z;normal;#000000;05:00;06:00;10;') }, '0').expect(422);
+    const res = await upload(
+      { paradas: csv(STOPS_HEADER, 'P811;Ponto Bom;-23.1;-45.8;'), linhas: csv(LINES_HEADER, '1;X;Y;Z;normal;#000000;05:00;06:00;10;') },
+      '0',
+    ).expect(422);
     expect(res.body.data.totalErrors).toBeGreaterThan(0);
     expect(await count("SELECT count(*)::int AS n FROM stops WHERE code = 'P811'")).toBe(0);
   });
@@ -290,11 +300,16 @@ describe('US34 — envio e modelos', () => {
   });
 
   it.each(['paradas', 'linhas', 'linha_paradas'])('modelo %s.csv: text/csv com BOM, igual ao de docs/csv-modelos', async (f) => {
-    const res = await api().get(`/api/v1/admin/import/templates/${f}.csv`).set(auth(admin.token)).buffer(true).parse((r, cb) => {
-      const chunks: Buffer[] = [];
-      r.on('data', (c: Buffer) => chunks.push(c));
-      r.on('end', () => cb(null, Buffer.concat(chunks)));
-    }).expect(200);
+    const res = await api()
+      .get(`/api/v1/admin/import/templates/${f}.csv`)
+      .set(auth(admin.token))
+      .buffer(true)
+      .parse((r, cb) => {
+        const chunks: Buffer[] = [];
+        r.on('data', (c: Buffer) => chunks.push(c));
+        r.on('end', () => cb(null, Buffer.concat(chunks)));
+      })
+      .expect(200);
     expect(res.headers['content-type']).toMatch(/^text\/csv/);
     expect(res.headers['content-disposition']).toBe(`attachment; filename="${f}.csv"`);
     const body = res.body as Buffer;

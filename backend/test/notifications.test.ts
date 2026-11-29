@@ -11,7 +11,10 @@ const api = () => request(ctx.app);
 const minutes = (n: number) => new Date(FIXED_NOW.getTime() + n * 60_000);
 
 async function favorite(token: string, code: string) {
-  await api().put(`/api/v1/me/favorites/${await lineId(ctx, code)}`).set(auth(token)).expect(200);
+  await api()
+    .put(`/api/v1/me/favorites/${await lineId(ctx, code)}`)
+    .set(auth(token))
+    .expect(200);
 }
 const list = async (token: string, q = '') => (await api().get(`/api/v1/me/notifications${q}`).set(auth(token)).expect(200)).body.data;
 
@@ -48,7 +51,14 @@ describe('US17 — notificações de atrasos e mudanças de itinerário', () => 
   it('aviso que começa daqui a mais de 12 h ainda não notifica', async () => {
     const { token } = await registerAndLogin(ctx);
     await favorite(token, '232');
-    await insertServiceAlert(ctx.deps.db, { lineId: await lineId(ctx, '232'), kind: 'detour', title: 'Obra', message: 'x', startsAt: minutes(20 * 60), endsAt: minutes(26 * 60) });
+    await insertServiceAlert(ctx.deps.db, {
+      lineId: await lineId(ctx, '232'),
+      kind: 'detour',
+      title: 'Obra',
+      message: 'x',
+      startsAt: minutes(20 * 60),
+      endsAt: minutes(26 * 60),
+    });
     ctx.app.services.alerts.invalidate();
     expect((await ctx.app.services.monitor.tick()).serviceAlerts).toBe(0);
   });
@@ -84,7 +94,11 @@ describe('US17 — notificações de atrasos e mudanças de itinerário', () => 
     await favorite(token, '175');
     const prefs = await api().get('/api/v1/me/notification-settings').set(auth(token)).expect(200);
     expect(prefs.body.data).toEqual({ delays: true, serviceAlerts: true, proximity: true });
-    const off = await api().patch('/api/v1/me/notification-settings').set(auth(token)).send({ delays: false, serviceAlerts: false }).expect(200);
+    const off = await api()
+      .patch('/api/v1/me/notification-settings')
+      .set(auth(token))
+      .send({ delays: false, serviceAlerts: false })
+      .expect(200);
     expect(off.body.data).toEqual({ delays: false, serviceAlerts: false, proximity: true });
     await api().patch('/api/v1/me/notification-settings').set(auth(token)).send({ outra: true }).expect(422);
     await insertServiceAlert(ctx.deps.db, {
@@ -112,7 +126,11 @@ describe('US18 — alertas de proximidade do ônibus', () => {
   it('cria, lista, edita e apaga alertas; avisa quando o ônibus está a N minutos', async () => {
     const { token } = await registerAndLogin(ctx);
     const { lineId: id, stop } = await terminal175();
-    const created = await api().post('/api/v1/me/alerts').set(auth(token)).send({ lineId: id, stopId: stop.id, minutesBefore: 5 }).expect(201);
+    const created = await api()
+      .post('/api/v1/me/alerts')
+      .set(auth(token))
+      .send({ lineId: id, stopId: stop.id, minutesBefore: 5 })
+      .expect(201);
     const a = created.body.data;
     expect(a).toMatchObject({ line: { code: '175' }, stop: { id: stop.id }, minutesBefore: 5, active: true, windowStart: null });
     // Próxima partida do terminal: 09:12 (12 min) — ainda não avisa
@@ -131,7 +149,11 @@ describe('US18 — alertas de proximidade do ônibus', () => {
     expect(upd.body.data.id).toBe(a.id);
     expect(upd.body.data.minutesBefore).toBe(10);
 
-    const patched = await api().patch(`/api/v1/me/alerts/${a.id}`).set(auth(token)).send({ active: false, windowStart: '07:00', windowEnd: '08:30' }).expect(200);
+    const patched = await api()
+      .patch(`/api/v1/me/alerts/${a.id}`)
+      .set(auth(token))
+      .send({ active: false, windowStart: '07:00', windowEnd: '08:30' })
+      .expect(200);
     expect(patched.body.data).toMatchObject({ active: false, windowStart: '07:00', windowEnd: '08:30' });
     expect((await api().get('/api/v1/me/alerts').set(auth(token)).expect(200)).body.data).toHaveLength(1);
     await api().delete(`/api/v1/me/alerts/${a.id}`).set(auth(token)).expect(204);
@@ -141,20 +163,36 @@ describe('US18 — alertas de proximidade do ônibus', () => {
   it('fora da janela de horário não avisa', async () => {
     const { token } = await registerAndLogin(ctx);
     const { lineId: id, stop } = await terminal175();
-    await api().post('/api/v1/me/alerts').set(auth(token)).send({ lineId: id, stopId: stop.id, minutesBefore: 30, windowStart: '17:00', windowEnd: '19:00' }).expect(201);
+    await api()
+      .post('/api/v1/me/alerts')
+      .set(auth(token))
+      .send({ lineId: id, stopId: stop.id, minutesBefore: 30, windowStart: '17:00', windowEnd: '19:00' })
+      .expect(201);
     expect((await ctx.app.services.monitor.tick()).proximity).toBe(0);
   });
 
   it('valida linha, parada, minutos e janela; não mexe no alerta de outra pessoa', async () => {
     const { token } = await registerAndLogin(ctx);
     const { lineId: id, stop } = await terminal175();
-    const e50 = (await api().get(`/api/v1/lines/${await lineId(ctx, 'E50')}`).expect(200)).body.data.stops.at(-1);
+    const e50 = (
+      await api()
+        .get(`/api/v1/lines/${await lineId(ctx, 'E50')}`)
+        .expect(200)
+    ).body.data.stops.at(-1);
     await api().post('/api/v1/me/alerts').set(auth(token)).send({ lineId: id, stopId: e50.id }).expect(400);
     await api().post('/api/v1/me/alerts').set(auth(token)).send({ lineId: 99999, stopId: stop.id }).expect(404);
-    await api().post('/api/v1/me/alerts').set(auth(token)).send({ lineId: await lineId(ctx, '014'), stopId: stop.id }).expect(409);
+    await api()
+      .post('/api/v1/me/alerts')
+      .set(auth(token))
+      .send({ lineId: await lineId(ctx, '014'), stopId: stop.id })
+      .expect(409);
     await api().post('/api/v1/me/alerts').set(auth(token)).send({ lineId: id, stopId: stop.id, minutesBefore: 0 }).expect(422);
     await api().post('/api/v1/me/alerts').set(auth(token)).send({ lineId: id, stopId: stop.id, windowStart: '07:00' }).expect(400);
-    await api().post('/api/v1/me/alerts').set(auth(token)).send({ lineId: id, stopId: stop.id, windowStart: '7h', windowEnd: '9h' }).expect(422);
+    await api()
+      .post('/api/v1/me/alerts')
+      .set(auth(token))
+      .send({ lineId: id, stopId: stop.id, windowStart: '7h', windowEnd: '9h' })
+      .expect(422);
     const mine = await api().post('/api/v1/me/alerts').set(auth(token)).send({ lineId: id, stopId: stop.id }).expect(201);
     const other = await registerAndLogin(ctx, { email: 'b@email.com' });
     await api().patch(`/api/v1/me/alerts/${mine.body.data.id}`).set(auth(other.token)).send({ active: false }).expect(404);
@@ -182,7 +220,11 @@ describe('US20 — histórico de notificações', () => {
     const since = await list(token, `?since=${encodeURIComponent(d.items[1].createdAt)}`);
     expect(since.items.map((n: { title: string }) => n.title)).toEqual(['Aviso 4']);
 
-    const r1 = await api().post('/api/v1/me/notifications/read').set(auth(token)).send({ ids: [d.items[0].id] }).expect(200);
+    const r1 = await api()
+      .post('/api/v1/me/notifications/read')
+      .set(auth(token))
+      .send({ ids: [d.items[0].id] })
+      .expect(200);
     expect(r1.body.data.unread).toBe(4);
     expect((await list(token, '?unread=true')).items).toHaveLength(4);
     await api().post('/api/v1/me/notifications/read').set(auth(token)).send({ all: true }).expect(200);
@@ -203,7 +245,11 @@ describe('US20 — histórico de notificações', () => {
     const n = (await list(a.token)).items[0];
     expect((await list(b.token)).items).toEqual([]);
     await api().delete(`/api/v1/me/notifications/${n.id}`).set(auth(b.token)).expect(404);
-    await api().post('/api/v1/me/notifications/read').set(auth(b.token)).send({ ids: [n.id] }).expect(200);
+    await api()
+      .post('/api/v1/me/notifications/read')
+      .set(auth(b.token))
+      .send({ ids: [n.id] })
+      .expect(200);
     expect((await list(a.token)).unread).toBe(1);
     await api().get('/api/v1/me/notifications').expect(401);
     await api().delete('/api/v1/me/notifications/nao-e-uuid').set(auth(a.token)).expect(422);

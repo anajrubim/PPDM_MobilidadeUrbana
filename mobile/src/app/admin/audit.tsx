@@ -7,10 +7,16 @@ import type { AuditEntry } from '../../lib/admin-types';
 import { api, errorText } from '../../lib/api';
 import { useApi } from '../../lib/query';
 
-const fmt = (iso: string) => new Date(iso).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' });
+const fmt = (iso: string) =>
+  new Date(iso).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' });
 
 /** Resumo legível dos detalhes (sem dados sensíveis: a API já não grava senha, token, código ou número de cartão). */
-const detailText = (d: unknown) => (d && typeof d === 'object' ? Object.entries(d as Record<string, unknown>).map(([k, v]) => `${k}: ${typeof v === 'object' ? JSON.stringify(v) : String(v)}`).join(' · ') : '');
+const detailText = (d: unknown) =>
+  d && typeof d === 'object'
+    ? Object.entries(d as Record<string, unknown>)
+        .map(([k, v]) => `${k}: ${typeof v === 'object' ? JSON.stringify(v) : String(v)}`)
+        .join(' · ')
+    : '';
 
 /** RF63 — trilha de auditoria com filtros (quem, ação, período) e paginação. */
 export default function AdminAudit() {
@@ -75,13 +81,33 @@ export default function AdminAudit() {
           empty="Nenhum registro com esses filtros."
           columns={[
             { key: 'when', label: 'Quando', render: (a) => <T v="small">{fmt(a.createdAt)}</T> },
-            { key: 'who', label: 'Quem', flex: 1.5, render: (a) => <T v="small" numberOfLines={1}>{a.actor?.email ?? 'sistema'}</T> },
+            {
+              key: 'who',
+              label: 'Quem',
+              flex: 1.5,
+              render: (a) => (
+                <T v="small" numberOfLines={1}>
+                  {a.actor?.email ?? 'sistema'}
+                </T>
+              ),
+            },
             { key: 'action', label: 'Ação', flex: 1.5, render: (a) => <T v="mono">{a.action}</T> },
-            { key: 'details', label: 'Detalhes', flex: 3, render: (a) => <T v="caption" numberOfLines={3}>{detailText(a.details) || `${a.entity}${a.entityId ? ` ${a.entityId}` : ''}`}</T> },
+            {
+              key: 'details',
+              label: 'Detalhes',
+              flex: 3,
+              render: (a) => (
+                <T v="caption" numberOfLines={3}>
+                  {detailText(a.details) || `${a.entity}${a.entityId ? ` ${a.entityId}` : ''}`}
+                </T>
+              ),
+            },
           ]}
         />
       )}
-      {rows.length >= 50 && next !== null && <Button title="Carregar mais" variant="secondary" onPress={() => void loadMore()} style={{ marginTop: 10 }} />}
+      {rows.length >= 50 && next !== null && (
+        <Button title="Carregar mais" variant="secondary" onPress={() => void loadMore()} style={{ marginTop: 10 }} />
+      )}
     </AdminShell>
   );
 }

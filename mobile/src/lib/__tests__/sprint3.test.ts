@@ -96,7 +96,13 @@ describe('A-04 — versão da rede', () => {
       await observeNetworkVersion(8);
       expect(await storage.getItem('dmr.network.version')).toBe('8');
       expect(await stale.get()).toBe(true);
-      expect(spy.mock.calls.map((c) => (c[0] as { queryKey: string[] }).queryKey[0])).toEqual(['lines', 'stops', 'plan', 'network', 'routes']);
+      expect(spy.mock.calls.map((c) => (c[0] as { queryKey: string[] }).queryKey[0])).toEqual([
+        'lines',
+        'stops',
+        'plan',
+        'network',
+        'routes',
+      ]);
     });
   });
   it('versão salva de uma sessão anterior também dispara a recarga', async () => {
@@ -166,7 +172,14 @@ describe('F-06 — rotas personalizadas', () => {
       createdAt: '',
       updatedAt: '',
       segments: [
-        { type: 'bus', fromStopId: 1, toStopId: 3, line: { id: 5, code: '500', name: 'L', color: '#111111' }, rideMin: 10, nextDepartures: [] },
+        {
+          type: 'bus',
+          fromStopId: 1,
+          toStopId: 3,
+          line: { id: 5, code: '500', name: 'L', color: '#111111' },
+          rideMin: 10,
+          nextDepartures: [],
+        },
         { type: 'walk', fromStopId: 3, toStopId: 4, distanceM: 120, durationMin: 2, long: false },
       ],
     };
@@ -192,7 +205,14 @@ describe('F-06 — rotas personalizadas', () => {
       createdAt: '',
       updatedAt: '',
       segments: [
-        { type: 'bus', fromStopId: 1, toStopId: 2, line: { id: 9, code: '9', name: 'L', color: '#000000' }, rideMin: 5, nextDepartures: [] },
+        {
+          type: 'bus',
+          fromStopId: 1,
+          toStopId: 2,
+          line: { id: 9, code: '9', name: 'L', color: '#000000' },
+          rideMin: 5,
+          nextDepartures: [],
+        },
         { type: 'walk', fromStopId: 1, toStopId: 77, distanceM: 1, durationMin: 1, long: false },
       ],
     };
@@ -242,8 +262,27 @@ describe('B-04 — formulários do painel', () => {
     expect(lineFormErrors({ ...valid, code: 'Ônibus1' })).toEqual({});
   });
   it('erros por campo', () => {
-    const e = lineFormErrors({ ...valid, code: 'ABCDEFGHIJK', name: 'a', origin: ' ', destination: '', color: '#12345', headwayMin: '1', firstDeparture: '24:00', lastDeparture: '5:00' });
-    expect(Object.keys(e).sort()).toEqual(['code', 'color', 'destination', 'firstDeparture', 'headwayMin', 'lastDeparture', 'name', 'origin']);
+    const e = lineFormErrors({
+      ...valid,
+      code: 'ABCDEFGHIJK',
+      name: 'a',
+      origin: ' ',
+      destination: '',
+      color: '#12345',
+      headwayMin: '1',
+      firstDeparture: '24:00',
+      lastDeparture: '5:00',
+    });
+    expect(Object.keys(e).sort()).toEqual([
+      'code',
+      'color',
+      'destination',
+      'firstDeparture',
+      'headwayMin',
+      'lastDeparture',
+      'name',
+      'origin',
+    ]);
     expect(e.lastDeparture).toBe('Use HH:MM');
   });
   it('código não aceita espaço nem símbolos', () => {

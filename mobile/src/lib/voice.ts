@@ -17,14 +17,29 @@ const norm = (s: string) =>
     .replace(/\s+/g, ' ')
     .trim();
 
-const NUMBERS: Record<string, string> = { zero: '0', um: '1', uma: '1', dois: '2', duas: '2', tres: '3', quatro: '4', cinco: '5', seis: '6', sete: '7', oito: '8', nove: '9', dez: '10' };
+const NUMBERS: Record<string, string> = {
+  zero: '0',
+  um: '1',
+  uma: '1',
+  dois: '2',
+  duas: '2',
+  tres: '3',
+  quatro: '4',
+  cinco: '5',
+  seis: '6',
+  sete: '7',
+  oito: '8',
+  nove: '9',
+  dez: '10',
+};
 
 export function parseVoiceCommand(raw: string): VoiceCommand {
   const text = raw.trim();
   const n = norm(text);
   if (!n) return { kind: 'search', text: '' };
   // "linha 232", "abrir linha 175 b", "ônibus 08"
-  const line = /^(?:abrir |abre |ver |mostrar )?(?:a )?(?:linha|onibus) ([a-z0-9]+(?: ?[a-z])?)$/.exec(n) ?? /^(?:linha|onibus) (.+)$/.exec(n);
+  const line =
+    /^(?:abrir |abre |ver |mostrar )?(?:a )?(?:linha|onibus) ([a-z0-9]+(?: ?[a-z])?)$/.exec(n) ?? /^(?:linha|onibus) (.+)$/.exec(n);
   if (line) {
     const code = line[1]!
       .split(' ')
@@ -34,7 +49,9 @@ export function parseVoiceCommand(raw: string): VoiceCommand {
     return { kind: 'line', code };
   }
   // "como chegar em/no/na/ao shopping colinas", "ir para o terminal"
-  const plan = /^(?:como (?:chego|chegar|ir)|quero ir|ir|me leva|rota) (?:ate |para |pra |em |no |na |ao |a )?(?:o |a |os |as )?(.+)$/.exec(n);
+  const plan = /^(?:como (?:chego|chegar|ir)|quero ir|ir|me leva|rota) (?:ate |para |pra |em |no |na |ao |a )?(?:o |a |os |as )?(.+)$/.exec(
+    n,
+  );
   if (plan) return { kind: 'plan', destination: text.split(/\s+/).slice(-plan[1]!.split(' ').length).join(' ') };
   // "ponto praça da matriz", "parada terminal"
   const stop = /^(?:ponto|parada|ponto de onibus)(?: de| do| da)? (.+)$/.exec(n);
@@ -42,7 +59,16 @@ export function parseVoiceCommand(raw: string): VoiceCommand {
   return { kind: 'search', text };
 }
 
-type Rec = { start: () => void; stop: () => void; abort?: () => void; lang: string; interimResults: boolean; onresult: ((e: { results: { 0: { transcript: string } }[] }) => void) | null; onerror: ((e: unknown) => void) | null; onend: (() => void) | null };
+type Rec = {
+  start: () => void;
+  stop: () => void;
+  abort?: () => void;
+  lang: string;
+  interimResults: boolean;
+  onresult: ((e: { results: { 0: { transcript: string } }[] }) => void) | null;
+  onerror: ((e: unknown) => void) | null;
+  onend: (() => void) | null;
+};
 
 export const voiceAvailable = () => isAvailable('voice');
 

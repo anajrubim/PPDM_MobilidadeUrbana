@@ -32,7 +32,12 @@ export function DataList<R>({
   const theme = useTheme();
   const { width } = useWindowDimensions();
   const cards = width < 600;
-  if (rows.length === 0) return <T v="small" style={{ paddingVertical: 12 }}>{empty}</T>;
+  if (rows.length === 0)
+    return (
+      <T v="small" style={{ paddingVertical: 12 }}>
+        {empty}
+      </T>
+    );
 
   if (cards) {
     return (
@@ -65,7 +70,10 @@ export function DataList<R>({
 
   return (
     <Card style={{ padding: 0, overflow: 'hidden' }}>
-      <View accessibilityRole="header" style={{ flexDirection: 'row', paddingHorizontal: 14, paddingVertical: 10, backgroundColor: theme.colors.tint }}>
+      <View
+        accessibilityRole="header"
+        style={{ flexDirection: 'row', paddingHorizontal: 14, paddingVertical: 10, backgroundColor: theme.colors.tint }}
+      >
         {columns.map((c) => (
           <View key={c.key} style={{ flex: c.flex ?? 1, paddingRight: 8 }}>
             <T v="label">{c.label}</T>
@@ -81,12 +89,28 @@ export function DataList<R>({
                 {c.render(r)}
               </View>
             ))}
-            {rowActions && <View style={{ minWidth: 140, flexShrink: 0, flexDirection: "row", gap: 6, justifyContent: "flex-end", flexWrap: "wrap" }}>{rowActions(r)}</View>}
+            {rowActions && (
+              <View style={{ minWidth: 140, flexShrink: 0, flexDirection: 'row', gap: 6, justifyContent: 'flex-end', flexWrap: 'wrap' }}>
+                {rowActions(r)}
+              </View>
+            )}
           </>
         );
-        const style = { flexDirection: 'row' as const, paddingHorizontal: 14, paddingVertical: 10, minHeight: 48, borderTopWidth: i ? 1 : 0, borderTopColor: theme.colors.border };
+        const style = {
+          flexDirection: 'row' as const,
+          paddingHorizontal: 14,
+          paddingVertical: 10,
+          minHeight: 48,
+          borderTopWidth: i ? 1 : 0,
+          borderTopColor: theme.colors.border,
+        };
         return onPress ? (
-          <Pressable key={keyOf(r)} accessibilityRole="button" onPress={() => onPress(r)} style={({ pressed }) => [style, pressed && { opacity: 0.7 }]}>
+          <Pressable
+            key={keyOf(r)}
+            accessibilityRole="button"
+            onPress={() => onPress(r)}
+            style={({ pressed }) => [style, pressed && { opacity: 0.7 }]}
+          >
             {cells}
           </Pressable>
         ) : (

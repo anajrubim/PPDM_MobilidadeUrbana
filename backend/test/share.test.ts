@@ -44,7 +44,8 @@ describe('US29 — compartilhar localização/rota com um contato', () => {
 
   it('atualiza a posição, encerra e expira', async () => {
     const { token } = await registerAndLogin(ctx);
-    const s = (await api().post('/api/v1/me/shares').set(auth(token)).send({ lat: -23.19, lng: -45.89, durationMin: 15 }).expect(201)).body.data;
+    const s = (await api().post('/api/v1/me/shares').set(auth(token)).send({ lat: -23.19, lng: -45.89, durationMin: 15 }).expect(201)).body
+      .data;
     expect(s.route).toBeNull();
     ctx.now.value = minutes(2);
     const moved = await api().put(`/api/v1/me/shares/${s.id}/position`).set(auth(token)).send({ lat: -23.2, lng: -45.9 }).expect(200);
@@ -63,17 +64,28 @@ describe('US29 — compartilhar localização/rota com um contato', () => {
     expect((await api().get('/api/v1/me/shares').set(auth(token)).expect(200)).body.data).toEqual([]);
 
     // Expira sozinho
-    const s2 = (await api().post('/api/v1/me/shares').set(auth(token)).send({ lat: -23.19, lng: -45.89, durationMin: 5 }).expect(201)).body.data;
+    const s2 = (await api().post('/api/v1/me/shares').set(auth(token)).send({ lat: -23.19, lng: -45.89, durationMin: 5 }).expect(201)).body
+      .data;
     ctx.now.value = minutes(10);
-    expect((await api().get(`/api/v1/shares/${tokenOf(s2.url)}`).expect(200)).body.data.active).toBe(false);
+    expect(
+      (
+        await api()
+          .get(`/api/v1/shares/${tokenOf(s2.url)}`)
+          .expect(200)
+      ).body.data.active,
+    ).toBe(false);
   });
 
   it('link inválido ou inexistente, posição de outra pessoa e limites', async () => {
     const a = await registerAndLogin(ctx);
     const b = await registerAndLogin(ctx, { email: 'b@email.com' });
     await api().get('/api/v1/shares/curto').expect(422);
-    await api().get(`/api/v1/shares/${'A'.repeat(32)}`).expect(404);
-    const notFound = await api().get(`/s/${'A'.repeat(32)}`).expect(404);
+    await api()
+      .get(`/api/v1/shares/${'A'.repeat(32)}`)
+      .expect(404);
+    const notFound = await api()
+      .get(`/s/${'A'.repeat(32)}`)
+      .expect(404);
     expect(notFound.text).toContain('Link inválido');
     await api().get('/s/<script>').expect(404);
 
@@ -84,7 +96,11 @@ describe('US29 — compartilhar localização/rota com um contato', () => {
     await api().post('/api/v1/me/shares').set(auth(a.token)).send({ lat: 0, lng: 0, durationMin: 1000 }).expect(422);
     await api().post('/api/v1/me/shares').set(auth(a.token)).send({ lat: 0, lng: 0, destStopId: 1 }).expect(400);
     const id = await lineId(ctx, '175');
-    const e50 = (await api().get(`/api/v1/lines/${await lineId(ctx, 'E50')}`).expect(200)).body.data.stops.at(-1);
+    const e50 = (
+      await api()
+        .get(`/api/v1/lines/${await lineId(ctx, 'E50')}`)
+        .expect(200)
+    ).body.data.stops.at(-1);
     await api().post('/api/v1/me/shares').set(auth(a.token)).send({ lat: 0, lng: 0, lineId: id, destStopId: e50.id }).expect(400);
     for (let i = 0; i < 4; i++) await api().post('/api/v1/me/shares').set(auth(a.token)).send({ lat: 0, lng: 0 }).expect(201);
     const limit = await api().post('/api/v1/me/shares').set(auth(a.token)).send({ lat: 0, lng: 0 }).expect(409);
@@ -107,15 +123,19 @@ describe('US29 — compartilhar localização/rota com um contato', () => {
 describe('US29 — proteção dos dados de localização', () => {
   it('pedidos em paralelo não furam o limite de compartilhamentos ativos', async () => {
     const { token } = await registerAndLogin(ctx);
-    const res = await Promise.all(Array.from({ length: 12 }, () => api().post('/api/v1/me/shares').set(auth(token)).send({ lat: -23.19, lng: -45.89 })));
+    const res = await Promise.all(
+      Array.from({ length: 12 }, () => api().post('/api/v1/me/shares').set(auth(token)).send({ lat: -23.19, lng: -45.89 })),
+    );
     expect(res.filter((r) => r.status === 201)).toHaveLength(5);
     expect(res.filter((r) => r.status === 409)).toHaveLength(7);
   });
 
   it('encerrar apaga a posição; o monitor apaga a dos expirados e remove os antigos', async () => {
     const { token } = await registerAndLogin(ctx);
-    const a = (await api().post('/api/v1/me/shares').set(auth(token)).send({ lat: -23.19, lng: -45.89, durationMin: 5 }).expect(201)).body.data;
-    const b = (await api().post('/api/v1/me/shares').set(auth(token)).send({ lat: -23.19, lng: -45.89, durationMin: 60 }).expect(201)).body.data;
+    const a = (await api().post('/api/v1/me/shares').set(auth(token)).send({ lat: -23.19, lng: -45.89, durationMin: 5 }).expect(201)).body
+      .data;
+    const b = (await api().post('/api/v1/me/shares').set(auth(token)).send({ lat: -23.19, lng: -45.89, durationMin: 60 }).expect(201)).body
+      .data;
     await api().delete(`/api/v1/me/shares/${b.id}`).set(auth(token)).expect(204);
     const pos = async (id: string) => (await ctx.deps.db.query('SELECT lat, lng FROM location_shares WHERE id = $1', [id])).rows[0];
     expect(await pos(b.id)).toEqual({ lat: null, lng: null });
@@ -129,8 +149,23 @@ describe('US29 — proteção dos dados de localização', () => {
 
   it('em produção o PUBLIC_SHARE_URL é obrigatório', async () => {
     const { loadConfig } = await import('../src/config.js');
-    expect(() => loadConfig({ NODE_ENV: 'production', MFA_ENC_KEY: Buffer.alloc(32, 7).toString('base64'), CARD_HASH_KEY: 'k'.repeat(32), JWT_SECRET: 'x'.repeat(40) })).toThrow(/PUBLIC_SHARE_URL/);
-    expect(loadConfig({ NODE_ENV: 'production', MFA_ENC_KEY: Buffer.alloc(32, 7).toString('base64'), CARD_HASH_KEY: 'k'.repeat(32), JWT_SECRET: 'x'.repeat(40), PUBLIC_SHARE_URL: 'https://a.b/s' }).PUBLIC_SHARE_URL).toBe('https://a.b/s');
+    expect(() =>
+      loadConfig({
+        NODE_ENV: 'production',
+        MFA_ENC_KEY: Buffer.alloc(32, 7).toString('base64'),
+        CARD_HASH_KEY: 'k'.repeat(32),
+        JWT_SECRET: 'x'.repeat(40),
+      }),
+    ).toThrow(/PUBLIC_SHARE_URL/);
+    expect(
+      loadConfig({
+        NODE_ENV: 'production',
+        MFA_ENC_KEY: Buffer.alloc(32, 7).toString('base64'),
+        CARD_HASH_KEY: 'k'.repeat(32),
+        JWT_SECRET: 'x'.repeat(40),
+        PUBLIC_SHARE_URL: 'https://a.b/s',
+      }).PUBLIC_SHARE_URL,
+    ).toBe('https://a.b/s');
   });
 
   it('o token do link nunca vai para o log', async () => {

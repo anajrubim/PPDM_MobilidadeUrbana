@@ -48,7 +48,11 @@ export function LineCard({
                   <Pill label={`★ ${ratingLabel(line.rating.average)} (${line.rating.count})`} tone="amber" />
                 )}
                 {line.serviceType !== 'normal' && <Pill label={SERVICE_LABEL[line.serviceType]} tone="purple" />}
-                {line.inMaintenance ? <Pill label="Em manutenção" tone="amber" /> : !line.operating && <Pill label="Fora de operação" tone="red" />}
+                {line.inMaintenance ? (
+                  <Pill label="Em manutenção" tone="amber" />
+                ) : (
+                  !line.operating && <Pill label="Fora de operação" tone="red" />
+                )}
               </View>
             )}
           </View>

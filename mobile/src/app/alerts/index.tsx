@@ -27,13 +27,22 @@ export default function Alerts() {
       {alerts.isLoading && <Loading />}
       {alerts.error && !alerts.data && <ErrorNote message="Não foi possível carregar os alertas." onRetry={() => void alerts.refetch()} />}
       {alerts.data?.length === 0 && (
-        <Empty icon="target" title="Nenhum alerta ainda" text="Escolha uma linha e o ponto onde você embarca: avisamos alguns minutos antes de o ônibus chegar." />
+        <Empty
+          icon="target"
+          title="Nenhum alerta ainda"
+          text="Escolha uma linha e o ponto onde você embarca: avisamos alguns minutos antes de o ônibus chegar."
+        />
       )}
       {alerts.data?.map((a) => (
         <Card key={a.id} style={{ marginBottom: 10, opacity: a.active ? 1 : 0.65 }}>
           <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
             <LineBadge code={a.line.code} color={a.line.color} />
-            <Pressable accessibilityRole="button" accessibilityLabel={`Acompanhar a linha ${a.line.code}`} style={{ flex: 1 }} onPress={() => router.push(`/live/${a.line.id}?stopId=${a.stop.id}`)}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Acompanhar a linha ${a.line.code}`}
+              style={{ flex: 1 }}
+              onPress={() => router.push(`/live/${a.line.id}?stopId=${a.stop.id}`)}
+            >
               <T v="h3" numberOfLines={1}>
                 {a.stop.name}
               </T>

@@ -1,11 +1,11 @@
 import { SAVER_OTHER_MS, useDataSaver } from '../lib/data-saver';
-import type { NotificationResponse } from 'expo-notifications';
+import * as Notifications from 'expo-notifications';
 import { router } from 'expo-router';
 import { useEffect, useRef } from 'react';
 import { AppState, Platform } from 'react-native';
 import { api } from '../lib/api';
 import { useApp } from '../lib/app-state';
-import { Notifications, notificationsAvailable, presentLocal, registerPushToken, routeFor, setupNotifications } from '../lib/notifications';
+import { presentLocal, registerPushToken, routeFor, setupNotifications } from '../lib/notifications';
 import { queryClient } from '../lib/query';
 import { useShareUpdater } from '../lib/share';
 import { secure } from '../lib/storage';
@@ -102,8 +102,8 @@ export function NotificationsBridge() {
     userRef.current = userId;
   });
   useEffect(() => {
-    if (Platform.OS === 'web' || !notificationsAvailable) return;
-    const open = (r: NotificationResponse | null) => {
+    if (Platform.OS === 'web') return;
+    const open = (r: Notifications.NotificationResponse | null) => {
       const data = r?.notification.request.content.data as Parameters<typeof routeFor>[0];
       // Sem sessão, o guarda de rotas leva ao login
       if (r && userRef.current) router.navigate(routeFor(data) as never);

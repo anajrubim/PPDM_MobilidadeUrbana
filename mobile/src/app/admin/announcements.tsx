@@ -42,7 +42,12 @@ export default function AdminAnnouncements() {
     setBusy(true);
     setError(null);
     try {
-      const r = await api.post<{ recipients: number }>('/admin/announcements', { audience, lineId: audience === 'all' ? null : lineId, title: title.trim(), message: message.trim() });
+      const r = await api.post<{ recipients: number }>('/admin/announcements', {
+        audience,
+        lineId: audience === 'all' ? null : lineId,
+        title: title.trim(),
+        message: message.trim(),
+      });
       setOk(`Comunicado enviado para ${r.recipients} ${r.recipients === 1 ? 'pessoa' : 'pessoas'}.`);
       setTitle('');
       setMessage('');
@@ -82,7 +87,9 @@ export default function AdminAnnouncements() {
             <T v="small">{message || 'A mensagem aparece aqui.'}</T>
           </View>
         </View>
-        <T v="small">{shownCount == null ? 'Calculando destinatários…' : `${shownCount} ${shownCount === 1 ? 'destinatário' : 'destinatários'}`}</T>
+        <T v="small">
+          {shownCount == null ? 'Calculando destinatários…' : `${shownCount} ${shownCount === 1 ? 'destinatário' : 'destinatários'}`}
+        </T>
         <Button title="Enviar comunicado" icon="megaphone" onPress={() => setConfirm(true)} disabled={!valid} />
         <T v="caption">Limite de 10 comunicados por hora.</T>
       </Card>
@@ -95,7 +102,8 @@ export default function AdminAnnouncements() {
           <T v="h3">{a.title}</T>
           <T v="small">{a.message}</T>
           <T v="caption">
-            {dayLabel(a.createdAt)} · {a.audience === 'all' ? 'Todos' : `Favoritas da linha ${a.line?.code ?? '?'}`} · {a.recipients} destinatários{a.author ? ` · ${a.author}` : ''}
+            {dayLabel(a.createdAt)} · {a.audience === 'all' ? 'Todos' : `Favoritas da linha ${a.line?.code ?? '?'}`} · {a.recipients}{' '}
+            destinatários{a.author ? ` · ${a.author}` : ''}
           </T>
         </Card>
       ))}

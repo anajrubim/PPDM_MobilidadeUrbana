@@ -141,7 +141,7 @@ describe('US42 — filtro por tipo de serviço', () => {
 
 describe('US44 — provedores de mapa', () => {
   it('sem chave do Google, só provedores sem chave; todos com atribuição e miniatura', () => {
-    expect(MAP_PROVIDERS.map((p) => p.id)).toEqual(['osm', 'esri', 'esri_sat', 'carto_light', 'carto_dark']);
+    expect(MAP_PROVIDERS.map((p) => p.id)).toEqual(['osm', 'esri', 'esri_sat']);
     for (const p of MAP_PROVIDERS) {
       expect(p.attribution.length).toBeGreaterThan(5);
       expect(p.preview).toMatch(/^https:\/\//);
@@ -151,19 +151,19 @@ describe('US44 — provedores de mapa', () => {
   });
   it('"Automático" segue o tema; escolha desconhecida ou Google sem chave cai no OSM', () => {
     expect(resolveProvider('auto', false).id).toBe('osm');
-    expect(resolveProvider(null, true).id).toBe('carto_dark');
+    expect(resolveProvider(null, true).id).toBe('osm'); // Carto exige chave de API: fica desligado por padrão
     expect(resolveProvider('esri_sat', false).id).toBe('esri_sat');
     expect(resolveProvider('google', false).id).toBe('osm');
     expect(resolveProvider('xyz', true).id).toBe('osm');
   });
   it('reserva: o escolhido, depois OSM e Esri, sem repetir', () => {
-    expect(providerChain(resolveProvider('carto_light', false)).map((p) => p.id)).toEqual(['carto_light', 'osm', 'esri']);
+    expect(providerChain(resolveProvider('esri_sat', false)).map((p) => p.id)).toEqual(['esri_sat', 'osm', 'esri']);
     expect(providerChain(resolveProvider('osm', false)).map((p) => p.id)).toEqual(['osm', 'esri']);
   });
   it('página do mapa usa o provedor escolhido, cache separado e cores escuras', () => {
     const dark = buildMapHtml({ provider: 'auto', dark: true });
-    expect(dark).toContain('basemaps.cartocdn.com/dark_all');
-    expect(dark).toContain(`${TILE_CACHE_NAME}-carto_dark`);
+    expect(dark).toContain('tile.openstreetmap.org');
+    expect(dark).not.toContain('cartocdn');
     expect(dark).toContain('#1E2A36');
     const light = buildMapHtml({ provider: 'osm' });
     expect(light).not.toContain('dark_all');

@@ -17,7 +17,15 @@ const toMin = (hhmm: string) => {
   const [h, m] = hhmm.split(':').map(Number);
   return h! * 60 + m!;
 };
-type Leg = { type: string; line?: { code: string }; departAt?: string; arriveAt?: string; waitMin?: number; rideMin?: number; durationMin?: number };
+type Leg = {
+  type: string;
+  line?: { code: string };
+  departAt?: string;
+  arriveAt?: string;
+  waitMin?: number;
+  rideMin?: number;
+  durationMin?: number;
+};
 type Option = { departAt: string; arriveAt: string; durationMin: number; transfers: number; walkM: number; tags: string[]; legs: Leg[] };
 
 describe('US15 — planejar viagem com baldeação', () => {
@@ -78,7 +86,9 @@ describe('US15 — planejar viagem com baldeação', () => {
 
   it('de uma localização qualquer: caminhada até o ponto e do ponto ao destino', async () => {
     const [lat, lng] = DEMO_HUBS.HM.pos;
-    const res = await api().get(`/api/v1/plan?fromLat=-23.18900&fromLng=-45.88700&fromLabel=Casa&toLat=${lat}&toLng=${lng}&toLabel=Hospital`).expect(200);
+    const res = await api()
+      .get(`/api/v1/plan?fromLat=-23.18900&fromLng=-45.88700&fromLabel=Casa&toLat=${lat}&toLng=${lng}&toLabel=Hospital`)
+      .expect(200);
     const { options, from, to } = res.body.data;
     expect(from).toMatchObject({ name: 'Casa', lat: -23.189, lng: -45.887 });
     expect(to.name).toBe('Hospital');
@@ -113,16 +123,24 @@ describe('US15 — planejar viagem com baldeação', () => {
     const o = await stopId('Rua das Flores, 120');
     const d = await stopId('Shopping Colinas');
     const later = new Date(FIXED_NOW.getTime() + 3 * 3600_000).toISOString();
-    const res = await api().get(`/api/v1/plan?fromStopId=${o}&toStopId=${d}&at=${encodeURIComponent(later)}`).expect(200);
+    const res = await api()
+      .get(`/api/v1/plan?fromStopId=${o}&toStopId=${d}&at=${encodeURIComponent(later)}`)
+      .expect(200);
     expect(toMin(res.body.data.options[0].departAt)).toBeGreaterThanOrEqual(12 * 60);
     const tooFar = new Date(FIXED_NOW.getTime() + 30 * 3600_000).toISOString();
-    await api().get(`/api/v1/plan?fromStopId=${o}&toStopId=${d}&at=${encodeURIComponent(tooFar)}`).expect(400);
+    await api()
+      .get(`/api/v1/plan?fromStopId=${o}&toStopId=${d}&at=${encodeURIComponent(tooFar)}`)
+      .expect(400);
   });
 
   it('valida origem e destino', async () => {
     await api().get('/api/v1/plan').expect(400);
-    await api().get(`/api/v1/plan?fromStopId=${await stopId('Santana')}`).expect(400);
-    await api().get(`/api/v1/plan?fromStopId=99999&toStopId=${await stopId('Santana')}`).expect(404);
+    await api()
+      .get(`/api/v1/plan?fromStopId=${await stopId('Santana')}`)
+      .expect(400);
+    await api()
+      .get(`/api/v1/plan?fromStopId=99999&toStopId=${await stopId('Santana')}`)
+      .expect(404);
     await api().get('/api/v1/plan?fromLat=999&fromLng=0&toStopId=1').expect(422);
   });
 

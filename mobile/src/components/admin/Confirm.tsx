@@ -28,11 +28,24 @@ export function Confirm({
   const theme = useTheme();
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onCancel}>
-      <Pressable accessibilityRole="button" accessibilityLabel="Cancelar" onPress={onCancel} style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'center', padding: 20 }}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Cancelar"
+        onPress={onCancel}
+        style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'center', padding: 20 }}
+      >
         <Pressable
           accessibilityRole="alert"
           onPress={() => undefined}
-          style={{ backgroundColor: theme.colors.surface, borderRadius: 16, padding: 20, gap: 10, width: '100%', maxWidth: 460, alignSelf: 'center' }}
+          style={{
+            backgroundColor: theme.colors.surface,
+            borderRadius: 16,
+            padding: 20,
+            gap: 10,
+            width: '100%',
+            maxWidth: 460,
+            alignSelf: 'center',
+          }}
         >
           <T v="h2">{title}</T>
           {message ? <T v="body">{message}</T> : null}

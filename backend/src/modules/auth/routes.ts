@@ -91,13 +91,18 @@ export function authRoutes(deps: Deps): Router {
     }
     // US55 — com 2FA ativo, a senha só libera o passo do código
     if (user.mfa_enabled_at) {
-      res.json({ data: { mfaRequired: true, mfaToken: signMfaToken(config.JWT_SECRET, { id: user.id, tokenVersion: user.token_version }, 'mfa') } });
+      res.json({
+        data: { mfaRequired: true, mfaToken: signMfaToken(config.JWT_SECRET, { id: user.id, tokenVersion: user.token_version }, 'mfa') },
+      });
       return;
     }
     // Admin sem 2FA: só pode configurar o 2FA (D4)
     if (user.role === 'admin') {
       res.json({
-        data: { mfaSetupRequired: true, mfaToken: signMfaToken(config.JWT_SECRET, { id: user.id, tokenVersion: user.token_version }, 'mfa_setup') },
+        data: {
+          mfaSetupRequired: true,
+          mfaToken: signMfaToken(config.JWT_SECRET, { id: user.id, tokenVersion: user.token_version }, 'mfa_setup'),
+        },
       });
       return;
     }
@@ -112,7 +117,10 @@ export function authRoutes(deps: Deps): Router {
       z
         .object({
           mfaToken: z.string().min(10).max(2000),
-          code: z.string().regex(/^\d{6}$/, 'O código tem 6 números').optional(),
+          code: z
+            .string()
+            .regex(/^\d{6}$/, 'O código tem 6 números')
+            .optional(),
           recoveryCode: z.string().min(6).max(32).optional(),
         })
         .refine((b) => b.code || b.recoveryCode, { message: 'Informe o código', path: ['code'] }),
@@ -125,7 +133,9 @@ export function authRoutes(deps: Deps): Router {
     }
     const ip = clientIp(req);
     if (!(await checkSecondFactor(deps, user, { code: body.code, recoveryCode: body.recoveryCode }, ip))) {
-      throw new AppError(400, 'invalid_code', 'Código incorreto', [{ field: body.code ? 'code' : 'recoveryCode', message: 'Código incorreto' }]);
+      throw new AppError(400, 'invalid_code', 'Código incorreto', [
+        { field: body.code ? 'code' : 'recoveryCode', message: 'Código incorreto' },
+      ]);
     }
     void audit(db, { actorId: user.id, action: 'auth.login', entity: 'user', entityId: user.id, ip, details: { mfa: true } }, logger);
     trackUsage(db, logger, { userId: user.id, kind: 'login' });
@@ -183,7 +193,11 @@ export function authRoutes(deps: Deps): Router {
     // Outros links pedidos antes deixam de valer
     await invalidateResetLinks(db, row.user_id, clock());
     await db.query('UPDATE sessions SET revoked_at = now() WHERE user_id = $1 AND revoked_at IS NULL', [row.user_id]);
-    void audit(db, { actorId: row.user_id, action: 'auth.password_reset', entity: 'user', entityId: row.user_id, ip: clientIp(req) }, logger);
+    void audit(
+      db,
+      { actorId: row.user_id, action: 'auth.password_reset', entity: 'user', entityId: row.user_id, ip: clientIp(req) },
+      logger,
+    );
     res.status(204).end();
   });
 

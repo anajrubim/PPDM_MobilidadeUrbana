@@ -25,17 +25,17 @@ Medido em 28/11/2026 no app web (build `mobile/dist`, servido por `e2e/serve-web
 
 ## RNF4 — tempo até a tela pronta (ms, 5 execuções)
 
-| Cenário | Tela | Execuções | Mediana | p95 | Meta < 2 s |
-|---|---|---|---|---|---|
-| Navegação no app | Lista de linhas | 336 / 290 / 299 / 310 / 318 | 310 | 336 | **passa** |
-| Navegação no app | Mapa da linha (trajeto) | 426 / 312 / 286 / 309 / 434 | 312 | 434 | **passa** |
-| Navegação no app | Mapa + 1º tile | 673 / 1179 / 656 / 659 / 666 | 666 | 1179 | **passa** |
-| Reabertura (cache HTTP) | Lista de linhas | 1117 / 1110 / 1102 / 1082 / 1136 | 1110 | 1136 | **passa** |
-| Reabertura (cache HTTP) | Mapa da linha (trajeto) | 1052 / 1071 / 1038 / 1021 / 1036 | 1038 | 1071 | **passa** |
-| Reabertura (cache HTTP) | Mapa + 1º tile | 1062 / 1087 / 1046 / 1130 / 1048 | 1062 | 1130 | **passa** |
-| Primeira abertura (sem cache, gzip) | Lista de linhas | 2023 / 2012 / 2006 / 2002 / 2002 | 2006 | 2023 | no limite (+0,3 %) |
-| Primeira abertura (sem cache, gzip) | Mapa da linha (trajeto) | 2024 / 2021 / 2001 / 2004 / 2022 | 2021 | 2024 | no limite (+1 %) |
-| Primeira abertura (sem cache, gzip) | Mapa + 1º tile | 2252 / 2132 / 2104 / 2108 / 2070 | 2108 | 2252 | não passa |
+| Cenário                             | Tela                    | Execuções                        | Mediana | p95  | Meta < 2 s         |
+| ----------------------------------- | ----------------------- | -------------------------------- | ------- | ---- | ------------------ |
+| Navegação no app                    | Lista de linhas         | 336 / 290 / 299 / 310 / 318      | 310     | 336  | **passa**          |
+| Navegação no app                    | Mapa da linha (trajeto) | 426 / 312 / 286 / 309 / 434      | 312     | 434  | **passa**          |
+| Navegação no app                    | Mapa + 1º tile          | 673 / 1179 / 656 / 659 / 666     | 666     | 1179 | **passa**          |
+| Reabertura (cache HTTP)             | Lista de linhas         | 1117 / 1110 / 1102 / 1082 / 1136 | 1110    | 1136 | **passa**          |
+| Reabertura (cache HTTP)             | Mapa da linha (trajeto) | 1052 / 1071 / 1038 / 1021 / 1036 | 1038    | 1071 | **passa**          |
+| Reabertura (cache HTTP)             | Mapa + 1º tile          | 1062 / 1087 / 1046 / 1130 / 1048 | 1062    | 1130 | **passa**          |
+| Primeira abertura (sem cache, gzip) | Lista de linhas         | 2023 / 2012 / 2006 / 2002 / 2002 | 2006    | 2023 | no limite (+0,3 %) |
+| Primeira abertura (sem cache, gzip) | Mapa da linha (trajeto) | 2024 / 2021 / 2001 / 2004 / 2022 | 2021    | 2024 | no limite (+1 %)   |
+| Primeira abertura (sem cache, gzip) | Mapa + 1º tile          | 2252 / 2132 / 2104 / 2108 / 2070 | 2108    | 2252 | não passa          |
 
 **Resultado:** dentro do app (uso normal) e na reabertura, lista e mapa ficam bem abaixo de 2 s. Na **primeira abertura
 da versão web sem nenhum cache**, o navegador baixa o app inteiro (pacote JavaScript de 1,9 MB, ~0,55 MB com gzip):
@@ -45,11 +45,11 @@ celular; o equivalente lá é a "reabertura" (~1,1 s com a latência de 4G).
 
 ## RNF7 — bytes transferidos na navegação padrão
 
-| Economia de dados | Requisições | Total | App (JS/fontes, localhost:8081) | API | Tiles do mapa |
-|---|---|---|---|---|---|
-| Desligada | 137 | 2.952.527 B (2,95 MB) | 2.435.296 B | 91.643 B | 425.588 B |
-| Ligada | 109 | 2.880.604 B (2,88 MB) | 2.435.296 B | 58.986 B | 386.322 B |
-| **Economia** | −28 | **2,4 %** | 0 % | **35,6 %** | **9,2 %** |
+| Economia de dados | Requisições | Total                 | App (JS/fontes, localhost:8081) | API        | Tiles do mapa |
+| ----------------- | ----------- | --------------------- | ------------------------------- | ---------- | ------------- |
+| Desligada         | 137         | 2.952.527 B (2,95 MB) | 2.435.296 B                     | 91.643 B   | 425.588 B     |
+| Ligada            | 109         | 2.880.604 B (2,88 MB) | 2.435.296 B                     | 58.986 B   | 386.322 B     |
+| **Economia**      | −28         | **2,4 %**             | 0 %                             | **35,6 %** | **9,2 %**     |
 
 Sem o pacote do app (que é igual nos dois casos e, no APK, não é baixado), os dados de uso caem de 517.231 B para
 445.308 B: **13,9 % a menos**. A maior parte vem da tela ao vivo (atualização a cada 15 s em vez de 5 s) e do zoom máximo

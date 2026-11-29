@@ -1,6 +1,6 @@
 import * as Haptics from 'expo-haptics';
 import * as Location from 'expo-location';
-import { router, useLocalSearchParams } from 'expo-router';
+import { router } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Platform, View } from 'react-native';
 import { TransitMap, type MapPath, type MapPoint } from '../../components/map';
@@ -36,7 +36,6 @@ const AUTO_RECALC_S = 10;
 /** F-02 — Viagem ativa (US50): acompanha o trajeto pelo GPS, confirma o embarque, avisa a descida e recalcula. */
 export default function ActiveTrip() {
   const theme = useTheme();
-  const params = useLocalSearchParams<{ demo?: string }>();
   const { user } = useApp();
   const { prefs } = usePreferences();
   const saver = useDataSaver();
@@ -56,7 +55,8 @@ export default function ActiveTrip() {
   useEffect(() => {
     planRef.current = plan;
   }, [plan]);
-  const demoAllowed = __DEV__ || Platform.OS === 'web' || params.demo === '1';
+  // O percurso simulado fica disponível também no APK de release (rotulado como demonstração) para testar sem andar de ônibus.
+  const demoAllowed = true;
 
   const leg = plan && state ? plan.legs[state.legIndex] : undefined;
   const busLine = leg?.type === 'bus' ? leg.line.id : null;
@@ -84,7 +84,14 @@ export default function ActiveTrip() {
         if (e.type === 'get_off_soon') {
           // F-03 — notificação local + vibração + voz, uma vez por perna
           const body = `Prepare-se para descer em ${e.stopName}`;
-          void presentLocal({ id: `trip-off-${e.legIndex}-${Date.now()}`, title: 'Seu ponto está chegando', body, lineId: null, stopId: null, type: 'proximity' });
+          void presentLocal({
+            id: `trip-off-${e.legIndex}-${Date.now()}`,
+            title: 'Seu ponto está chegando',
+            body,
+            lineId: null,
+            stopId: null,
+            type: 'proximity',
+          });
           void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => undefined);
           say(body);
         } else if (e.type === 'wrong_bus') {
@@ -131,7 +138,12 @@ export default function ActiveTrip() {
       const s = await Location.watchPositionAsync(
         { accuracy: Location.Accuracy.High, timeInterval: saver ? 15_000 : 5_000, distanceInterval: 10, mayShowUserSettingsDialog: false },
         (pos) =>
-          feed({ lat: pos.coords.latitude, lng: pos.coords.longitude, t: pos.timestamp, speedKmh: pos.coords.speed != null && pos.coords.speed >= 0 ? pos.coords.speed * 3.6 : null }),
+          feed({
+            lat: pos.coords.latitude,
+            lng: pos.coords.longitude,
+            t: pos.timestamp,
+            speedKmh: pos.coords.speed != null && pos.coords.speed >= 0 ? pos.coords.speed * 3.6 : null,
+          }),
       ).catch(() => null);
       if (cancelled) s?.remove();
       else sub = s;
@@ -219,7 +231,10 @@ export default function ActiveTrip() {
       return;
     }
     try {
-      const r = await api.post<Trip & { pointsAwarded?: number }>(`/me/trips/${tripId}/outcome`, { outcome: o, distanceM: Math.round(state?.distanceM ?? 0) });
+      const r = await api.post<Trip & { pointsAwarded?: number }>(`/me/trips/${tripId}/outcome`, {
+        outcome: o,
+        distanceM: Math.round(state?.distanceM ?? 0),
+      });
       setOutcome(o);
       if (r.pointsAwarded) setInfo(`Obrigado! Você ganhou ${r.pointsAwarded} ponto.`);
       void queryClient.invalidateQueries({ queryKey: ['me'] });
@@ -241,7 +256,9 @@ export default function ActiveTrip() {
         lineId: busLine,
         context: leg?.type === 'bus' ? `Estou na linha ${leg.line.code}` : undefined,
       });
-      setInfo(r === 'copied' ? 'Mensagem de emergência copiada. Cole na conversa com seu contato.' : 'Link de localização criado (vale 2 h).');
+      setInfo(
+        r === 'copied' ? 'Mensagem de emergência copiada. Cole na conversa com seu contato.' : 'Link de localização criado (vale 2 h).',
+      );
     } catch (e) {
       setError(errorText(e));
     }
@@ -261,19 +278,40 @@ export default function ActiveTrip() {
     const pts: MapPoint[] = plan.legs.flatMap((l, i) =>
       l.type === 'bus'
         ? [
-            { id: `b${i}`, coord: { latitude: l.from.lat, longitude: l.from.lng }, kind: 'highlight' as const, label: `Embarque ${l.line.code}: ${l.from.name}`, color: l.line.color },
-            { id: `d${i}`, coord: { latitude: l.to.lat, longitude: l.to.lng }, kind: 'stop' as const, label: `Desembarque: ${l.to.name}`, color: l.line.color },
+            {
+              id: `b${i}`,
+              coord: { latitude: l.from.lat, longitude: l.from.lng },
+              kind: 'highlight' as const,
+              label: `Embarque ${l.line.code}: ${l.from.name}`,
+              color: l.line.color,
+            },
+            {
+              id: `d${i}`,
+              coord: { latitude: l.to.lat, longitude: l.to.lng },
+              kind: 'stop' as const,
+              label: `Desembarque: ${l.to.name}`,
+              color: l.line.color,
+            },
           ]
         : [],
     );
-    pts.push({ id: 'dest', coord: { latitude: plan.destination.lat, longitude: plan.destination.lng }, kind: 'highlight', label: plan.destination.name });
+    pts.push({
+      id: 'dest',
+      coord: { latitude: plan.destination.lat, longitude: plan.destination.lng },
+      kind: 'highlight',
+      label: plan.destination.name,
+    });
     return pts;
   }, [plan]);
 
   if (!plan || !state) {
     return (
       <Screen title="Viagem ativa">
-        <Empty icon="route" title="Nenhuma viagem em andamento" text="Escolha uma opção no planejador ou uma rota sua e toque em “Iniciar viagem”." />
+        <Empty
+          icon="route"
+          title="Nenhuma viagem em andamento"
+          text="Escolha uma opção no planejador ou uma rota sua e toque em “Iniciar viagem”."
+        />
         <Button title="Planejar viagem" icon="route" onPress={() => router.replace('/plan')} />
       </Screen>
     );
@@ -281,7 +319,12 @@ export default function ActiveTrip() {
 
   const user_ = state.last ? { latitude: state.last.lat, longitude: state.last.lng } : null;
   const banner = statusText(plan, state);
-  const tone = state.status === 'off_route' || state.boarding === 'wrong_bus' ? 'red' : state.boarding === 'validated' || state.status === 'arrived' ? 'green' : 'blue';
+  const tone =
+    state.status === 'off_route' || state.boarding === 'wrong_bus'
+      ? 'red'
+      : state.boarding === 'validated' || state.status === 'arrived'
+        ? 'green'
+        : 'blue';
   const toneColor = tone === 'red' ? theme.colors.red : tone === 'green' ? theme.colors.green : theme.colors.primary;
   const nextStops = leg?.type === 'bus' ? [leg.from, leg.to] : leg ? [leg.to] : [];
   const finished = state.status === 'arrived';
@@ -306,7 +349,11 @@ export default function ActiveTrip() {
 
       {state.status === 'off_route' && (
         <View style={{ marginTop: 10, gap: 8 }}>
-          <AlertBanner kind="detour" title="Você saiu do trajeto" message={countdown !== null ? `Recalculando em ${countdown} s…` : 'Quer uma nova rota a partir daqui?'} />
+          <AlertBanner
+            kind="detour"
+            title="Você saiu do trajeto"
+            message={countdown !== null ? `Recalculando em ${countdown} s…` : 'Quer uma nova rota a partir daqui?'}
+          />
           <View style={{ flexDirection: 'row', gap: 8 }}>
             <Button title="Recalcular agora" icon="refresh" onPress={() => void recalc()} style={{ flex: 1 }} />
             {countdown !== null && <Button title="Cancelar" variant="ghost" onPress={() => setCountdown(null)} />}
@@ -362,7 +409,13 @@ export default function ActiveTrip() {
       ) : (
         <View style={{ gap: 8, marginTop: 12 }}>
           {demoAllowed && (
-            <Button title={simulating ? 'Simulando percurso…' : 'Simular percurso'} icon="play" variant="secondary" onPress={() => setSimulating(true)} loading={simulating} />
+            <Button
+              title={simulating ? 'Simulando percurso…' : 'Simular percurso (demonstração)'}
+              icon="play"
+              variant="secondary"
+              onPress={() => setSimulating(true)}
+              loading={simulating}
+            />
           )}
           <Button title="Emergência" icon="phone" variant="danger" onPress={() => void emergency()} />
           <Button

@@ -8,7 +8,17 @@ import { TransitMap, type MapPoint } from '../map';
 import { Card, T } from '../ui';
 
 /** B-04 — editor de trajeto: toque nas paradas do mapa (ou busque) para incluir; subir/descer/remover; minutos desde o início. */
-export function RouteEditor({ value, onChange, stops, color }: { value: AdminLineStop[]; onChange: (v: AdminLineStop[]) => void; stops: AdminStop[]; color: string }) {
+export function RouteEditor({
+  value,
+  onChange,
+  stops,
+  color,
+}: {
+  value: AdminLineStop[];
+  onChange: (v: AdminLineStop[]) => void;
+  stops: AdminStop[];
+  color: string;
+}) {
   const theme = useTheme();
   const [q, setQ] = useState('');
   const add = (s: AdminStop) => {
@@ -41,30 +51,60 @@ export function RouteEditor({ value, onChange, stops, color }: { value: AdminLin
       })),
     [stops, chosen, color],
   );
-  const path = useMemo(() => (value.length > 1 ? [{ id: 'route', color, coords: value.map((s) => ({ latitude: s.lat, longitude: s.lng })) }] : []), [value, color]);
-  const found = q.trim().length >= 2 ? stops.filter((s) => `${s.code} ${s.name}`.toLowerCase().includes(q.trim().toLowerCase())).slice(0, 8) : [];
+  const path = useMemo(
+    () => (value.length > 1 ? [{ id: 'route', color, coords: value.map((s) => ({ latitude: s.lat, longitude: s.lng })) }] : []),
+    [value, color],
+  );
+  const found =
+    q.trim().length >= 2 ? stops.filter((s) => `${s.code} ${s.name}`.toLowerCase().includes(q.trim().toLowerCase())).slice(0, 8) : [];
   const err = routeStopsError(value);
 
   return (
     <View style={{ gap: 10 }}>
-      <TransitMap height={280} points={points} paths={path} onPointPress={(id) => {
-        const s = stops.find((x) => String(x.id) === id);
-        if (s) add(s);
-      }} />
+      <TransitMap
+        height={280}
+        points={points}
+        paths={path}
+        onPointPress={(id) => {
+          const s = stops.find((x) => String(x.id) === id);
+          if (s) add(s);
+        }}
+      />
       <T v="caption">Toque nas paradas no mapa na ordem do trajeto, ou busque abaixo. A primeira parada tem 0 min.</T>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, borderColor: theme.colors.border, borderRadius: 12, paddingHorizontal: 12, backgroundColor: theme.colors.surface }}>
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: 8,
+          borderWidth: 1,
+          borderColor: theme.colors.border,
+          borderRadius: 12,
+          paddingHorizontal: 12,
+          backgroundColor: theme.colors.surface,
+        }}
+      >
         <Icon name="search" size={18} color={theme.colors.textFaint} />
         <TextInput
           accessibilityLabel="Buscar parada para incluir no trajeto"
           value={q}
           onChangeText={setQ}
+          autoCorrect={false}
+          autoCapitalize="none"
+          spellCheck={false}
+          returnKeyType="search"
           placeholder="Código ou nome da parada"
           placeholderTextColor={theme.colors.textFaint}
           style={{ flex: 1, paddingVertical: 11, color: theme.colors.text, fontFamily: theme.font.medium }}
         />
       </View>
       {found.map((s) => (
-        <Pressable key={s.id} accessibilityRole="button" accessibilityLabel={`Incluir ${s.name}`} onPress={() => add(s)} style={{ flexDirection: 'row', gap: 8, minHeight: 44, alignItems: 'center' }}>
+        <Pressable
+          key={s.id}
+          accessibilityRole="button"
+          accessibilityLabel={`Incluir ${s.name}`}
+          onPress={() => add(s)}
+          style={{ flexDirection: 'row', gap: 8, minHeight: 44, alignItems: 'center' }}
+        >
           <Icon name="plus" size={16} color={theme.colors.primary} />
           <T v="body" style={{ flex: 1 }}>
             {s.code} · {s.name}
@@ -87,15 +127,35 @@ export function RouteEditor({ value, onChange, stops, color }: { value: AdminLin
               keyboardType="number-pad"
               inputMode="numeric"
               editable={i > 0}
-              style={{ width: 52, minHeight: 40, borderWidth: 1, borderColor: theme.colors.border, borderRadius: 8, textAlign: 'center', color: theme.colors.text }}
+              style={{
+                width: 52,
+                minHeight: 40,
+                borderWidth: 1,
+                borderColor: theme.colors.border,
+                borderRadius: 8,
+                textAlign: 'center',
+                color: theme.colors.text,
+              }}
             />
             <T v="caption">min</T>
-            <Pressable accessibilityRole="button" accessibilityLabel={`Subir ${s.name}`} disabled={i === 0} onPress={() => move(i, -1)} style={{ width: 36, height: 44, alignItems: 'center', justifyContent: 'center' }}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Subir ${s.name}`}
+              disabled={i === 0}
+              onPress={() => move(i, -1)}
+              style={{ width: 36, height: 44, alignItems: 'center', justifyContent: 'center' }}
+            >
               <View style={{ transform: [{ rotate: '180deg' }] }}>
                 <Icon name="chevrondown" size={18} color={i === 0 ? theme.colors.border : theme.colors.text} />
               </View>
             </Pressable>
-            <Pressable accessibilityRole="button" accessibilityLabel={`Descer ${s.name}`} disabled={i === value.length - 1} onPress={() => move(i, 1)} style={{ width: 36, height: 44, alignItems: 'center', justifyContent: 'center' }}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Descer ${s.name}`}
+              disabled={i === value.length - 1}
+              onPress={() => move(i, 1)}
+              style={{ width: 36, height: 44, alignItems: 'center', justifyContent: 'center' }}
+            >
               <Icon name="chevrondown" size={18} color={i === value.length - 1 ? theme.colors.border : theme.colors.text} />
             </Pressable>
             <Pressable

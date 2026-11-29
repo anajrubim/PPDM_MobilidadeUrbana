@@ -29,7 +29,18 @@ export default function AdminLines() {
       subtitle={lines.data ? `${lines.data.length} linhas` : undefined}
       actions={<Button title="Nova" icon="plus" onPress={() => router.push('/admin/lines/new')} />}
     >
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, borderColor: theme.colors.border, borderRadius: 12, paddingHorizontal: 12, backgroundColor: theme.colors.surface }}>
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: 8,
+          borderWidth: 1,
+          borderColor: theme.colors.border,
+          borderRadius: 12,
+          paddingHorizontal: 12,
+          backgroundColor: theme.colors.surface,
+        }}
+      >
         <Icon name="search" size={18} color={theme.colors.textFaint} />
         <TextInput
           accessibilityLabel="Buscar linha"
@@ -71,12 +82,22 @@ export default function AdminLines() {
               ),
             },
             { key: 'type', label: 'Tipo', render: (l) => <T v="small">{SERVICE_LABEL[l.serviceType]}</T> },
-            { key: 'hours', label: 'Horário', render: (l) => <T v="small">{`${l.firstDeparture}–${l.lastDeparture} · ${l.headwayMin} min`}</T>, flex: 1.5 },
+            {
+              key: 'hours',
+              label: 'Horário',
+              render: (l) => <T v="small">{`${l.firstDeparture}–${l.lastDeparture} · ${l.headwayMin} min`}</T>,
+              flex: 1.5,
+            },
             { key: 'stops', label: 'Paradas', render: (l) => <T v="small">{String(l.stopsCount)}</T>, hideOnCard: true },
             {
               key: 'status',
               label: 'Situação',
-              render: (l) => <Pill label={l.archivedAt ? 'Arquivada' : l.status === 'active' ? 'Ativa' : 'Inativa'} tone={l.archivedAt ? 'purple' : l.status === 'active' ? 'green' : 'red'} />,
+              render: (l) => (
+                <Pill
+                  label={l.archivedAt ? 'Arquivada' : l.status === 'active' ? 'Ativa' : 'Inativa'}
+                  tone={l.archivedAt ? 'purple' : l.status === 'active' ? 'green' : 'red'}
+                />
+              ),
             },
           ]}
         />

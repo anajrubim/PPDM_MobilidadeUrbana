@@ -55,8 +55,24 @@ export default function AdminLogin() {
       {user?.role === 'admin' && (
         <Button title={`Continuar como ${user.name.split(' ')[0]}`} variant="secondary" onPress={() => router.replace('/admin')} />
       )}
-      <Field label="E-mail" value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" autoComplete="email" icon="mail" />
-      <Field label="Senha" value={password} onChangeText={setPassword} secureTextEntry autoComplete="password" icon="lock" onSubmitEditing={() => void submit()} />
+      <Field
+        label="E-mail"
+        value={email}
+        onChangeText={setEmail}
+        keyboardType="email-address"
+        autoCapitalize="none"
+        autoComplete="email"
+        icon="mail"
+      />
+      <Field
+        label="Senha"
+        value={password}
+        onChangeText={setPassword}
+        secureTextEntry
+        autoComplete="password"
+        icon="lock"
+        onSubmitEditing={() => void submit()}
+      />
       {error && <ErrorNote message={error} />}
       <Button title="Entrar" onPress={() => void submit()} loading={busy} disabled={!email || !password} />
       <T v="caption">A verificação em duas etapas é obrigatória para administradores.</T>

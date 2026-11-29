@@ -29,7 +29,10 @@ export default function LineReportsScreen() {
   const d = data.data;
 
   return (
-    <Screen title={d ? `Denúncias da linha ${d.line.code}` : 'Denúncias'} subtitle={d ? `${d.total} ${d.total === 1 ? 'relato' : 'relatos'} nos últimos ${d.days} dias` : undefined}>
+    <Screen
+      title={d ? `Denúncias da linha ${d.line.code}` : 'Denúncias'}
+      subtitle={d ? `${d.total} ${d.total === 1 ? 'relato' : 'relatos'} nos últimos ${d.days} dias` : undefined}
+    >
       <View style={{ flexDirection: 'row', gap: 8, marginBottom: 14 }}>
         {[7, 30].map((n) => (
           <Chip key={n} label={`${n} dias`} active={days === n} onPress={() => setDays(n)} />
@@ -37,11 +40,16 @@ export default function LineReportsScreen() {
       </View>
       {data.isLoading && <Loading />}
       {data.error && !d && <ErrorNote message="Não foi possível carregar as denúncias." onRetry={() => void data.refetch()} />}
-      {d && d.total === 0 && <Empty icon="check" title="Nenhuma denúncia recente" text="Ninguém relatou problemas nesta linha no período." />}
+      {d && d.total === 0 && (
+        <Empty icon="check" title="Nenhuma denúncia recente" text="Ninguém relatou problemas nesta linha no período." />
+      )}
       {d && d.summary.length > 0 && (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 14 }}>
           {d.summary.map((s) => (
-            <View key={s.category} style={{ backgroundColor: theme.colors.redTint, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 6 }}>
+            <View
+              key={s.category}
+              style={{ backgroundColor: theme.colors.redTint, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 6 }}
+            >
               <T v="label" color={theme.colors.redDeep}>
                 {s.label} · {s.people} {s.people === 1 ? 'pessoa' : 'pessoas'}
               </T>
@@ -52,7 +60,16 @@ export default function LineReportsScreen() {
       {d?.items.map((r) => (
         <Card key={r.id} style={{ marginBottom: 10 }}>
           <View style={{ flexDirection: 'row', gap: 12, alignItems: 'flex-start' }}>
-            <View style={{ width: 36, height: 36, borderRadius: 10, backgroundColor: theme.colors.redTint, alignItems: 'center', justifyContent: 'center' }}>
+            <View
+              style={{
+                width: 36,
+                height: 36,
+                borderRadius: 10,
+                backgroundColor: theme.colors.redTint,
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
               <Icon name={iconOf(r.category)} size={17} color={theme.colors.redDeep} />
             </View>
             <View style={{ flex: 1 }}>
@@ -80,7 +97,15 @@ export default function LineReportsScreen() {
           </View>
         </Card>
       ))}
-      {user && <Button title="Fazer uma denúncia" icon="plus" variant="secondary" onPress={() => router.push(`/lines/${id}/report`)} style={{ marginTop: 6 }} />}
+      {user && (
+        <Button
+          title="Fazer uma denúncia"
+          icon="plus"
+          variant="secondary"
+          onPress={() => router.push(`/lines/${id}/report`)}
+          style={{ marginTop: 6 }}
+        />
+      )}
       <T v="caption" center style={{ marginTop: 10 }}>
         As denúncias são anônimas: ninguém vê quem relatou.
       </T>

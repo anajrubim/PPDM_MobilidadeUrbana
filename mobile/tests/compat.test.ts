@@ -11,7 +11,10 @@ const root = path.join(__dirname, '..');
  */
 describe('US31 — versão mínima do Android', () => {
   it('app.config declara minSdk 24 (Android 7.0)', () => {
-    const props = (config.plugins ?? []).find((p) => Array.isArray(p) && p[0] === 'expo-build-properties') as [string, { android: { minSdkVersion: number } }];
+    const props = (config.plugins ?? []).find((p) => Array.isArray(p) && p[0] === 'expo-build-properties') as [
+      string,
+      { android: { minSdkVersion: number } },
+    ];
     expect(props[1].android.minSdkVersion).toBe(24);
   });
 
@@ -30,6 +33,8 @@ describe('US31 — versão mínima do Android', () => {
 
   it('pede a permissão de notificações (Android 13+) para os alertas', () => {
     expect(config.android?.permissions).toContain('POST_NOTIFICATIONS');
-    expect(fs.readFileSync(path.join(root, 'android', 'app', 'src', 'main', 'AndroidManifest.xml'), 'utf8')).toContain('android.permission.POST_NOTIFICATIONS');
+    expect(fs.readFileSync(path.join(root, 'android', 'app', 'src', 'main', 'AndroidManifest.xml'), 'utf8')).toContain(
+      'android.permission.POST_NOTIFICATIONS',
+    );
   });
 });

@@ -133,10 +133,22 @@ export default function LineScreen() {
             icon="bus"
             onPress={() => router.push(`/live/${l.id}`)}
           />
-          {user && <Button title="Registrar viagem nesta linha" icon="history" variant="secondary" onPress={() => router.push(`/lines/${l.id}/trip`)} />}
+          {user && (
+            <Button
+              title="Registrar viagem nesta linha"
+              icon="history"
+              variant="secondary"
+              onPress={() => router.push(`/lines/${l.id}/trip`)}
+            />
+          )}
           {/* RF27 — atalho na favorita: alerta de proximidade já com a linha escolhida */}
           {user && l.isFavorite && (
-            <Button title="Avisar quando estiver chegando" icon="target" variant="secondary" onPress={() => router.push(`/alerts/new?lineId=${l.id}`)} />
+            <Button
+              title="Avisar quando estiver chegando"
+              icon="target"
+              variant="secondary"
+              onPress={() => router.push(`/alerts/new?lineId=${l.id}`)}
+            />
           )}
           {user && l.isFavorite && (
             <Button title="Personalizar favorita" icon="sparkle" variant="ghost" onPress={() => router.push(`/lines/${l.id}/style`)} />

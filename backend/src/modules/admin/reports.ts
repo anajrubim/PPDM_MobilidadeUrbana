@@ -167,9 +167,16 @@ export function adminReportRoutes(deps: Deps, cache: NetworkCache): Router {
     return {
       from,
       to,
-      kpis: { average: total ? Math.round((sum / total) * 100) / 100 : null, ratings: total, reports: cats.rows.reduce((a, x) => a + x.n, 0) },
+      kpis: {
+        average: total ? Math.round((sum / total) * 100) / 100 : null,
+        ratings: total,
+        reports: cats.rows.reduce((a, x) => a + x.n, 0),
+      },
       byLine: lines,
-      worstLines: [...lines].filter((l) => l.count >= 1).sort((a, b) => a.average - b.average || b.count - a.count).slice(0, 5),
+      worstLines: [...lines]
+        .filter((l) => l.count >= 1)
+        .sort((a, b) => a.average - b.average || b.count - a.count)
+        .slice(0, 5),
       distribution: [1, 2, 3, 4, 5].map((s) => ({ score: s, count: dist.rows.find((x) => x.score === s)?.n ?? 0 })),
       weekly: weekly.rows.map((w) => ({ week: w.week, average: w.avg, count: w.n })),
       reportsByCategory: cats.rows.map((c) => ({ category: c.category, label: CATEGORY_LABEL[c.category], count: c.n })),
@@ -194,7 +201,11 @@ export function adminReportRoutes(deps: Deps, cache: NetworkCache): Router {
         { title: 'Usuários ativos por dia', header: ['Data', 'Ativos'], rows: data.activeByDay.map((d) => [d.date, d.value]) },
         { title: 'Cadastros por dia', header: ['Data', 'Cadastros'], rows: data.signupsByDay.map((d) => [d.date, d.value]) },
         { title: 'Planejamentos por dia', header: ['Data', 'Planos'], rows: data.plansByDay.map((d) => [d.date, d.value]) },
-        { title: 'Linhas mais buscadas/vistas', header: ['Linha', 'Nome', 'Buscas', 'Visualizações'], rows: data.topLines.map((t) => [t.code, t.name, t.searches, t.views]) },
+        {
+          title: 'Linhas mais buscadas/vistas',
+          header: ['Linha', 'Nome', 'Buscas', 'Visualizações'],
+          rows: data.topLines.map((t) => [t.code, t.name, t.searches, t.views]),
+        },
       ]),
     );
   });
@@ -214,10 +225,22 @@ export function adminReportRoutes(deps: Deps, cache: NetworkCache): Router {
       `relatorio-avaliacoes-${localDate(clock())}.csv`,
       toCsv([
         { title: `Relatório de avaliações — ${range.from} a ${range.to}`, header: ['Indicador', 'Valor'], rows: Object.entries(data.kpis) },
-        { title: 'Média por linha', header: ['Linha', 'Nome', 'Média', 'Avaliações'], rows: data.byLine.map((l) => [l.code, l.name, l.average, l.count]) },
+        {
+          title: 'Média por linha',
+          header: ['Linha', 'Nome', 'Média', 'Avaliações'],
+          rows: data.byLine.map((l) => [l.code, l.name, l.average, l.count]),
+        },
         { title: 'Distribuição das notas', header: ['Nota', 'Quantidade'], rows: data.distribution.map((d) => [d.score, d.count]) },
-        { title: 'Evolução semanal', header: ['Semana', 'Média', 'Avaliações'], rows: data.weekly.map((w) => [w.week, w.average, w.count]) },
-        { title: 'Denúncias por categoria', header: ['Categoria', 'Quantidade'], rows: data.reportsByCategory.map((c) => [c.label, c.count]) },
+        {
+          title: 'Evolução semanal',
+          header: ['Semana', 'Média', 'Avaliações'],
+          rows: data.weekly.map((w) => [w.week, w.average, w.count]),
+        },
+        {
+          title: 'Denúncias por categoria',
+          header: ['Categoria', 'Quantidade'],
+          rows: data.reportsByCategory.map((c) => [c.label, c.count]),
+        },
       ]),
     );
   });
@@ -225,7 +248,16 @@ export function adminReportRoutes(deps: Deps, cache: NetworkCache): Router {
   // Visão geral do painel (B-02): KPIs principais
   r.get('/overview', async (_req, res) => {
     const now = clock();
-    const { rows } = await db.query<{ a7: number; a30: number; lines: number; open_reports: number; avg: number | null; pending_photos: number; suggestions: number; maint: number }>(
+    const { rows } = await db.query<{
+      a7: number;
+      a30: number;
+      lines: number;
+      open_reports: number;
+      avg: number | null;
+      pending_photos: number;
+      suggestions: number;
+      maint: number;
+    }>(
       `SELECT (SELECT count(DISTINCT user_id)::int FROM usage_events WHERE created_at > $1::timestamptz - interval '7 days') AS a7,
               (SELECT count(DISTINCT user_id)::int FROM usage_events WHERE created_at > $1::timestamptz - interval '30 days') AS a30,
               (SELECT count(*)::int FROM lines WHERE status = 'active' AND archived_at IS NULL) AS lines,

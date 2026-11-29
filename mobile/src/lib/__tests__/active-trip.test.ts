@@ -104,7 +104,16 @@ describe('F-01 — geometria do trajeto', () => {
 describe('F-01 — estado inicial', () => {
   it('começa a pé até o ponto quando a primeira perna é a pé', () => {
     const s = initialState(plan);
-    expect(s).toMatchObject({ status: 'walking_to_stop', legIndex: 0, boarding: null, offRouteCount: 0, distanceM: 0, warnedLegs: [], startedAt: null, last: null });
+    expect(s).toMatchObject({
+      status: 'walking_to_stop',
+      legIndex: 0,
+      boarding: null,
+      offRouteCount: 0,
+      distanceM: 0,
+      warnedLegs: [],
+      startedAt: null,
+      last: null,
+    });
   });
   it('só uma perna a pé: já está "chegando"', () => {
     expect(initialState({ legs: [walk2], destination: DEST }).status).toBe('arriving');
@@ -236,7 +245,16 @@ describe('F-01 — embarque (US50)', () => {
   });
   it('no trajeto de outra linha e longe do esperado: ônibus errado', () => {
     const otherLng = -46.635; // ~510 m a oeste
-    const otherShapes: OtherShape[] = [{ lineId: 20, lineCode: '202', path: [[-23.55, otherLng], [-23.54, otherLng]] }];
+    const otherShapes: OtherShape[] = [
+      {
+        lineId: 20,
+        lineCode: '202',
+        path: [
+          [-23.55, otherLng],
+          [-23.54, otherLng],
+        ],
+      },
+    ];
     const s0: TripState = { ...waitingOnBus(), status: 'on_board', boarding: 'unconfirmed' };
     const { state, events } = step(plan, s0, rd(-23.548, 1000, 20, otherLng), { otherShapes });
     expect(state).toMatchObject({ boarding: 'wrong_bus', wrongLineCode: '202', status: 'on_board' });
@@ -244,7 +262,16 @@ describe('F-01 — embarque (US50)', () => {
   });
   it('trajeto da própria linha na lista de "outras" não conta como ônibus errado', () => {
     const otherLng = -46.635;
-    const otherShapes: OtherShape[] = [{ lineId: 10, lineCode: '101', path: [[-23.55, otherLng], [-23.54, otherLng]] }];
+    const otherShapes: OtherShape[] = [
+      {
+        lineId: 10,
+        lineCode: '101',
+        path: [
+          [-23.55, otherLng],
+          [-23.54, otherLng],
+        ],
+      },
+    ];
     const s0: TripState = { ...waitingOnBus(), status: 'on_board', boarding: 'unconfirmed' };
     expect(step(plan, s0, rd(-23.548, 1000, 20, otherLng), { otherShapes }).state.boarding).toBe('unconfirmed');
   });
@@ -274,14 +301,29 @@ describe('F-01 — descer e chegar (US51)', () => {
     expect(state).toMatchObject({ status: 'arriving', legIndex: 2, boarding: null, wrongLineCode: null });
   });
   it('ônibus seguido de ônibus: baldeação', () => {
-    const bus2: TripLeg = { ...bus, line: { id: 11, code: '202' }, from: STOPS[4]!, to: { id: 9, name: 'Fim', lat: -23.53, lng: LNG }, path: [[-23.541, LNG], [-23.53, LNG]], stops: undefined };
+    const bus2: TripLeg = {
+      ...bus,
+      line: { id: 11, code: '202' },
+      from: STOPS[4]!,
+      to: { id: 9, name: 'Fim', lat: -23.53, lng: LNG },
+      path: [
+        [-23.541, LNG],
+        [-23.53, LNG],
+      ],
+      stops: undefined,
+    };
     const p: TripPlan = { legs: [bus, bus2], destination: { name: 'Fim', lat: -23.53, lng: LNG } };
     const s0: TripState = { ...initialState(p), status: 'arriving', warnedLegs: [0] };
     const { state } = step(p, s0, rd(-23.541, 1000, 3));
     expect(state).toMatchObject({ status: 'transfer', legIndex: 1 });
     expect(statusText(p, state)).toBe('Baldeação: pegue a linha 202 em Parada 5');
     // Na baldeação, a velocidade de veículo embarca na segunda linha
-    expect(step(p, state, rd(-23.5405, 6000, 22)).events).toContainEqual({ type: 'boarded', legIndex: 1, lineCode: '202', check: 'unconfirmed' });
+    expect(step(p, state, rd(-23.5405, 6000, 22)).events).toContainEqual({
+      type: 'boarded',
+      legIndex: 1,
+      lineCode: '202',
+      check: 'unconfirmed',
+    });
   });
   it(`a ${ARRIVED_M} m do destino: chegou`, () => {
     const s0: TripState = { ...initialState(plan), legIndex: 2, status: 'arriving', offRouteCount: 2, offRouteSince: 500 };
@@ -303,7 +345,11 @@ describe('F-01 — descer e chegar (US51)', () => {
 describe('F-01 — fora do trajeto (US53)', () => {
   const offLng = -46.64; // ~1 km a oeste do trajeto
   it(`precisa de ${OFF_ROUTE_READINGS} leituras longe e ${OFF_ROUTE_MIN_MS / 1000} s`, () => {
-    const quick = run(plan, initialState(plan), [rd(-23.5495, 0, 4, offLng), rd(-23.5495, 5000, 4, offLng), rd(-23.5495, 10_000, 4, offLng)]);
+    const quick = run(plan, initialState(plan), [
+      rd(-23.5495, 0, 4, offLng),
+      rd(-23.5495, 5000, 4, offLng),
+      rd(-23.5495, 10_000, 4, offLng),
+    ]);
     expect(quick.state.status).toBe('walking_to_stop');
     expect(quick.state.offRouteCount).toBe(3);
     expect(quick.state.offRouteSince).toBe(0);
@@ -325,7 +371,12 @@ describe('F-01 — fora do trajeto (US53)', () => {
     expect(statusText(plan, r.state)).toBe('Você saiu do trajeto');
   });
   it('uma leitura de volta no trajeto zera a contagem', () => {
-    const r = run(plan, initialState(plan), [rd(-23.5495, 0, 4, offLng), rd(-23.5495, 15_000, 4, offLng), rd(-23.5495, 20_000, 4), rd(-23.5495, 40_000, 4, offLng)]);
+    const r = run(plan, initialState(plan), [
+      rd(-23.5495, 0, 4, offLng),
+      rd(-23.5495, 15_000, 4, offLng),
+      rd(-23.5495, 20_000, 4),
+      rd(-23.5495, 40_000, 4, offLng),
+    ]);
     expect(r.state).toMatchObject({ status: 'walking_to_stop', offRouteCount: 1, offRouteSince: 40_000 });
   });
   it('voltar ao trajeto restaura o estado anterior', () => {

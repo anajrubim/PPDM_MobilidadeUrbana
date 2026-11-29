@@ -28,7 +28,12 @@ export async function listZones(db: Queryable): Promise<FareZone[]> {
 }
 
 /** Tarifa de uma opção do planejador (centavos). `fallbackZoneId` = "minha zona" quando a parada não tem zona. */
-export function itineraryCost(net: Network, zones: FareZone[], it: Pick<Itinerary, 'legs' | 'durationMin'>, fallbackZoneId?: number | null): number {
+export function itineraryCost(
+  net: Network,
+  zones: FareZone[],
+  it: Pick<Itinerary, 'legs' | 'durationMin'>,
+  fallbackZoneId?: number | null,
+): number {
   const byId = new Map(zones.map((z) => [z.id, z]));
   const cheapest = zones[0]?.fareCents ?? 0;
   const fareOf = (stopId: number) => {

@@ -87,10 +87,22 @@ export default function AdminReports() {
       {days === 'custom' && (
         <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
           <View style={{ flex: 1, minWidth: 150 }}>
-            <Field label="De (AAAA-MM-DD)" value={custom.from} onChangeText={(t) => setCustom({ ...custom, from: t })} keyboardType="numbers-and-punctuation" maxLength={10} />
+            <Field
+              label="De (AAAA-MM-DD)"
+              value={custom.from}
+              onChangeText={(t) => setCustom({ ...custom, from: t })}
+              keyboardType="numbers-and-punctuation"
+              maxLength={10}
+            />
           </View>
           <View style={{ flex: 1, minWidth: 150 }}>
-            <Field label="Até (AAAA-MM-DD)" value={custom.to} onChangeText={(t) => setCustom({ ...custom, to: t })} keyboardType="numbers-and-punctuation" maxLength={10} />
+            <Field
+              label="Até (AAAA-MM-DD)"
+              value={custom.to}
+              onChangeText={(t) => setCustom({ ...custom, to: t })}
+              keyboardType="numbers-and-punctuation"
+              maxLength={10}
+            />
           </View>
         </View>
       )}
@@ -111,7 +123,12 @@ export default function AdminReports() {
                   { label: 'Leituras de QR', value: String(u.kpis.qrScans), icon: 'qr' },
                   { label: 'Buscas por voz', value: String(u.kpis.voiceSearches), icon: 'mic' },
                   { label: 'Buscas de linhas', value: String(u.kpis.lineSearches), icon: 'search' },
-                  { label: 'Embarques bem-sucedidos', value: u.kpis.boardingSuccessRate != null ? `${String(u.kpis.boardingSuccessRate).replace('.', ',')}%` : '—', icon: 'check', tone: theme.colors.green },
+                  {
+                    label: 'Embarques bem-sucedidos',
+                    value: u.kpis.boardingSuccessRate != null ? `${String(u.kpis.boardingSuccessRate).replace('.', ',')}%` : '—',
+                    icon: 'check',
+                    tone: theme.colors.green,
+                  },
                   { label: 'Respostas de embarque', value: String(u.kpis.boardingFeedbacks), icon: 'bus' },
                 ]}
               />
@@ -122,7 +139,12 @@ export default function AdminReports() {
                 <BarList
                   key="t"
                   label="Linhas mais vistas"
-                  items={u.topLines.map((l) => ({ key: String(l.lineId), label: `${l.code} · ${l.name}`, value: l.views, detail: `${l.searches} buscas · ${l.views} visualizações` }))}
+                  items={u.topLines.map((l) => ({
+                    key: String(l.lineId),
+                    label: `${l.code} · ${l.name}`,
+                    value: l.views,
+                    detail: `${l.searches} buscas · ${l.views} visualizações`,
+                  }))}
                 />,
               ])}
             </>
@@ -138,17 +160,55 @@ export default function AdminReports() {
             <>
               <KpiGrid
                 items={[
-                  { label: 'Média geral', value: r.kpis.average != null ? r.kpis.average.toFixed(2).replace('.', ',') : '—', icon: 'star', tone: theme.colors.gold },
+                  {
+                    label: 'Média geral',
+                    value: r.kpis.average != null ? r.kpis.average.toFixed(2).replace('.', ',') : '—',
+                    icon: 'star',
+                    tone: theme.colors.gold,
+                  },
                   { label: 'Avaliações', value: String(r.kpis.ratings), icon: 'starfill' },
                   { label: 'Denúncias', value: String(r.kpis.reports), icon: 'flag', tone: theme.colors.red },
                 ]}
               />
               {grid([
                 <Distribution key="d" data={r.distribution} label="Distribuição das notas" />,
-                <LineChart key="w" data={r.weekly.map((w) => ({ date: w.week, value: Math.round(w.average * 100) / 100 }))} label="Média semanal" color={theme.colors.gold} />,
-                <BarList key="worst" label="Piores linhas" format={(v) => v.toFixed(1).replace('.', ',')} max={5} items={r.worstLines.map((l) => ({ key: String(l.lineId), label: `${l.code} · ${l.name}`, value: l.average, color: l.color, detail: `${l.count} avaliações` }))} />,
-                <BarList key="cat" label="Denúncias por categoria" items={r.reportsByCategory.map((c) => ({ key: c.category, label: c.label, value: c.count, color: theme.colors.red }))} />,
-                <BarList key="all" label="Média por linha" format={(v) => v.toFixed(1).replace('.', ',')} max={5} items={r.byLine.map((l) => ({ key: `b${l.lineId}`, label: `${l.code} · ${l.name}`, value: l.average, color: l.color, detail: `${l.count} avaliações` }))} />,
+                <LineChart
+                  key="w"
+                  data={r.weekly.map((w) => ({ date: w.week, value: Math.round(w.average * 100) / 100 }))}
+                  label="Média semanal"
+                  color={theme.colors.gold}
+                />,
+                <BarList
+                  key="worst"
+                  label="Piores linhas"
+                  format={(v) => v.toFixed(1).replace('.', ',')}
+                  max={5}
+                  items={r.worstLines.map((l) => ({
+                    key: String(l.lineId),
+                    label: `${l.code} · ${l.name}`,
+                    value: l.average,
+                    color: l.color,
+                    detail: `${l.count} avaliações`,
+                  }))}
+                />,
+                <BarList
+                  key="cat"
+                  label="Denúncias por categoria"
+                  items={r.reportsByCategory.map((c) => ({ key: c.category, label: c.label, value: c.count, color: theme.colors.red }))}
+                />,
+                <BarList
+                  key="all"
+                  label="Média por linha"
+                  format={(v) => v.toFixed(1).replace('.', ',')}
+                  max={5}
+                  items={r.byLine.map((l) => ({
+                    key: `b${l.lineId}`,
+                    label: `${l.code} · ${l.name}`,
+                    value: l.average,
+                    color: l.color,
+                    detail: `${l.count} avaliações`,
+                  }))}
+                />,
               ])}
             </>
           )}

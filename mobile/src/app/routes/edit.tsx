@@ -55,7 +55,11 @@ export default function EditRoute() {
       badge: chosen.has(s.id) ? String(stops.findIndex((x) => x.id === s.id) + 1) : undefined,
     }));
   }, [all.data, stops]);
-  const path = useMemo(() => (stops.length > 1 ? [{ id: 'r', coords: stops.map((s) => ({ latitude: s.lat, longitude: s.lng })), color: theme.colors.primary }] : []), [stops, theme.colors.primary]);
+  const path = useMemo(
+    () =>
+      stops.length > 1 ? [{ id: 'r', coords: stops.map((s) => ({ latitude: s.lat, longitude: s.lng })), color: theme.colors.primary }] : [],
+    [stops, theme.colors.primary],
+  );
 
   const save = async () => {
     const err = routeError(name, stops);
@@ -93,20 +97,38 @@ export default function EditRoute() {
       },
     ]);
 
-  if (id && !loaded) return <Screen title="Editar rota">{existing.error ? <ErrorNote message={errorText(existing.error)} /> : <Loading />}</Screen>;
+  if (id && !loaded)
+    return <Screen title="Editar rota">{existing.error ? <ErrorNote message={errorText(existing.error)} /> : <Loading />}</Screen>;
 
   return (
     <Screen title={id ? 'Editar rota' : 'Nova rota'} subtitle={`${stops.length}/${MAX_ROUTE_STOPS} paradas`}>
       <Field label="Nome da rota" value={name} onChangeText={setName} placeholder="Ex.: Casa → trabalho" maxLength={60} icon="route" />
-      <TransitMap height={220} points={points} paths={path} onPointPress={(pid) => {
-        const s = all.data?.find((x) => String(x.id) === pid);
-        if (s) add(s);
-      }} />
+      <TransitMap
+        height={220}
+        points={points}
+        paths={path}
+        onPointPress={(pid) => {
+          const s = all.data?.find((x) => String(x.id) === pid);
+          if (s) add(s);
+        }}
+      />
       <T v="caption" style={{ marginTop: 6 }}>
         Toque nas paradas do mapa na ordem do trajeto, ou busque pelo nome.
       </T>
 
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, borderColor: theme.colors.border, borderRadius: 12, paddingHorizontal: 12, marginTop: 12, backgroundColor: theme.colors.surface }}>
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: 8,
+          borderWidth: 1,
+          borderColor: theme.colors.border,
+          borderRadius: 12,
+          paddingHorizontal: 12,
+          marginTop: 12,
+          backgroundColor: theme.colors.surface,
+        }}
+      >
         <Icon name="search" size={18} color={theme.colors.textFaint} />
         <TextInput
           accessibilityLabel="Buscar parada para adicionar"
@@ -118,7 +140,13 @@ export default function EditRoute() {
         />
       </View>
       {found.map((s) => (
-        <Pressable key={s.id} accessibilityRole="button" accessibilityLabel={`Adicionar ${s.name}`} onPress={() => add(s)} style={{ flexDirection: 'row', gap: 8, paddingVertical: 9, alignItems: 'center' }}>
+        <Pressable
+          key={s.id}
+          accessibilityRole="button"
+          accessibilityLabel={`Adicionar ${s.name}`}
+          onPress={() => add(s)}
+          style={{ flexDirection: 'row', gap: 8, paddingVertical: 9, alignItems: 'center' }}
+        >
           <Icon name="plus" size={16} color={theme.colors.primary} />
           <T v="body" style={{ flex: 1 }}>
             {s.name}
@@ -138,15 +166,32 @@ export default function EditRoute() {
             <T v="body" style={{ flex: 1 }} numberOfLines={1}>
               {s.name}
             </T>
-            <Pressable accessibilityRole="button" accessibilityLabel={`Subir ${s.name}`} hitSlop={6} onPress={() => setStops(moveStop(stops, i, -1))} disabled={i === 0}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Subir ${s.name}`}
+              hitSlop={6}
+              onPress={() => setStops(moveStop(stops, i, -1))}
+              disabled={i === 0}
+            >
               <View style={{ transform: [{ rotate: '180deg' }] }}>
                 <Icon name="chevrondown" size={18} color={i === 0 ? theme.colors.border : theme.colors.text} />
               </View>
             </Pressable>
-            <Pressable accessibilityRole="button" accessibilityLabel={`Descer ${s.name}`} hitSlop={6} onPress={() => setStops(moveStop(stops, i, 1))} disabled={i === stops.length - 1}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Descer ${s.name}`}
+              hitSlop={6}
+              onPress={() => setStops(moveStop(stops, i, 1))}
+              disabled={i === stops.length - 1}
+            >
               <Icon name="chevrondown" size={18} color={i === stops.length - 1 ? theme.colors.border : theme.colors.text} />
             </Pressable>
-            <Pressable accessibilityRole="button" accessibilityLabel={`Remover ${s.name}`} hitSlop={6} onPress={() => setStops(stops.filter((_, k) => k !== i))}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Remover ${s.name}`}
+              hitSlop={6}
+              onPress={() => setStops(stops.filter((_, k) => k !== i))}
+            >
               <Icon name="trash" size={18} color={theme.colors.red} />
             </Pressable>
           </View>

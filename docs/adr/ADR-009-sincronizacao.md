@@ -3,6 +3,7 @@
 **Status:** aceito (Sprint 3, US39–US44, US54, pendências A-03)
 
 ## Decisão
+
 - **Sessões:** cada login cria uma linha em `sessions` (id no JWT, rótulo do aparelho via `X-Device-Label`, último
   acesso). Perfil → Segurança lista os aparelhos e permite encerrar um ou “todos os outros”. Trocar/redefinir a senha
   ou ativar o 2FA revoga as demais.
@@ -14,5 +15,6 @@
 - Ao voltar ao primeiro plano ou reconectar, preferências e dados da conta são revalidados.
 
 ## Consequências
+
 - Duas mudanças do mesmo campo em aparelhos diferentes: vence a de `updatedAt` maior (relógio do aparelho). Aceitável
   para preferências; não usado para dados financeiros.

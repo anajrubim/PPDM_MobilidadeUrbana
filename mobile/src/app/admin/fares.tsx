@@ -37,20 +37,37 @@ export default function AdminFares() {
   };
 
   return (
-    <AdminShell title="Tarifas" subtitle="Zonas e valores da passagem" actions={<Button title="Nova" icon="plus" onPress={() => setEdit({ code: '', name: '', fare: '' })} />}>
+    <AdminShell
+      title="Tarifas"
+      subtitle="Zonas e valores da passagem"
+      actions={<Button title="Nova" icon="plus" onPress={() => setEdit({ code: '', name: '', fare: '' })} />}
+    >
       {error && <ErrorNote message={error} />}
       {ok && <SuccessNote message={ok} />}
       {edit && (
         <Card style={{ gap: 10, marginBottom: 12 }}>
           <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
             <View style={{ width: 110 }}>
-              <Field label="Código" value={edit.code} onChangeText={(t) => setEdit({ ...edit, code: t })} autoCapitalize="characters" maxLength={4} />
+              <Field
+                label="Código"
+                value={edit.code}
+                onChangeText={(t) => setEdit({ ...edit, code: t })}
+                autoCapitalize="characters"
+                maxLength={4}
+              />
             </View>
             <View style={{ flex: 1, minWidth: 180 }}>
               <Field label="Nome" value={edit.name} onChangeText={(t) => setEdit({ ...edit, name: t })} maxLength={60} />
             </View>
             <View style={{ width: 140 }}>
-              <Field label="Tarifa (R$)" value={edit.fare} onChangeText={(t) => setEdit({ ...edit, fare: t })} keyboardType="decimal-pad" inputMode="decimal" maxLength={8} />
+              <Field
+                label="Tarifa (R$)"
+                value={edit.fare}
+                onChangeText={(t) => setEdit({ ...edit, fare: t })}
+                keyboardType="decimal-pad"
+                inputMode="decimal"
+                maxLength={8}
+              />
             </View>
           </View>
           <View style={{ flexDirection: 'row', gap: 8 }}>
@@ -71,7 +88,11 @@ export default function AdminFares() {
               <T v="small">{z.stopsCount} paradas</T>
             </View>
             <T v="h3">{formatMoney(z.fareCents)}</T>
-            <Button title="Editar" variant="ghost" onPress={() => setEdit({ id: z.id, code: z.code, name: z.name, fare: (z.fareCents / 100).toFixed(2).replace('.', ',') })} />
+            <Button
+              title="Editar"
+              variant="ghost"
+              onPress={() => setEdit({ id: z.id, code: z.code, name: z.name, fare: (z.fareCents / 100).toFixed(2).replace('.', ',') })}
+            />
           </View>
         </Card>
       ))}

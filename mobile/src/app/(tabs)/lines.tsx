@@ -13,7 +13,6 @@ import { cached, useApi } from '../../lib/query';
 import { useTheme } from '../../lib/theme';
 import type { LineSummary, ServiceType } from '../../lib/types';
 
-
 /** US05 — todas as linhas; US06 — busca enquanto digita; US11 — favoritar; US42 — filtros por tipo combináveis; US46 — voz. */
 export default function Lines() {
   const theme = useTheme();
@@ -40,10 +39,15 @@ export default function Lines() {
   });
   const data = filterByServiceType(lines.data ?? [], types, onlyFav);
   const favs = useApi<LineSummary[]>(user ? '/me/favorites' : null);
-  const styles = useMemo(() => new Map((favs.data ?? []).map((f) => [f.id, { icon: f.favoriteIcon, color: f.favoriteColor }])), [favs.data]);
+  const styles = useMemo(
+    () => new Map((favs.data ?? []).map((f) => [f.id, { icon: f.favoriteIcon, color: f.favoriteColor }])),
+    [favs.data],
+  );
 
   const renderItem = useCallback(
-    ({ item }: { item: LineSummary }) => <LineCard line={item} onToggleFavorite={(l) => mutate(l)} favStyle={item.isFavorite ? styles.get(item.id) : undefined} />,
+    ({ item }: { item: LineSummary }) => (
+      <LineCard line={item} onToggleFavorite={(l) => mutate(l)} favStyle={item.isFavorite ? styles.get(item.id) : undefined} />
+    ),
     [mutate, styles],
   );
   const toggleType = (t: ServiceType) => setTypes((cur) => (cur.includes(t) ? cur.filter((x) => x !== t) : [...cur, t]));
@@ -133,7 +137,10 @@ export default function Lines() {
           ) : onlyFav && types.length === 0 ? (
             <Empty icon="star" title="Nenhuma favorita" text="Toque na estrela de uma linha para acessá-la rápido." />
           ) : (
-            <Empty title="Nenhuma linha encontrada" text={filtered ? 'Nenhuma linha com esses filtros. Toque em “Todas” para limpar.' : 'Tente outro número ou nome.'} />
+            <Empty
+              title="Nenhuma linha encontrada"
+              text={filtered ? 'Nenhuma linha com esses filtros. Toque em “Todas” para limpar.' : 'Tente outro número ou nome.'}
+            />
           )
         }
       />

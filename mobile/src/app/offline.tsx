@@ -63,19 +63,34 @@ export default function Offline() {
   return (
     <Screen title="Usar sem internet" subtitle="Dados salvos e economia de dados móveis">
       <Card style={{ paddingVertical: 4 }}>
-        <Row icon={online ? 'check' : 'wifioff'} title={online ? 'Conectado' : 'Sem conexão'} subtitle={online ? 'Os dados são atualizados automaticamente' : 'Mostrando o que está salvo no aparelho'} tint={online ? theme.colors.green : theme.colors.amberDeep} />
+        <Row
+          icon={online ? 'check' : 'wifioff'}
+          title={online ? 'Conectado' : 'Sem conexão'}
+          subtitle={online ? 'Os dados são atualizados automaticamente' : 'Mostrando o que está salvo no aparelho'}
+          tint={online ? theme.colors.green : theme.colors.amberDeep}
+        />
         <Divider />
         <Row
           icon="clock"
           title="Linhas e horários salvos"
-          subtitle={savedAt ? `Baixados em ${new Date(savedAt).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}` : 'Só o que você já abriu'}
+          subtitle={
+            savedAt
+              ? `Baixados em ${new Date(savedAt).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}`
+              : 'Só o que você já abriu'
+          }
         />
       </Card>
       <T v="small" style={{ marginTop: 12, marginBottom: 12 }}>
-        Baixe a rede inteira (linhas, trajetos, pontos e horários) para consultar tudo sem internet. Sem conexão, os próximos horários são calculados no
-        aparelho pela programação.
+        Baixe a rede inteira (linhas, trajetos, pontos e horários) para consultar tudo sem internet. Sem conexão, os próximos horários são
+        calculados no aparelho pela programação.
       </T>
-      {stale && savedAt && <AlertBanner kind="detour" title="A rede de linhas mudou" message="Linhas ou paradas foram atualizadas. Baixe de novo para ter os dados mais recentes sem internet." />}
+      {stale && savedAt && (
+        <AlertBanner
+          kind="detour"
+          title="A rede de linhas mudou"
+          message="Linhas ou paradas foram atualizadas. Baixe de novo para ter os dados mais recentes sem internet."
+        />
+      )}
       {error && <ErrorNote message={error} />}
       {done && <SuccessNote message={done} />}
       <Button

@@ -39,9 +39,13 @@ export function PlacePicker({
     const id = setTimeout(() => setQ(text.trim()), 250);
     return () => clearTimeout(id);
   }, [text]);
-  const results = useApi<StopSummary[]>(editing && q.length >= 2 ? `/stops?q=${encodeURIComponent(q)}&sort=name&limit=8` : null, { keepPrevious: true });
+  const results = useApi<StopSummary[]>(editing && q.length >= 2 ? `/stops?q=${encodeURIComponent(q)}&sort=name&limit=8` : null, {
+    keepPrevious: true,
+  });
   // RF65 — recentes e frequentes do histórico, antes de digitar
-  const hist = useApi<{ recent: PlaceSuggestion[]; frequent: PlaceSuggestion[] }>(editing && user && q.length < 2 ? '/me/places/suggestions' : null);
+  const hist = useApi<{ recent: PlaceSuggestion[]; frequent: PlaceSuggestion[] }>(
+    editing && user && q.length < 2 ? '/me/places/suggestions' : null,
+  );
 
   const pick = (p: PlanPlace) => {
     onChange(p);
@@ -101,12 +105,22 @@ export function PlacePicker({
         </Pressable>
       </View>
       {here && (
-        <Option icon="target" title="Minha localização" subtitle="Usar o GPS" onPress={() => pick({ name: 'Minha localização', lat: here.latitude, lng: here.longitude })} />
+        <Option
+          icon="target"
+          title="Minha localização"
+          subtitle="Usar o GPS"
+          onPress={() => pick({ name: 'Minha localização', lat: here.latitude, lng: here.longitude })}
+        />
       )}
       {q.length < 2 &&
         (['frequent', 'recent'] as const).map((k) => {
           const seen = new Set<number>();
-          const list = (hist.data?.[k] ?? []).filter((p) => (k === 'recent' ? !hist.data?.frequent.some((f) => f.stopId === p.stopId) : true) && !seen.has(p.stopId) && seen.add(p.stopId));
+          const list = (hist.data?.[k] ?? []).filter(
+            (p) =>
+              (k === 'recent' ? !hist.data?.frequent.some((f) => f.stopId === p.stopId) : true) &&
+              !seen.has(p.stopId) &&
+              seen.add(p.stopId),
+          );
           if (!list.length) return null;
           return (
             <View key={k}>
@@ -148,14 +162,27 @@ export function PlacePicker({
   );
 }
 
-function Option({ icon, title, subtitle, onPress }: { icon: 'pin' | 'target' | 'star' | 'history'; title: string; subtitle: string; onPress: () => void }) {
+function Option({
+  icon,
+  title,
+  subtitle,
+  onPress,
+}: {
+  icon: 'pin' | 'target' | 'star' | 'history';
+  title: string;
+  subtitle: string;
+  onPress: () => void;
+}) {
   const theme = useTheme();
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={`${title}, ${subtitle}`}
       onPress={onPress}
-      style={({ pressed }) => [{ flexDirection: 'row', gap: 10, alignItems: 'center', paddingVertical: 9, paddingLeft: 20 }, pressed && { opacity: 0.6 }]}
+      style={({ pressed }) => [
+        { flexDirection: 'row', gap: 10, alignItems: 'center', paddingVertical: 9, paddingLeft: 20 },
+        pressed && { opacity: 0.6 },
+      ]}
     >
       <Icon name={icon} size={17} color={theme.colors.primary} />
       <View style={{ flex: 1 }}>

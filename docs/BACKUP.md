@@ -12,6 +12,7 @@
 Uma falha não derruba o serviço: ele tenta de novo em 15 minutos e registra no log (`docker compose logs backup`).
 
 ### Servidor secundário (RNF6)
+
 Escolha um dos jeitos (no `.env` da raiz):
 
 - **Pasta de rede montada** no servidor da API (NFS/SMB do servidor secundário): `BACKUP_DIR=/mnt/backup-secundario`
@@ -32,10 +33,12 @@ Sem Docker, com PostgreSQL instalado: acrescente `-- --no-docker` (usa `DATABASE
 A restauração roda numa transação só: se falhar, o banco fica como estava.
 
 ## Testes
+
 O CI gera um backup do banco de testes a cada execução e confere com `pg_restore --list`. A restauração foi
 testada num banco novo (todas as tabelas e as migrações voltaram).
 
 ## Sprint 3 — fotos dos pontos e chaves
+
 - **Fotos (US48):** ficam no volume `uploads` (`UPLOAD_DIR=/app/uploads`). O serviço `backup` monta o volume só para
   leitura e gera, junto com cada dump, `uploads-AAAAMMDD-HHMMSS.tar.gz`; a retenção vale para os dois arquivos.
   No manual, `npm run backup` copia `backend/uploads` para `backups/<dump>-uploads/` e `npm run restore` devolve.

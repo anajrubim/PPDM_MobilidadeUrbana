@@ -18,14 +18,24 @@ beforeEach(async () => {
   admin = await adminLogin(ctx);
 });
 
-const points = async (userId: string) => (await ctx.deps.db.query<{ points: number }>('SELECT points FROM users WHERE id = $1', [userId])).rows[0]!.points;
+const points = async (userId: string) =>
+  (await ctx.deps.db.query<{ points: number }>('SELECT points FROM users WHERE id = $1', [userId])).rows[0]!.points;
 const titles = async (userId: string) =>
-  (await ctx.deps.db.query<{ title: string }>('SELECT title FROM notifications WHERE user_id = $1 ORDER BY created_at, id', [userId])).rows.map((r) => r.title);
-const stopIdOf = async (code: string) => (await ctx.deps.db.query<{ id: number }>('SELECT id FROM stops WHERE code = $1', [code])).rows[0]!.id;
+  (
+    await ctx.deps.db.query<{ title: string }>('SELECT title FROM notifications WHERE user_id = $1 ORDER BY created_at, id', [userId])
+  ).rows.map((r) => r.title);
+const stopIdOf = async (code: string) =>
+  (await ctx.deps.db.query<{ id: number }>('SELECT id FROM stops WHERE code = $1', [code])).rows[0]!.id;
 
 describe('C-06 — moderação de denúncias', () => {
   async function newReport(token: string, category = 'delay', code = '175') {
-    return (await api().post('/api/v1/reports').set(auth(token)).send({ lineId: await lineId(ctx, code), category, description: 'Ônibus atrasou 40 min' }).expect(201)).body.data;
+    return (
+      await api()
+        .post('/api/v1/reports')
+        .set(auth(token))
+        .send({ lineId: await lineId(ctx, code), category, description: 'Ônibus atrasou 40 min' })
+        .expect(201)
+    ).body.data;
   }
 
   it('lista denúncias com autor, protocolo, linha e apoios; filtra por status e categoria', async () => {
@@ -52,7 +62,10 @@ describe('C-06 — moderação de denúncias', () => {
     expect(veh.body.data.map((r: { category: string }) => r.category)).toEqual(['vehicle']);
     const lim = await api().get('/api/v1/admin/moderation/reports?limit=1').set(A()).expect(200);
     expect(lim.body.data).toHaveLength(1);
-    const before = await api().get(`/api/v1/admin/moderation/reports?before=${encodeURIComponent(lim.body.data[0].createdAt)}`).set(A()).expect(200);
+    const before = await api()
+      .get(`/api/v1/admin/moderation/reports?before=${encodeURIComponent(lim.body.data[0].createdAt)}`)
+      .set(A())
+      .expect(200);
     expect(before.body.data.map((r: { id: string }) => r.id)).toEqual([r1.id]);
     const resolved = await api().get('/api/v1/admin/moderation/reports?status=resolved').set(A()).expect(200);
     expect(resolved.body.data).toEqual([]);
@@ -113,10 +126,17 @@ describe('C-06 — moderação de denúncias', () => {
 });
 
 describe('C-06 — moderação de fotos', () => {
-  const png = () => sharp({ create: { width: 32, height: 24, channels: 3, background: { r: 200, g: 30, b: 30 } } }).png().toBuffer();
+  const png = () =>
+    sharp({ create: { width: 32, height: 24, channels: 3, background: { r: 200, g: 30, b: 30 } } })
+      .png()
+      .toBuffer();
 
   async function upload(token: string, kind: 'photo' | 'damage' = 'photo') {
-    const req = api().post(`/api/v1/stops/${await stopIdOf('P001')}/photos`).set(auth(token)).attach('photo', await png(), 'foto.png').field('kind', kind);
+    const req = api()
+      .post(`/api/v1/stops/${await stopIdOf('P001')}/photos`)
+      .set(auth(token))
+      .attach('photo', await png(), 'foto.png')
+      .field('kind', kind);
     if (kind === 'damage') req.field('description', 'Abrigo quebrado');
     return (await req.expect(201)).body.data;
   }
@@ -126,7 +146,13 @@ describe('C-06 — moderação de fotos', () => {
     const p = await upload(u.token);
     const res = await api().get('/api/v1/admin/moderation/photos?status=pending').set(A()).expect(200);
     expect(res.body.data).toEqual([
-      expect.objectContaining({ id: p.id, status: 'pending', kind: 'photo', author: 'Carla Souza', stop: expect.objectContaining({ code: 'P001' }) }),
+      expect.objectContaining({
+        id: p.id,
+        status: 'pending',
+        kind: 'photo',
+        author: 'Carla Souza',
+        stop: expect.objectContaining({ code: 'P001' }),
+      }),
     ]);
     expect(res.body.data[0].imageDataUrl).toMatch(/^data:image\/jpeg;base64,/);
     expect((await api().get('/api/v1/admin/moderation/photos?status=approved').set(A()).expect(200)).body.data).toEqual([]);
@@ -134,7 +160,10 @@ describe('C-06 — moderação de fotos', () => {
 
   it('foto sem arquivo no disco aparece sem miniatura', async () => {
     const u = await userLogin(ctx);
-    await ctx.deps.db.query("INSERT INTO stop_photos (stop_id, user_id, file_name, mime, bytes) VALUES ($1, $2, 'sumiu.jpg', 'image/jpeg', 10)", [await stopIdOf('P002'), u.id]);
+    await ctx.deps.db.query(
+      "INSERT INTO stop_photos (stop_id, user_id, file_name, mime, bytes) VALUES ($1, $2, 'sumiu.jpg', 'image/jpeg', 10)",
+      [await stopIdOf('P002'), u.id],
+    );
     const res = await api().get('/api/v1/admin/moderation/photos').set(A()).expect(200);
     expect(res.body.data[0]).toMatchObject({ imageDataUrl: null, stop: { code: 'P002' } });
   });
@@ -172,7 +201,11 @@ describe('C-06 — moderação de fotos', () => {
     const u = await userLogin(ctx);
     const p = await upload(u.token, 'damage');
     const reps = await api().get('/api/v1/admin/moderation/reports?category=stop').set(A()).expect(200);
-    expect(reps.body.data[0]).toMatchObject({ photoId: p.id, category: 'stop', stop: expect.objectContaining({ id: await stopIdOf('P001') }) });
+    expect(reps.body.data[0]).toMatchObject({
+      photoId: p.id,
+      category: 'stop',
+      stop: expect.objectContaining({ id: await stopIdOf('P001') }),
+    });
   });
 
   it('id inválido → 422; inexistente → 404; status desconhecido → 422', async () => {
@@ -235,7 +268,11 @@ describe('RF63/C-08 — auditoria', () => {
 
     const res = await api().get('/api/v1/admin/audit?action=admin.fare_zone').set(A()).expect(200);
     expect(res.body.data).toHaveLength(3);
-    expect(res.body.data[0]).toMatchObject({ action: 'admin.fare_zone.created', entity: 'fare_zone', actor: { name: 'Ana Gestora', email: 'admin@email.com' } });
+    expect(res.body.data[0]).toMatchObject({
+      action: 'admin.fare_zone.created',
+      entity: 'fare_zone',
+      actor: { name: 'Ana Gestora', email: 'admin@email.com' },
+    });
     expect(res.body.meta.nextBefore).toBeNull();
 
     const byDavi = await api().get('/api/v1/admin/audit?action=admin.&actor=davi').set(A()).expect(200);
@@ -245,7 +282,10 @@ describe('RF63/C-08 — auditoria', () => {
     const page1 = await api().get('/api/v1/admin/audit?action=admin.fare_zone&limit=2').set(A()).expect(200);
     expect(page1.body.data).toHaveLength(2);
     expect(page1.body.meta.nextBefore).toBe(page1.body.data[1].id);
-    const page2 = await api().get(`/api/v1/admin/audit?action=admin.fare_zone&limit=2&before=${page1.body.meta.nextBefore}`).set(A()).expect(200);
+    const page2 = await api()
+      .get(`/api/v1/admin/audit?action=admin.fare_zone&limit=2&before=${page1.body.meta.nextBefore}`)
+      .set(A())
+      .expect(200);
     expect(page2.body.data).toHaveLength(1);
     expect(page2.body.meta.nextBefore).toBeNull();
   });

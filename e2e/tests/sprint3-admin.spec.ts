@@ -58,9 +58,17 @@ async function apiDeleteLine(request: APIRequestContext, id: number) {
 /** Remove a linha 901 e a parada P900 dos modelos CSV (a rede volta ao estado do seed). */
 async function removeCsvSample(request: APIRequestContext) {
   const t = await adminToken(request);
-  const lines = (await (await request.get(`${API}/api/v1/admin/lines?q=901`, { headers: auth(t) })).json()).data as { id: number; code: string; archivedAt: string | null }[];
-  for (const l of lines.filter((x) => x.code === '901' && !x.archivedAt)) await request.delete(`${API}/api/v1/admin/lines/${l.id}`, { headers: auth(t) });
-  const stops = (await (await request.get(`${API}/api/v1/admin/stops?q=P900`, { headers: auth(t) })).json()).data as { id: number; code: string }[];
+  const lines = (await (await request.get(`${API}/api/v1/admin/lines?q=901`, { headers: auth(t) })).json()).data as {
+    id: number;
+    code: string;
+    archivedAt: string | null;
+  }[];
+  for (const l of lines.filter((x) => x.code === '901' && !x.archivedAt))
+    await request.delete(`${API}/api/v1/admin/lines/${l.id}`, { headers: auth(t) });
+  const stops = (await (await request.get(`${API}/api/v1/admin/stops?q=P900`, { headers: auth(t) })).json()).data as {
+    id: number;
+    code: string;
+  }[];
   for (const s of stops.filter((x) => x.code === 'P900')) await request.delete(`${API}/api/v1/admin/stops/${s.id}`, { headers: auth(t) });
 }
 
@@ -132,7 +140,15 @@ test('B-02 — usuário comum não acessa o painel (nem pela URL, nem pelo login
 test('US32 — visão geral mostra os indicadores da operação iguais aos da API', async ({ page, request }) => {
   const k = (await (await request.get(`${API}/api/v1/admin/overview`, { headers: auth(await adminToken(request)) })).json()).data;
   await openAdmin(page, request);
-  for (const label of ['Usuários ativos (7 dias)', 'Usuários ativos (30 dias)', 'Avaliação média', 'Denúncias abertas', 'Fotos aguardando', 'Sugestões abertas', 'Manutenções programadas']) {
+  for (const label of [
+    'Usuários ativos (7 dias)',
+    'Usuários ativos (30 dias)',
+    'Avaliação média',
+    'Denúncias abertas',
+    'Fotos aguardando',
+    'Sugestões abertas',
+    'Manutenções programadas',
+  ]) {
     await expect(visible(page.getByText(label, { exact: true }))).toBeVisible();
   }
   await expect(visible(page.getByRole('button', { name: `Linhas ativas: ${k.activeLines}` }))).toBeVisible();
@@ -148,7 +164,17 @@ test('RQ-ADM-MOBILE — no PC o painel tem barra lateral fixa', async ({ page, r
   await openAdmin(page, request);
   const nav = page.getByRole('link', { name: 'Tarifas' });
   await expect(visible(nav)).toBeVisible();
-  for (const label of ['Visão geral', 'Linhas', 'Paradas', 'Importar CSV', 'Manutenções', 'Comunicados', 'Relatórios', 'Moderação', 'Auditoria']) {
+  for (const label of [
+    'Visão geral',
+    'Linhas',
+    'Paradas',
+    'Importar CSV',
+    'Manutenções',
+    'Comunicados',
+    'Relatórios',
+    'Moderação',
+    'Auditoria',
+  ]) {
     await expect(visible(page.getByRole('link', { name: label }))).toBeVisible();
   }
   await expect(visible(page.getByRole('tab', { name: 'Mais' }))).toHaveCount(0);
@@ -161,7 +187,8 @@ test('RQ-ADM-MOBILE — no PC o painel tem barra lateral fixa', async ({ page, r
 test('RQ-ADM-MOBILE — no celular o painel tem barra inferior com "Mais"', async ({ page, request }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await openAdmin(page, request);
-  for (const label of ['Visão geral', 'Linhas', 'Comunicados', 'Mais']) await expect(visible(page.getByRole('tab', { name: label }))).toBeVisible();
+  for (const label of ['Visão geral', 'Linhas', 'Comunicados', 'Mais'])
+    await expect(visible(page.getByRole('tab', { name: label }))).toBeVisible();
   // Sem barra lateral
   await expect(visible(page.getByRole('link', { name: 'Auditoria' }))).toHaveCount(0);
   await visible(page.getByRole('tab', { name: 'Linhas' })).click();
@@ -305,7 +332,9 @@ test('C-07 — QR Code da parada: imagem, link /p/<código> e PNG para baixar', 
   const download = page.waitForEvent('download');
   await visible(page.getByRole('button', { name: 'Baixar PNG' })).click();
   expect((await download).suggestedFilename()).toBe('qr-P006.png');
-  await visible(page.getByRole('button', { name: 'Cancelar' })).last().click();
+  await visible(page.getByRole('button', { name: 'Cancelar' }))
+    .last()
+    .click();
   await expect(visible(page.getByText('QR do ponto P006'))).toHaveCount(0);
 });
 
@@ -348,7 +377,9 @@ test('US33 — cadastrar, editar e excluir parada com zona tarifária', async ({
 
 async function chooseCsv(page: Page, index: number, name: string, buffer: Buffer) {
   const chooser = page.waitForEvent('filechooser');
-  await visible(page.getByRole('button', { name: /^(Escolher|Trocar)$/ })).nth(index).click();
+  await visible(page.getByRole('button', { name: /^(Escolher|Trocar)$/ }))
+    .nth(index)
+    .click();
   await (await chooser).setFiles({ name, mimeType: 'text/csv', buffer });
 }
 
@@ -358,7 +389,14 @@ test('US34 — importação CSV: pré-visualização com erro bloqueia; arquivos
   await expect(visible(page.getByRole('button', { name: 'Pré-visualizar' }))).toBeDisabled();
   // Arquivo de paradas com latitude inválida e linha com cor inválida
   await chooseCsv(page, 0, 'paradas.csv', Buffer.from('codigo;nome;lat;lng;zona\nP900;Praça Nova;abc;-45.8870;A\n'));
-  await chooseCsv(page, 1, 'linhas.csv', Buffer.from('numero;nome;origem;destino;tipo_servico;cor;primeira_saida;ultima_saida;intervalo_min;status\n901;Praça Nova - Terminal;Praça Nova;Terminal Central;normal;azul;05:30;22:30;20;ativa\n'));
+  await chooseCsv(
+    page,
+    1,
+    'linhas.csv',
+    Buffer.from(
+      'numero;nome;origem;destino;tipo_servico;cor;primeira_saida;ultima_saida;intervalo_min;status\n901;Praça Nova - Terminal;Praça Nova;Terminal Central;normal;azul;05:30;22:30;20;ativa\n',
+    ),
+  );
   await expect(visible(page.getByText('Selecionado: paradas.csv'))).toBeVisible();
   await visible(page.getByRole('button', { name: 'Pré-visualizar' })).click();
   await expect(visible(page.getByText(/^\d+ erro\(s\)$/))).toBeVisible();
@@ -378,7 +416,9 @@ test('US34 — importação CSV: pré-visualização com erro bloqueia; arquivos
   await expect(visible(page.getByText('Trajetos substituídos: 1'))).toBeVisible();
   try {
     await visible(page.getByRole('button', { name: 'Confirmar importação' })).click();
-    await expect(visible(page.getByText('Importação concluída. A rede foi atualizada e o app dos usuários recebe as mudanças.'))).toBeVisible();
+    await expect(
+      visible(page.getByText('Importação concluída. A rede foi atualizada e o app dos usuários recebe as mudanças.')),
+    ).toBeVisible();
     const pub = (await (await request.get(`${API}/api/v1/lines?q=901`)).json()).data as { code: string; name: string }[];
     expect(pub.find((l) => l.code === '901')?.name).toBe('Praça Nova - Terminal');
   } finally {
@@ -389,7 +429,9 @@ test('US34 — importação CSV: pré-visualização com erro bloqueia; arquivos
 test('US34 — baixar o modelo CSV de paradas com o cabeçalho esperado', async ({ page, request }) => {
   await openAdmin(page, request, '/admin/import');
   const download = page.waitForEvent('download');
-  await visible(page.getByRole('button', { name: 'Modelo' })).first().click();
+  await visible(page.getByRole('button', { name: 'Modelo' }))
+    .first()
+    .click();
   const d = await download;
   expect(d.suggestedFilename()).toBe('paradas.csv');
   const text = readFileSync((await d.path())!, 'utf8');
@@ -475,7 +517,14 @@ test('US37 — comunicado para quem favorita uma linha conta só esse público; 
   const e50 = (await (await request.get(`${API}/api/v1/lines?q=E50`)).json()).data.find((l: { code: string }) => l.code === 'E50').id;
   await request.put(`${API}/api/v1/me/favorites/${e50}`, { headers: auth(fan.token) });
   const t = await adminToken(request);
-  const expected = (await (await request.post(`${API}/api/v1/admin/announcements/preview`, { headers: auth(t), data: { audience: 'line_favorites', lineId: e50 } })).json()).data.recipients;
+  const expected = (
+    await (
+      await request.post(`${API}/api/v1/admin/announcements/preview`, {
+        headers: auth(t),
+        data: { audience: 'line_favorites', lineId: e50 },
+      })
+    ).json()
+  ).data.recipients;
   expect(expected).toBeGreaterThanOrEqual(1);
   const before = (await (await request.get(`${API}/api/v1/admin/announcements`, { headers: auth(t) })).json()).data.length;
 
@@ -540,7 +589,10 @@ test('C-06 — moderar denúncia: mudar o status avisa o autor', async ({ page, 
   const u = await createUser(request, 'Autor da Denúncia');
   const line = (await (await request.get(`${API}/api/v1/lines?q=232`)).json()).data.find((l: { code: string }) => l.code === '232').id;
   const text = `Ar-condicionado quebrado ${uid()}`;
-  const rep = await request.post(`${API}/api/v1/reports`, { headers: auth(u.token), data: { lineId: line, category: 'other', description: text } });
+  const rep = await request.post(`${API}/api/v1/reports`, {
+    headers: auth(u.token),
+    data: { lineId: line, category: 'other', description: text },
+  });
   expect(rep.status()).toBe(201);
   await openAdmin(page, request, '/admin/moderation');
   await visible(page.getByRole('button', { name: 'Recebidas' })).click();
@@ -549,7 +601,12 @@ test('C-06 — moderar denúncia: mudar o status avisa o autor', async ({ page, 
   await card.getByRole('button', { name: 'Em análise' }).click();
   await expect(visible(page.getByText(/^Status atualizado\. O autor foi avisado/))).toBeVisible();
   await expect
-    .poll(async () => (await (await request.get(`${API}/api/v1/me/reports`, { headers: auth(u.token) })).json()).data.find((r: { description: string }) => r.description === text)?.status)
+    .poll(
+      async () =>
+        (await (await request.get(`${API}/api/v1/me/reports`, { headers: auth(u.token) })).json()).data.find(
+          (r: { description: string }) => r.description === text,
+        )?.status,
+    )
     .toBe('in_review');
   await visible(page.getByRole('button', { name: 'Em análise' }).first()).click();
   await expect(visible(page.getByText(text))).toBeVisible();
@@ -581,7 +638,9 @@ test('C-06 — moderação de fotos: filtros por situação', async ({ page, req
 
 test('US41 — tarifas: editar o valor da zona, validar e restaurar', async ({ page, request }) => {
   const t = await adminToken(request);
-  const zoneA = (await (await request.get(`${API}/api/v1/admin/fares`, { headers: auth(t) })).json()).data.find((z: { code: string }) => z.code === 'A');
+  const zoneA = (await (await request.get(`${API}/api/v1/admin/fares`, { headers: auth(t) })).json()).data.find(
+    (z: { code: string }) => z.code === 'A',
+  );
   const original = (zoneA.fareCents / 100).toFixed(2).replace('.', ',');
   await openAdmin(page, request, '/admin/fares');
   for (const z of ['A', 'B', 'C']) await expect(visible(page.getByText(z, { exact: true }))).toBeVisible();
@@ -600,7 +659,10 @@ test('US41 — tarifas: editar o valor da zona, validar e restaurar', async ({ p
     const pub = (await (await request.get(`${API}/api/v1/fares`)).json()).data.zones.find((z: { code: string }) => z.code === 'A');
     expect(pub.fareCents).toBe(535);
   } finally {
-    await request.put(`${API}/api/v1/admin/fares/${zoneA.id}`, { headers: auth(t), data: { code: 'A', name: zoneA.name, fareCents: zoneA.fareCents } });
+    await request.put(`${API}/api/v1/admin/fares/${zoneA.id}`, {
+      headers: auth(t),
+      data: { code: 'A', name: zoneA.name, fareCents: zoneA.fareCents },
+    });
   }
 });
 

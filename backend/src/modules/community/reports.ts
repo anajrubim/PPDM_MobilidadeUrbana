@@ -183,12 +183,19 @@ export function reportRoutes(deps: Deps, cache: NetworkCache, requireAuth: Reque
     const { rows } = await db.query<{ user_id: string }>('SELECT user_id FROM reports WHERE id = $1', [id]);
     if (!rows[0]) throw notFound('Denúncia');
     if (rows[0].user_id === userId) throw badRequest('Você é o autor desta denúncia');
-    await db.query('INSERT INTO report_supports (report_id, user_id, created_at) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING', [id, userId, clock()]);
+    await db.query('INSERT INTO report_supports (report_id, user_id, created_at) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING', [
+      id,
+      userId,
+      clock(),
+    ]);
     res.status(204).end();
   });
 
   r.delete('/reports/:id/support', requireAuth, async (req, res) => {
-    await db.query('DELETE FROM report_supports WHERE report_id = $1 AND user_id = $2', [parse(z.uuid('Id inválido'), req.params.id), currentUser(req).id]);
+    await db.query('DELETE FROM report_supports WHERE report_id = $1 AND user_id = $2', [
+      parse(z.uuid('Id inválido'), req.params.id),
+      currentUser(req).id,
+    ]);
     res.status(204).end();
   });
 

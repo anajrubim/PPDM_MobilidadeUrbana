@@ -7,9 +7,35 @@ import { toPublicUser, type UserRow } from './user-repo.js';
 export function deviceLabel(req: Request): string {
   const ua = String(req.headers['user-agent'] ?? '');
   const explicit = req.headers['x-device-label'];
-  if (typeof explicit === 'string' && explicit.trim()) return explicit.replace(/[^\p{L}\p{N} ._()-]/gu, '').trim().slice(0, 60) || 'Aparelho';
-  const os = /Android/i.test(ua) ? 'Android' : /iPhone|iPad|iOS/i.test(ua) ? 'iPhone' : /Windows/i.test(ua) ? 'Windows' : /Mac OS/i.test(ua) ? 'Mac' : /Linux/i.test(ua) ? 'Linux' : '';
-  const browser = /Edg\//i.test(ua) ? 'Edge' : /Chrome\//i.test(ua) ? 'Chrome' : /Firefox\//i.test(ua) ? 'Firefox' : /Safari\//i.test(ua) ? 'Safari' : /okhttp|Expo/i.test(ua) ? 'App' : '';
+  if (typeof explicit === 'string' && explicit.trim())
+    return (
+      explicit
+        .replace(/[^\p{L}\p{N} ._()-]/gu, '')
+        .trim()
+        .slice(0, 60) || 'Aparelho'
+    );
+  const os = /Android/i.test(ua)
+    ? 'Android'
+    : /iPhone|iPad|iOS/i.test(ua)
+      ? 'iPhone'
+      : /Windows/i.test(ua)
+        ? 'Windows'
+        : /Mac OS/i.test(ua)
+          ? 'Mac'
+          : /Linux/i.test(ua)
+            ? 'Linux'
+            : '';
+  const browser = /Edg\//i.test(ua)
+    ? 'Edge'
+    : /Chrome\//i.test(ua)
+      ? 'Chrome'
+      : /Firefox\//i.test(ua)
+        ? 'Firefox'
+        : /Safari\//i.test(ua)
+          ? 'Safari'
+          : /okhttp|Expo/i.test(ua)
+            ? 'App'
+            : '';
   return [os, browser].filter(Boolean).join(' · ') || 'Aparelho';
 }
 

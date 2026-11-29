@@ -8,11 +8,10 @@ const api = () => request(ctx.app);
 const iso = (offsetMs: number) => new Date(FIXED_NOW.getTime() + offsetMs).toISOString();
 
 async function zone(code: string, fareCents: number): Promise<number> {
-  const { rows } = await ctx.deps.db.query<{ id: number }>('INSERT INTO fare_zones (code, name, fare_cents) VALUES ($1, $2, $3) RETURNING id', [
-    code,
-    `Zona ${code}`,
-    fareCents,
-  ]);
+  const { rows } = await ctx.deps.db.query<{ id: number }>(
+    'INSERT INTO fare_zones (code, name, fare_cents) VALUES ($1, $2, $3) RETURNING id',
+    [code, `Zona ${code}`, fareCents],
+  );
   return rows[0]!.id;
 }
 
@@ -47,16 +46,37 @@ describe('US54 — preferências sincronizadas (/me/preferences)', () => {
     const res = await api()
       .patch('/api/v1/me/preferences')
       .set(auth(token))
-      .send({ theme: 'dark', units: 'mi', mapProvider: 'carto_dark', dataSaver: true, tts: true, autoBrightness: true, dailySummaryTime: '07:30', fareZoneId: z })
+      .send({
+        theme: 'dark',
+        units: 'mi',
+        mapProvider: 'carto_dark',
+        dataSaver: true,
+        tts: true,
+        autoBrightness: true,
+        dailySummaryTime: '07:30',
+        fareZoneId: z,
+      })
       .expect(200);
-    expect(res.body.data).toMatchObject({ theme: 'dark', units: 'mi', mapProvider: 'carto_dark', dataSaver: true, tts: true, dailySummaryTime: '07:30', fareZoneId: z });
+    expect(res.body.data).toMatchObject({
+      theme: 'dark',
+      units: 'mi',
+      mapProvider: 'carto_dark',
+      dataSaver: true,
+      tts: true,
+      dailySummaryTime: '07:30',
+      fareZoneId: z,
+    });
     const read = await api().get('/api/v1/me/preferences').set(auth(other)).expect(200);
     expect(read.body.data).toMatchObject({ theme: 'dark', units: 'mi', fareZoneId: z });
   });
 
   it('último a gravar vence, campo a campo (alteração offline mais antiga não desfaz a nova)', async () => {
     const { token } = await registerAndLogin(ctx);
-    await api().patch('/api/v1/me/preferences').set(auth(token)).send({ theme: 'dark', updatedAt: iso(-60_000) }).expect(200);
+    await api()
+      .patch('/api/v1/me/preferences')
+      .set(auth(token))
+      .send({ theme: 'dark', updatedAt: iso(-60_000) })
+      .expect(200);
     // aparelho que ficou offline manda tema antigo, mas unidade nova
     const res = await api()
       .patch('/api/v1/me/preferences')
@@ -65,7 +85,11 @@ describe('US54 — preferências sincronizadas (/me/preferences)', () => {
       .expect(200);
     expect(res.body.data).toMatchObject({ theme: 'dark', units: 'mi' });
     // alteração mais nova vence
-    const newer = await api().patch('/api/v1/me/preferences').set(auth(token)).send({ theme: 'light', updatedAt: iso(0) }).expect(200);
+    const newer = await api()
+      .patch('/api/v1/me/preferences')
+      .set(auth(token))
+      .send({ theme: 'light', updatedAt: iso(0) })
+      .expect(200);
     expect(newer.body.data.theme).toBe('light');
     const { rows } = await ctx.deps.db.query('SELECT field_updated FROM user_preferences');
     expect(rows[0].field_updated).toEqual({ theme: iso(0), units: iso(-120_000) });
@@ -77,7 +101,11 @@ describe('US54 — preferências sincronizadas (/me/preferences)', () => {
     await api().patch('/api/v1/me/preferences').set(auth(token)).send({ fareZoneId: z, dailySummaryTime: '08:00' }).expect(200);
     const same = await api().patch('/api/v1/me/preferences').set(auth(token)).send({}).expect(200);
     expect(same.body.data).toMatchObject({ fareZoneId: z, dailySummaryTime: '08:00' });
-    const cleared = await api().patch('/api/v1/me/preferences').set(auth(token)).send({ fareZoneId: null, dailySummaryTime: null }).expect(200);
+    const cleared = await api()
+      .patch('/api/v1/me/preferences')
+      .set(auth(token))
+      .send({ fareZoneId: null, dailySummaryTime: null })
+      .expect(200);
     expect(cleared.body.data).toMatchObject({ fareZoneId: null, dailySummaryTime: null });
   });
 
@@ -88,7 +116,11 @@ describe('US54 — preferências sincronizadas (/me/preferences)', () => {
     await api().patch('/api/v1/me/preferences').set(auth(token)).send({ dailySummaryTime: '25:00' }).expect(422);
     await api().patch('/api/v1/me/preferences').set(auth(token)).send({ dataSaver: 'sim' }).expect(422);
     await api().patch('/api/v1/me/preferences').set(auth(token)).send({ theme: 'dark', updatedAt: 'ontem' }).expect(422);
-    const future = await api().patch('/api/v1/me/preferences').set(auth(token)).send({ theme: 'dark', updatedAt: iso(10 * 60_000) }).expect(422);
+    const future = await api()
+      .patch('/api/v1/me/preferences')
+      .set(auth(token))
+      .send({ theme: 'dark', updatedAt: iso(10 * 60_000) })
+      .expect(422);
     expect(future.body.error.message).toMatch(/futuro/);
     const missing = await api().patch('/api/v1/me/preferences').set(auth(token)).send({ fareZoneId: 999 }).expect(404);
     expect(missing.body.error.code).toBe('not_found');
@@ -179,7 +211,14 @@ describe('RF65 — lugares recentes e frequentes', () => {
     const res = await api().get('/api/v1/me/places/suggestions').set(auth(token)).expect(200);
     const { recent, frequent } = res.body.data;
     expect(recent.map((p: { stopId: number }) => p.stopId)).toEqual(expect.arrayContaining([a.id, b.id, c.id]));
-    expect(recent[0]).toEqual({ stopId: expect.any(Number), name: expect.any(String), lat: expect.any(Number), lng: expect.any(Number), count: expect.any(Number), lastUsedAt: expect.any(String) });
+    expect(recent[0]).toEqual({
+      stopId: expect.any(Number),
+      name: expect.any(String),
+      lat: expect.any(Number),
+      lng: expect.any(Number),
+      count: expect.any(Number),
+      lastUsedAt: expect.any(String),
+    });
     const freqIds = frequent.map((p: { stopId: number }) => p.stopId);
     expect(freqIds).toContain(a.id);
     expect(freqIds).toContain(b.id);

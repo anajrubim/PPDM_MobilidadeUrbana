@@ -104,7 +104,16 @@ export class ServiceAlerts {
 
 export async function insertServiceAlert(
   db: Queryable,
-  a: { lineId: number; kind: AlertKind; title: string; message: string; extraDelayMin?: number; startsAt: Date; endsAt: Date; createdBy?: string | null },
+  a: {
+    lineId: number;
+    kind: AlertKind;
+    title: string;
+    message: string;
+    extraDelayMin?: number;
+    startsAt: Date;
+    endsAt: Date;
+    createdBy?: string | null;
+  },
 ): Promise<ServiceAlert> {
   const { rows } = await db.query<Row>(
     `INSERT INTO service_alerts (line_id, kind, title, message, extra_delay_min, starts_at, ends_at, created_by)

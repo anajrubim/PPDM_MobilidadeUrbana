@@ -1,13 +1,5 @@
 import Constants from 'expo-constants';
-// Carrega com segurança: no Expo Go o módulo nativo pode não existir (o app abre mesmo assim).
-export let Notifications: typeof import('expo-notifications') = null as never;
-export let notificationsAvailable = false;
-try {
-  Notifications = require('expo-notifications');
-  notificationsAvailable = true;
-} catch {
-  notificationsAvailable = false;
-}
+import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 import { api, request } from './api';
 import type { AppNotification } from './types';
@@ -20,7 +12,7 @@ import type { AppNotification } from './types';
  * ou recém-minimizado. Com FCM/Expo configurados, o token do aparelho é registrado e a API envia push de verdade.
  */
 export const CHANNEL_ID = 'alertas';
-const native = Platform.OS !== 'web' && notificationsAvailable;
+const native = Platform.OS !== 'web';
 
 let configured = false;
 /** Token de push registrado nesta sessão (removido da API ao sair da conta). */

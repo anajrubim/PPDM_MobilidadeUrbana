@@ -1,5 +1,6 @@
 import { Platform } from 'react-native';
 import { upload } from './api';
+import { nativeFilePart } from './file-part';
 import type { StopPhoto } from './types';
 
 /** E-02 — lado maior e qualidade da foto enviada (a API ainda re-encoda e remove EXIF). */
@@ -44,7 +45,7 @@ export async function uploadStopPhoto(
     const blob = await (await fetch(uri)).blob();
     form.append('photo', blob, 'foto.jpg');
   } else {
-    form.append('photo', { uri, name: 'foto.jpg', type: 'image/jpeg' } as unknown as Blob);
+    form.append('photo', await nativeFilePart(uri));
   }
   form.append('kind', opts.kind);
   if (opts.description) form.append('description', opts.description);

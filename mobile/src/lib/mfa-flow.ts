@@ -16,7 +16,11 @@ export const mfaFlow = {
 export const isSession = (r: LoginResult): r is Session => 'token' in r;
 
 /** Trata a resposta do login: entra direto, pede o código ou leva o admin para ativar o 2FA. */
-export async function continueLogin(r: LoginResult, signIn: (token: string, user: Session['user']) => Promise<void>, next = '/home'): Promise<void> {
+export async function continueLogin(
+  r: LoginResult,
+  signIn: (token: string, user: Session['user']) => Promise<void>,
+  next = '/home',
+): Promise<void> {
   if (isSession(r)) {
     await signIn(r.token, r.user);
     router.replace(next as never);

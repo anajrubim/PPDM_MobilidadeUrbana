@@ -37,5 +37,27 @@ export function useToggleFavorite() {
 }
 
 /** RF47 — ícones permitidos (mesma lista da API) e 8 cores do UI kit. */
-export const FAVORITE_ICONS: IconName[] = ['bus', 'star', 'home', 'work', 'school', 'heart', 'cart', 'hospital', 'park', 'moon', 'bolt', 'flag'];
-export const FAVORITE_COLORS = [palette.blue, palette.blueSoft, palette.green, palette.amber, palette.red, palette.purple, palette.gold, '#16A085'];
+export const FAVORITE_ICONS: IconName[] = [
+  'bus',
+  'star',
+  'home',
+  'work',
+  'school',
+  'heart',
+  'cart',
+  'hospital',
+  'park',
+  'moon',
+  'bolt',
+  'flag',
+];
+export const FAVORITE_COLORS = [
+  palette.blue,
+  palette.blueSoft,
+  palette.green,
+  palette.amber,
+  palette.red,
+  palette.purple,
+  palette.gold,
+  '#16A085',
+];

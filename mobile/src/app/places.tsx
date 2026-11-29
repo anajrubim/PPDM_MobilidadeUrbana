@@ -34,20 +34,36 @@ export default function Places() {
     : null;
   const pois = useApi<Poi[]>(path, { keepPrevious: true });
   const points = useMemo<MapPoint[]>(
-    () => (pois.data ?? []).map((p) => ({ id: String(p.id), coord: { latitude: p.lat, longitude: p.lng }, kind: 'highlight' as const, label: p.name })),
+    () =>
+      (pois.data ?? []).map((p) => ({
+        id: String(p.id),
+        coord: { latitude: p.lat, longitude: p.lng },
+        kind: 'highlight' as const,
+        label: p.name,
+      })),
     [pois.data],
   );
   const icon = (c: PoiCategory): IconName => CATS.find((x) => x.key === c)?.icon ?? 'pin';
 
   return (
-    <Screen title="Lugares perto de mim" subtitle={position ? `Até ${formatDistance(radius)} de você` : 'Centro da cidade (sem localização)'}>
+    <Screen
+      title="Lugares perto de mim"
+      subtitle={position ? `Até ${formatDistance(radius)} de você` : 'Centro da cidade (sem localização)'}
+    >
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingBottom: 10 }}>
         <Chip label="Todos" active={!cat} onPress={() => setCat(null)} />
         {CATS.map((c) => (
           <Chip key={c.key} label={c.label} icon={c.icon} active={cat === c.key} onPress={() => setCat(c.key)} />
         ))}
       </ScrollView>
-      {center && <TransitMap height={220} points={points} user={position} onPointPress={(id) => router.push(`/plan?${planQuery((pois.data ?? []).find((p) => String(p.id) === id))}`)} />}
+      {center && (
+        <TransitMap
+          height={220}
+          points={points}
+          user={position}
+          onPointPress={(id) => router.push(`/plan?${planQuery((pois.data ?? []).find((p) => String(p.id) === id))}`)}
+        />
+      )}
       {!center && <Loading label="Procurando sua localização…" />}
       {pois.error && !pois.data && <ErrorNote message={errorText(pois.error)} onRetry={() => void pois.refetch()} />}
       {pois.data && pois.data.length === 0 && (

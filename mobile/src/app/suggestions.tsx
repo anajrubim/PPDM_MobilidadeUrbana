@@ -51,7 +51,13 @@ export default function Suggestions() {
             <Chip key={c.key} label={c.label} active={category === c.key} onPress={() => setCategory(c.key)} />
           ))}
         </View>
-        <TextArea label="Sua sugestão" value={message} onChangeText={setMessage} max={1000} placeholder="Ex.: mais horários da linha 232 aos sábados de manhã" />
+        <TextArea
+          label="Sua sugestão"
+          value={message}
+          onChangeText={setMessage}
+          max={1000}
+          placeholder="Ex.: mais horários da linha 232 aos sábados de manhã"
+        />
         {error && <ErrorNote message={error} />}
         <Button title="Enviar sugestão" icon="lightbulb" onPress={() => void send()} loading={busy} />
         <T v="caption">Sugestões aceitas e implementadas valem 20 pontos.</T>
@@ -59,7 +65,9 @@ export default function Suggestions() {
 
       <SectionTitle>Minhas sugestões</SectionTitle>
       {list.isLoading && <Loading />}
-      {list.data?.length === 0 && <Empty icon="lightbulb" title="Nenhuma sugestão enviada" text="As que você enviar aparecem aqui com o status." />}
+      {list.data?.length === 0 && (
+        <Empty icon="lightbulb" title="Nenhuma sugestão enviada" text="As que você enviar aparecem aqui com o status." />
+      )}
       {list.data?.map((s) => (
         <Card key={s.id} style={{ marginBottom: 8, gap: 4 }}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>

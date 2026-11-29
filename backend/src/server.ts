@@ -46,7 +46,8 @@ const app = createApp(deps);
 app.services.monitor.start(config.MONITOR_INTERVAL_S);
 // A-04 — recarrega a rede quando outra instância grava linhas/paradas
 const stopListening = listenNetworkChanges(config.DATABASE_URL, app.cache, logger);
-if (config.MONITOR_INTERVAL_S > 0) logger.info(`Monitor de atrasos e alertas a cada ${config.MONITOR_INTERVAL_S} s (push: ${config.PUSH_PROVIDER})`);
+if (config.MONITOR_INTERVAL_S > 0)
+  logger.info(`Monitor de atrasos e alertas a cada ${config.MONITOR_INTERVAL_S} s (push: ${config.PUSH_PROVIDER})`);
 const servers: (http.Server | https.Server)[] = [];
 
 // US13 — HTTPS direto no Node quando há certificado (npm run certs gera um autoassinado para desenvolvimento)

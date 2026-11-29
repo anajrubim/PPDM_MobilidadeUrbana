@@ -10,7 +10,8 @@ if (!capture('docker', ['--version'])) {
       '    e ajuste DATABASE_URL / TEST_DATABASE_URL em backend/.env (veja o README).',
   );
 }
-if (!capture('docker', ['info', '--format', '{{.ServerVersion}}'])) fail('O Docker está instalado mas não está rodando. Abra o Docker Desktop e tente de novo.');
+if (!capture('docker', ['info', '--format', '{{.ServerVersion}}']))
+  fail('O Docker está instalado mas não está rodando. Abra o Docker Desktop e tente de novo.');
 
 const compose = (...args) => run('docker', ['compose', ...args]);
 

@@ -6,7 +6,17 @@ import { T } from '../../ui';
 import { linePoints, niceMax, shortDate, tickIndexes } from './scale';
 
 /** Série diária (ativos, cadastros, planos). Redimensiona com o contêiner; toque mostra o valor do dia. */
-export function LineChart({ data, height = 180, label, color }: { data: { date: string; value: number }[]; height?: number; label: string; color?: string }) {
+export function LineChart({
+  data,
+  height = 180,
+  label,
+  color,
+}: {
+  data: { date: string; value: number }[];
+  height?: number;
+  label: string;
+  color?: string;
+}) {
   const theme = useTheme();
   const [w, setW] = useState(0);
   const [sel, setSel] = useState<number | null>(null);
@@ -28,7 +38,11 @@ export function LineChart({ data, height = 180, label, color }: { data: { date: 
   const total = data.reduce((a, x) => a + x.value, 0);
 
   return (
-    <View onLayout={(e: LayoutChangeEvent) => setW(e.nativeEvent.layout.width)} accessible accessibilityLabel={`${label}: total ${total} no período`}>
+    <View
+      onLayout={(e: LayoutChangeEvent) => setW(e.nativeEvent.layout.width)}
+      accessible
+      accessibilityLabel={`${label}: total ${total} no período`}
+    >
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 4 }}>
         <T v="label">{label}</T>
         <T v="caption">{s ? `${shortDate(s.date, false)}: ${s.value}` : `Total ${total}`}</T>
@@ -37,17 +51,39 @@ export function LineChart({ data, height = 180, label, color }: { data: { date: 
         <View>
           <Svg width={w} height={height}>
             {[0, 0.5, 1].map((f) => (
-              <Line key={f} x1={pad.l} x2={w - pad.r} y1={pad.t + ih * (1 - f)} y2={pad.t + ih * (1 - f)} stroke={theme.colors.border} strokeWidth={1} />
+              <Line
+                key={f}
+                x1={pad.l}
+                x2={w - pad.r}
+                y1={pad.t + ih * (1 - f)}
+                y2={pad.t + ih * (1 - f)}
+                stroke={theme.colors.border}
+                strokeWidth={1}
+              />
             ))}
             {[0, 0.5, 1].map((f) => (
-              <SvgText key={`y${f}`} x={pad.l - 4} y={pad.t + ih * (1 - f) + 4} fontSize={10} fill={theme.colors.textFaint} textAnchor="end">
+              <SvgText
+                key={`y${f}`}
+                x={pad.l - 4}
+                y={pad.t + ih * (1 - f) + 4}
+                fontSize={10}
+                fill={theme.colors.textFaint}
+                textAnchor="end"
+              >
                 {String(Math.round(max * f))}
               </SvgText>
             ))}
             {d ? <Path d={d} stroke={c} strokeWidth={2.5} fill="none" /> : null}
             {sel != null && pts[sel] && <Circle cx={pts[sel]!.x + pad.l} cy={pts[sel]!.y + pad.t} r={5} fill={c} />}
             {ticks.map((i) => (
-              <SvgText key={`x${i}`} x={(pts[i]?.x ?? 0) + pad.l} y={height - 6} fontSize={10} fill={theme.colors.textFaint} textAnchor="middle">
+              <SvgText
+                key={`x${i}`}
+                x={(pts[i]?.x ?? 0) + pad.l}
+                y={height - 6}
+                fontSize={10}
+                fill={theme.colors.textFaint}
+                textAnchor="middle"
+              >
                 {data[i] ? shortDate(data[i]!.date, compact) : ''}
               </SvgText>
             ))}
@@ -55,7 +91,12 @@ export function LineChart({ data, height = 180, label, color }: { data: { date: 
           {/* Faixas tocáveis: uma por dia */}
           <View style={{ position: 'absolute', left: pad.l, right: pad.r, top: 0, bottom: 0, flexDirection: 'row' }}>
             {data.map((x, i) => (
-              <Pressable key={x.date} accessibilityLabel={`${shortDate(x.date, false)}: ${x.value}`} onPress={() => setSel(sel === i ? null : i)} style={{ flex: 1 }} />
+              <Pressable
+                key={x.date}
+                accessibilityLabel={`${shortDate(x.date, false)}: ${x.value}`}
+                onPress={() => setSel(sel === i ? null : i)}
+                style={{ flex: 1 }}
+              />
             ))}
           </View>
         </View>

@@ -32,7 +32,11 @@ describe('RF81 — embarque bem/mal-sucedido (POST /me/trips/:id/outcome)', () =
   it('"deu certo": viagem vira realizada com a distância real e rende 1 ponto', async () => {
     const { token } = await registerAndLogin(ctx);
     const trip = await plannedTrip(token);
-    const res = await api().post(`/api/v1/me/trips/${trip.id}/outcome`).set(auth(token)).send({ outcome: 'ok', distanceM: 4321 }).expect(200);
+    const res = await api()
+      .post(`/api/v1/me/trips/${trip.id}/outcome`)
+      .set(auth(token))
+      .send({ outcome: 'ok', distanceM: 4321 })
+      .expect(200);
     expect(res.body.data).toMatchObject({
       id: trip.id,
       kind: 'completed',
@@ -99,7 +103,14 @@ describe('RF68 — primeiro e último ônibus no ponto', () => {
   });
 
   it('firstLastAtStop: vira a meia-noite e parada fora da linha não tem horário', () => {
-    const line = { firstDeparture: '05:00', lastDeparture: '23:50', stops: [{ stopId: 1, offsetMin: 0, seq: 1 }, { stopId: 2, offsetMin: 25, seq: 2 }] } as unknown as NetLine;
+    const line = {
+      firstDeparture: '05:00',
+      lastDeparture: '23:50',
+      stops: [
+        { stopId: 1, offsetMin: 0, seq: 1 },
+        { stopId: 2, offsetMin: 25, seq: 2 },
+      ],
+    } as unknown as NetLine;
     expect(firstLastAtStop(line, 1)).toEqual({ first: '05:00', last: '23:50' });
     expect(firstLastAtStop(line, 2)).toEqual({ first: '05:25', last: '00:15' });
     expect(firstLastAtStop(line, 99)).toEqual({ first: null, last: null });
@@ -122,12 +133,17 @@ describe('A-04 — outras instâncias recarregam a rede (LISTEN network_changed)
     try {
       // espera o LISTEN ficar ativo
       await waitFor(
-        async () => (await ctx.deps.db.query<{ n: number }>("SELECT count(*)::int AS n FROM pg_stat_activity WHERE query = 'LISTEN network_changed'")).rows[0]!.n,
+        async () =>
+          (await ctx.deps.db.query<{ n: number }>("SELECT count(*)::int AS n FROM pg_stat_activity WHERE query = 'LISTEN network_changed'"))
+            .rows[0]!.n,
         (n) => n > 0,
       );
       await ctx.deps.db.query(`SELECT pg_notify('network_changed', $1)`, [String(process.pid)]);
       await ctx.deps.db.query(`SELECT pg_notify('network_changed', 'outra-instancia')`);
-      await waitFor(() => reload.mock.calls.length, (n) => n > 0);
+      await waitFor(
+        () => reload.mock.calls.length,
+        (n) => n > 0,
+      );
       await new Promise((r) => setTimeout(r, 100));
       expect(reload).toHaveBeenCalledTimes(1);
       expect(reload).toHaveBeenCalledWith({ notify: false });
@@ -139,7 +155,11 @@ describe('A-04 — outras instâncias recarregam a rede (LISTEN network_changed)
 
 describe('C-03 — coleta de uso nas rotas do app', () => {
   const kinds = async () =>
-    (await ctx.deps.db.query<{ kind: string; line_id: number | null; stop_id: number | null }>('SELECT kind, line_id, stop_id FROM usage_events ORDER BY id')).rows;
+    (
+      await ctx.deps.db.query<{ kind: string; line_id: number | null; stop_id: number | null }>(
+        'SELECT kind, line_id, stop_id FROM usage_events ORDER BY id',
+      )
+    ).rows;
 
   it('busca com texto, abertura de linha e de parada viram eventos; lista sem busca não', async () => {
     const l = await lineDetail('175');

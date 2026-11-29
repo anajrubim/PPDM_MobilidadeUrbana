@@ -3,6 +3,7 @@
 **Status:** aceito (Sprint 2, US27/US28)
 
 ## Decisão
+
 - O cache do React Query é salvo no aparelho (AsyncStorage) por 7 dias, com `networkMode: 'offlineFirst'`: o que
   já foi aberto aparece na hora, mesmo sem rede. Ficam de fora ônibus ao vivo, planejamento e compartilhamentos.
 - O estado da conexão vem das próprias requisições (`lib/network.ts`), sem biblioteca nativa nova; sem conexão, a API

@@ -69,7 +69,11 @@ export function searchLinesOffline(all: LineSummary[] | undefined, q: string, se
   const term = norm(q);
   const rank = (l: LineSummary) => (!term ? 0 : norm(l.code) === term ? 0 : norm(l.code).startsWith(term) ? 1 : 2);
   return all
-    .filter((l) => (!serviceType || l.serviceType === serviceType) && (!term || norm(`${l.code} ${l.name} ${l.origin} ${l.destination}`).includes(term)))
+    .filter(
+      (l) =>
+        (!serviceType || l.serviceType === serviceType) &&
+        (!term || norm(`${l.code} ${l.name} ${l.origin} ${l.destination}`).includes(term)),
+    )
     .sort((a, b) => rank(a) - rank(b) || a.code.localeCompare(b.code, 'pt-BR', { numeric: true }));
 }
 

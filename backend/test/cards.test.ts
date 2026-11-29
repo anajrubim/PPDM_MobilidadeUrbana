@@ -56,7 +56,11 @@ describe('US49 — cartões de transporte', () => {
     for (const number of ['1234567', '1'.repeat(21), '1234abcd5678', '', 12345678]) {
       await api().post('/api/v1/me/cards').set(auth(token)).send({ number }).expect(422);
     }
-    await api().post('/api/v1/me/cards').set(auth(token)).send({ number: '12345678', label: 'x'.repeat(41) }).expect(422);
+    await api()
+      .post('/api/v1/me/cards')
+      .set(auth(token))
+      .send({ number: '12345678', label: 'x'.repeat(41) })
+      .expect(422);
   });
 
   it('não salva o mesmo cartão duas vezes (mesmo com outra formatação), mas outra pessoa pode', async () => {
@@ -79,7 +83,11 @@ describe('US49 — cartões de transporte', () => {
     const { token } = await registerAndLogin(ctx);
     const card = await addCard(token);
     await api().post(`/api/v1/me/cards/${card.id}/recharge`).set(auth(token)).send({ amountCents: RECHARGE_MIN_CENTS }).expect(200);
-    const res = await api().post(`/api/v1/me/cards/${card.id}/recharge`).set(auth(token)).send({ amountCents: RECHARGE_MAX_CENTS }).expect(200);
+    const res = await api()
+      .post(`/api/v1/me/cards/${card.id}/recharge`)
+      .set(auth(token))
+      .send({ amountCents: RECHARGE_MAX_CENTS })
+      .expect(200);
     expect(res.body.data.balanceCents).toBe(RECHARGE_MIN_CENTS + RECHARGE_MAX_CENTS);
     const detail = await api().get(`/api/v1/me/cards/${card.id}`).set(auth(token)).expect(200);
     expect(detail.body.data.balanceCents).toBe(RECHARGE_MIN_CENTS + RECHARGE_MAX_CENTS);

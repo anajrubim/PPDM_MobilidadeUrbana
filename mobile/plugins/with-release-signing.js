@@ -30,10 +30,7 @@ module.exports = function withReleaseSigning(config) {
     if (gradle.includes("project.hasProperty('MU_STORE_FILE')")) return cfg;
 
     // 1. Declara o signingConfig de release ao lado do de debug
-    gradle = gradle.replace(
-      /(signingConfigs \{\n(?:.*\n)*?\s*debug \{\n(?:.*\n)*?\s*\}\n)/,
-      (match) => `${match}${RELEASE_SIGNING}`,
-    );
+    gradle = gradle.replace(/(signingConfigs \{\n(?:.*\n)*?\s*debug \{\n(?:.*\n)*?\s*\}\n)/, (match) => `${match}${RELEASE_SIGNING}`);
 
     // 2. O build de release passa a usá-lo quando as credenciais existem
     gradle = gradle.replace(

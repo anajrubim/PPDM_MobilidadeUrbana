@@ -23,7 +23,8 @@ export function adminRoutes(deps: Deps, cache: NetworkCache, services: Services)
       legacyHeaders: false,
       skip: () => deps.config.NODE_ENV === 'test',
       keyGenerator: (req) => `admin:${req.user!.id}`,
-      handler: (_req, res) => res.status(429).json({ error: { code: 'rate_limited', message: 'Muitas ações seguidas no painel. Aguarde um instante.' } }),
+      handler: (_req, res) =>
+        res.status(429).json({ error: { code: 'rate_limited', message: 'Muitas ações seguidas no painel. Aguarde um instante.' } }),
     }),
   );
   r.use(adminQrRoutes(deps, cache));

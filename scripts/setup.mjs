@@ -9,7 +9,8 @@ const withE2E = process.argv.includes('--e2e');
 
 step('Conferindo o Node.js');
 const [major, minor] = process.versions.node.split('.').map(Number);
-if (major < 20 || (major === 20 && minor < 19)) fail(`Node.js ${process.versions.node} é antigo. Instale o Node 22 LTS: https://nodejs.org`);
+if (major < 20 || (major === 20 && minor < 19))
+  fail(`Node.js ${process.versions.node} é antigo. Instale o Node 22 LTS: https://nodejs.org`);
 ok(`Node.js ${process.versions.node}`);
 
 const docker = capture('docker', ['--version']);
@@ -32,7 +33,8 @@ else {
 }
 
 step('Certificado HTTPS de desenvolvimento (US13)');
-if (run('npm', ['run', 'certs'], { cwd: path.join(ROOT, 'backend') }) !== 0) warn('Não foi possível gerar o certificado: a API sobe só em HTTP.');
+if (run('npm', ['run', 'certs'], { cwd: path.join(ROOT, 'backend') }) !== 0)
+  warn('Não foi possível gerar o certificado: a API sobe só em HTTP.');
 
 if (withE2E) {
   step('Navegador do Playwright (testes E2E e vídeo)');

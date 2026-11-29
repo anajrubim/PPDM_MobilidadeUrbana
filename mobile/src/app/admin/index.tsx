@@ -23,11 +23,39 @@ export default function AdminHome() {
             { label: 'Usuários ativos (7 dias)', value: String(k.active7), icon: 'users' },
             { label: 'Usuários ativos (30 dias)', value: String(k.active30), icon: 'users' },
             { label: 'Linhas ativas', value: String(k.activeLines), icon: 'bus', onPress: () => router.push('/admin/lines') },
-            { label: 'Avaliação média', value: k.averageRating != null ? k.averageRating.toFixed(1).replace('.', ',') : '—', icon: 'star', tone: theme.colors.gold, onPress: () => router.push('/admin/reports?tab=ratings') },
-            { label: 'Denúncias abertas', value: String(k.openReports), icon: 'flag', tone: theme.colors.red, onPress: () => router.push('/admin/moderation') },
-            { label: 'Fotos aguardando', value: String(k.pendingPhotos), icon: 'camera', tone: theme.colors.amberDeep, onPress: () => router.push('/admin/moderation?tab=photos') },
-            { label: 'Sugestões abertas', value: String(k.openSuggestions), icon: 'lightbulb', onPress: () => router.push('/admin/moderation?tab=suggestions') },
-            { label: 'Manutenções programadas', value: String(k.upcomingMaintenance), icon: 'wrench', onPress: () => router.push('/admin/maintenance') },
+            {
+              label: 'Avaliação média',
+              value: k.averageRating != null ? k.averageRating.toFixed(1).replace('.', ',') : '—',
+              icon: 'star',
+              tone: theme.colors.gold,
+              onPress: () => router.push('/admin/reports?tab=ratings'),
+            },
+            {
+              label: 'Denúncias abertas',
+              value: String(k.openReports),
+              icon: 'flag',
+              tone: theme.colors.red,
+              onPress: () => router.push('/admin/moderation'),
+            },
+            {
+              label: 'Fotos aguardando',
+              value: String(k.pendingPhotos),
+              icon: 'camera',
+              tone: theme.colors.amberDeep,
+              onPress: () => router.push('/admin/moderation?tab=photos'),
+            },
+            {
+              label: 'Sugestões abertas',
+              value: String(k.openSuggestions),
+              icon: 'lightbulb',
+              onPress: () => router.push('/admin/moderation?tab=suggestions'),
+            },
+            {
+              label: 'Manutenções programadas',
+              value: String(k.upcomingMaintenance),
+              icon: 'wrench',
+              onPress: () => router.push('/admin/maintenance'),
+            },
           ]}
         />
       )}

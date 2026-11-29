@@ -32,7 +32,6 @@
     "test:e2e": "npm --prefix e2e test --",
     "check": "npm run lint && npm run typecheck && npm test",
     "build": "npm --prefix backend run build && npm --prefix mobile run export:web",
-    "video": "npm --prefix e2e run video",
     "verify": "node scripts/verify.mjs",
     "backup": "node scripts/backup.mjs backup",
     "backup:list": "node scripts/backup.mjs list",

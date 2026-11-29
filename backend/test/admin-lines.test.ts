@@ -114,7 +114,11 @@ describe('US33 — criar e editar linhas', () => {
       [-23.182, -45.882],
       [-23.183, -45.883],
     ];
-    const res = await api().post('/api/v1/admin/lines').set(A()).send(await newLineBody({ shape })).expect(201);
+    const res = await api()
+      .post('/api/v1/admin/lines')
+      .set(A())
+      .send(await newLineBody({ shape }))
+      .expect(201);
     const detail = await api().get(`/api/v1/admin/lines/${res.body.data.id}`).set(A()).expect(200);
     expect(detail.body.data.shape).toEqual(shape);
   });
@@ -129,7 +133,11 @@ describe('US33 — criar e editar linhas', () => {
     ['última saída antes da primeira', { firstDeparture: '22:00', lastDeparture: '05:00' }, 'lastDeparture'],
     ['status desconhecido', { status: 'pausada' }, 'status'],
   ])('valida a linha: %s → 422', async (_label, patch, field) => {
-    const res = await api().post('/api/v1/admin/lines').set(A()).send(await newLineBody(patch)).expect(422);
+    const res = await api()
+      .post('/api/v1/admin/lines')
+      .set(A())
+      .send(await newLineBody(patch))
+      .expect(422);
     expect(res.body.error.code).toBe('validation_error');
     expect(res.body.error.details.map((d: { field: string }) => d.field)).toContain(field);
   });
@@ -138,12 +146,35 @@ describe('US33 — criar e editar linhas', () => {
     const [p1, p2] = [await stopId(ctx, 'P001'), await stopId(ctx, 'P002')];
     const cases: [unknown[], string][] = [
       [[{ stopId: p1, offsetMin: 0 }], 'stops'],
-      [[{ stopId: p1, offsetMin: 3 }, { stopId: p2, offsetMin: 5 }], 'stops.0.offsetMin'],
-      [[{ stopId: p1, offsetMin: 0 }, { stopId: p2, offsetMin: 5 }, { stopId: p1, offsetMin: 4 }], 'stops.2.offsetMin'],
-      [[{ stopId: p1, offsetMin: 0 }, { stopId: p1, offsetMin: 5 }], 'stops.1.stopId'],
+      [
+        [
+          { stopId: p1, offsetMin: 3 },
+          { stopId: p2, offsetMin: 5 },
+        ],
+        'stops.0.offsetMin',
+      ],
+      [
+        [
+          { stopId: p1, offsetMin: 0 },
+          { stopId: p2, offsetMin: 5 },
+          { stopId: p1, offsetMin: 4 },
+        ],
+        'stops.2.offsetMin',
+      ],
+      [
+        [
+          { stopId: p1, offsetMin: 0 },
+          { stopId: p1, offsetMin: 5 },
+        ],
+        'stops.1.stopId',
+      ],
     ];
     for (const [stops, field] of cases) {
-      const res = await api().post('/api/v1/admin/lines').set(A()).send(await newLineBody({ stops })).expect(422);
+      const res = await api()
+        .post('/api/v1/admin/lines')
+        .set(A())
+        .send(await newLineBody({ stops }))
+        .expect(422);
       expect(res.body.error.details.map((d: { field: string }) => d.field)).toContain(field);
     }
   });
@@ -152,7 +183,14 @@ describe('US33 — criar e editar linhas', () => {
     const res = await api()
       .post('/api/v1/admin/lines')
       .set(A())
-      .send(await newLineBody({ stops: [{ stopId: await stopId(ctx, 'P001'), offsetMin: 0 }, { stopId: 999999, offsetMin: 4 }] }))
+      .send(
+        await newLineBody({
+          stops: [
+            { stopId: await stopId(ctx, 'P001'), offsetMin: 0 },
+            { stopId: 999999, offsetMin: 4 },
+          ],
+        }),
+      )
       .expect(400);
     expect(res.body.error.message).toContain('999999');
     const { rows } = await ctx.deps.db.query("SELECT 1 FROM lines WHERE code = '901'");
@@ -160,7 +198,11 @@ describe('US33 — criar e editar linhas', () => {
   });
 
   it('número repetido → 409 line_code_taken', async () => {
-    const res = await api().post('/api/v1/admin/lines').set(A()).send(await newLineBody({ code: '175' })).expect(409);
+    const res = await api()
+      .post('/api/v1/admin/lines')
+      .set(A())
+      .send(await newLineBody({ code: '175' }))
+      .expect(409);
     expect(res.body.error.code).toBe('line_code_taken');
   });
 
@@ -177,19 +219,37 @@ describe('US33 — criar e editar linhas', () => {
   });
 
   it('editar: 404 se não existe, 409 se usar o número de outra linha, 422 com corpo inválido', async () => {
-    await api().put('/api/v1/admin/lines/999999').set(A()).send(await newLineBody()).expect(404);
+    await api()
+      .put('/api/v1/admin/lines/999999')
+      .set(A())
+      .send(await newLineBody())
+      .expect(404);
     const id = await lineId(ctx, '232');
-    const dup = await api().put(`/api/v1/admin/lines/${id}`).set(A()).send(await newLineBody({ code: '175' })).expect(409);
+    const dup = await api()
+      .put(`/api/v1/admin/lines/${id}`)
+      .set(A())
+      .send(await newLineBody({ code: '175' }))
+      .expect(409);
     expect(dup.body.error.code).toBe('line_code_taken');
     await api().put(`/api/v1/admin/lines/${id}`).set(A()).send({ name: 'só nome' }).expect(422);
   });
 
   it('RF75 — linha nova avisa quem tem favorita com parada perto', async () => {
     const u = await userLogin(ctx);
-    await api().put(`/api/v1/me/favorites/${await lineId(ctx, '175')}`).set(auth(u.token)).expect(200);
-    const detail175 = await api().get(`/api/v1/admin/lines/${await lineId(ctx, '175')}`).set(A()).expect(200);
+    await api()
+      .put(`/api/v1/me/favorites/${await lineId(ctx, '175')}`)
+      .set(auth(u.token))
+      .expect(200);
+    const detail175 = await api()
+      .get(`/api/v1/admin/lines/${await lineId(ctx, '175')}`)
+      .set(A())
+      .expect(200);
     const stops = detail175.body.data.stops.slice(0, 2).map((s: { stopId: number }, i: number) => ({ stopId: s.stopId, offsetMin: i * 4 }));
-    await api().post('/api/v1/admin/lines').set(A()).send(await newLineBody({ stops })).expect(201);
+    await api()
+      .post('/api/v1/admin/lines')
+      .set(A())
+      .send(await newLineBody({ stops }))
+      .expect(201);
     const note = await waitFor(async () => {
       const { rows } = await ctx.deps.db.query<{ title: string }>('SELECT title FROM notifications WHERE user_id = $1', [u.id]);
       return rows.find((r) => r.title.includes('Nova linha 901'));
@@ -204,8 +264,15 @@ describe('US33 — impacto, exclusão e arquivamento', () => {
     await api().put(`/api/v1/me/favorites/${id}`).set(auth(u.token)).expect(200);
     await api().put(`/api/v1/lines/${id}/rating`).set(auth(u.token)).send({ score: 4 }).expect(201);
     await api().post('/api/v1/reports').set(auth(u.token)).send({ lineId: id, category: 'delay' }).expect(201);
-    const { rows } = await ctx.deps.db.query<{ stop_id: number }>('SELECT stop_id FROM line_stops WHERE line_id = $1 ORDER BY seq LIMIT 1', [id]);
-    await ctx.deps.db.query('INSERT INTO proximity_alerts (user_id, line_id, stop_id, minutes_before) VALUES ($1, $2, $3, 5)', [u.id, id, rows[0]!.stop_id]);
+    const { rows } = await ctx.deps.db.query<{ stop_id: number }>(
+      'SELECT stop_id FROM line_stops WHERE line_id = $1 ORDER BY seq LIMIT 1',
+      [id],
+    );
+    await ctx.deps.db.query('INSERT INTO proximity_alerts (user_id, line_id, stop_id, minutes_before) VALUES ($1, $2, $3, 5)', [
+      u.id,
+      id,
+      rows[0]!.stop_id,
+    ]);
     return u;
   }
 
@@ -217,7 +284,13 @@ describe('US33 — impacto, exclusão e arquivamento', () => {
   });
 
   it('linha sem vínculos: impacto zero, exclusão física e auditoria line.deleted', async () => {
-    const id = (await api().post('/api/v1/admin/lines').set(A()).send(await newLineBody()).expect(201)).body.data.id;
+    const id = (
+      await api()
+        .post('/api/v1/admin/lines')
+        .set(A())
+        .send(await newLineBody())
+        .expect(201)
+    ).body.data.id;
     const imp = await api().get(`/api/v1/admin/lines/${id}/impact`).set(A()).expect(200);
     expect(imp.body.data).toMatchObject({ total: 0, action: 'delete' });
     const v0 = await networkVersion();
@@ -259,7 +332,11 @@ describe('US33 — impacto, exclusão e arquivamento', () => {
     await api().delete(`/api/v1/admin/lines/${id}`).set(A()).expect(200);
     const again = await api().delete(`/api/v1/admin/lines/${id}`).set(A()).expect(409);
     expect(again.body.error.code).toBe('already_archived');
-    await api().put(`/api/v1/admin/lines/${id}`).set(A()).send(await newLineBody({ code: '175' })).expect(404);
+    await api()
+      .put(`/api/v1/admin/lines/${id}`)
+      .set(A())
+      .send(await newLineBody({ code: '175' }))
+      .expect(404);
     await api().delete('/api/v1/admin/lines/999999').set(A()).expect(404);
     await api().get('/api/v1/admin/lines/999999/impact').set(A()).expect(404);
   });
@@ -276,10 +353,18 @@ describe('US33 — paradas', () => {
 
   it('cria, edita e exclui parada sem uso, com auditoria e nova versão da rede', async () => {
     const v0 = await networkVersion();
-    const created = await api().post('/api/v1/admin/stops').set(A()).send({ code: 'P900', name: 'Praça Nova', lat: -23.189, lng: -45.887 }).expect(201);
+    const created = await api()
+      .post('/api/v1/admin/stops')
+      .set(A())
+      .send({ code: 'P900', name: 'Praça Nova', lat: -23.189, lng: -45.887 })
+      .expect(201);
     const id = created.body.data.id;
     expect(await networkVersion()).toBeGreaterThan(v0);
-    await api().put(`/api/v1/admin/stops/${id}`).set(A()).send({ code: 'P900', name: 'Praça Nova (reformada)', lat: -23.19, lng: -45.888 }).expect(200);
+    await api()
+      .put(`/api/v1/admin/stops/${id}`)
+      .set(A())
+      .send({ code: 'P900', name: 'Praça Nova (reformada)', lat: -23.19, lng: -45.888 })
+      .expect(200);
     const list = await api().get('/api/v1/admin/stops?q=P900').set(A()).expect(200);
     expect(list.body.data[0]).toMatchObject({ name: 'Praça Nova (reformada)', linesCount: 0 });
     await api().delete(`/api/v1/admin/stops/${id}`).set(A()).expect(204);
@@ -292,7 +377,11 @@ describe('US33 — paradas', () => {
     await api().post('/api/v1/admin/stops').set(A()).send({ code: 'P901', name: 'X', lat: -23, lng: -45 }).expect(422);
     await api().post('/api/v1/admin/stops').set(A()).send({ code: 'P901', name: 'Ponto', lat: -91, lng: -45 }).expect(422);
     await api().post('/api/v1/admin/stops').set(A()).send({ code: 'P 901', name: 'Ponto', lat: -23, lng: -45 }).expect(422);
-    const zone = await api().post('/api/v1/admin/stops').set(A()).send({ code: 'P901', name: 'Ponto', lat: -23, lng: -45, zoneId: 9999 }).expect(400);
+    const zone = await api()
+      .post('/api/v1/admin/stops')
+      .set(A())
+      .send({ code: 'P901', name: 'Ponto', lat: -23, lng: -45, zoneId: 9999 })
+      .expect(400);
     expect(zone.body.error.message).toContain('Zona');
     const dup = await api().post('/api/v1/admin/stops').set(A()).send({ code: 'P001', name: 'Ponto', lat: -23, lng: -45 }).expect(409);
     expect(dup.body.error.code).toBe('stop_code_taken');
@@ -305,7 +394,10 @@ describe('US33 — paradas', () => {
   });
 
   it('parada usada por linha não pode ser excluída (409); inexistente → 404', async () => {
-    const res = await api().delete(`/api/v1/admin/stops/${await stopId(ctx, 'P001')}`).set(A()).expect(409);
+    const res = await api()
+      .delete(`/api/v1/admin/stops/${await stopId(ctx, 'P001')}`)
+      .set(A())
+      .expect(409);
     expect(res.body.error.code).toBe('stop_in_use');
     await api().delete('/api/v1/admin/stops/999999').set(A()).expect(404);
   });
@@ -313,7 +405,11 @@ describe('US33 — paradas', () => {
   it('associa parada a uma zona tarifária existente', async () => {
     const zone = await api().post('/api/v1/admin/fares').set(A()).send({ code: 'A', name: 'Centro', fareCents: 500 }).expect(201);
     const id = await stopId(ctx, 'P001');
-    await api().put(`/api/v1/admin/stops/${id}`).set(A()).send({ code: 'P001', name: 'Terminal', lat: -23.18, lng: -45.88, zoneId: zone.body.data.id }).expect(200);
+    await api()
+      .put(`/api/v1/admin/stops/${id}`)
+      .set(A())
+      .send({ code: 'P001', name: 'Terminal', lat: -23.18, lng: -45.88, zoneId: zone.body.data.id })
+      .expect(200);
     const list = await api().get('/api/v1/admin/stops?q=P001').set(A()).expect(200);
     expect(list.body.data[0].zoneId).toBe(zone.body.data.id);
   });

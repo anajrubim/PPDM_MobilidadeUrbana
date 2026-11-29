@@ -110,7 +110,11 @@ describe('US55 — configuração do 2FA (/me/mfa)', () => {
     const { token, secret } = await userWithMfa();
     const a = await api().post('/api/v1/me/mfa/setup').set(auth(token)).expect(409);
     expect(a.body.error.code).toBe('mfa_already_enabled');
-    await api().post('/api/v1/me/mfa/enable').set(auth(token)).send({ code: codeAt(secret, ctx.now.value) }).expect(409);
+    await api()
+      .post('/api/v1/me/mfa/enable')
+      .set(auth(token))
+      .send({ code: codeAt(secret, ctx.now.value) })
+      .expect(409);
   });
 
   it('exige login (sem token ou com token inválido)', async () => {
@@ -156,9 +160,15 @@ describe('US55 — configuração do 2FA (/me/mfa)', () => {
     expect(fresh).toHaveLength(10);
     expect(fresh).not.toContain(recoveryCodes[0]);
 
-    const old = await api().post('/api/v1/auth/mfa/verify').send({ mfaToken: await loginForMfa(), recoveryCode: recoveryCodes[0] }).expect(400);
+    const old = await api()
+      .post('/api/v1/auth/mfa/verify')
+      .send({ mfaToken: await loginForMfa(), recoveryCode: recoveryCodes[0] })
+      .expect(400);
     expect(old.body.error.details[0].field).toBe('recoveryCode');
-    await api().post('/api/v1/auth/mfa/verify').send({ mfaToken: await loginForMfa(), recoveryCode: fresh[0] }).expect(200);
+    await api()
+      .post('/api/v1/auth/mfa/verify')
+      .send({ mfaToken: await loginForMfa(), recoveryCode: fresh[0] })
+      .expect(200);
   });
 
   it('recovery-codes sem 2FA ativo → 409', async () => {
@@ -173,7 +183,10 @@ describe('US55 — login em duas etapas (/auth/mfa/verify)', () => {
     const mfaToken = await loginForMfa();
     // o mfaToken não serve como token de acesso
     await api().get('/api/v1/me').set(auth(mfaToken)).expect(401);
-    const res = await api().post('/api/v1/auth/mfa/verify').send({ mfaToken, code: codeAt(secret, ctx.now.value) }).expect(200);
+    const res = await api()
+      .post('/api/v1/auth/mfa/verify')
+      .send({ mfaToken, code: codeAt(secret, ctx.now.value) })
+      .expect(200);
     expect(res.body.data.user).toMatchObject({ id, mfaEnabled: true });
     await api().get('/api/v1/me').set(auth(res.body.data.token)).expect(200);
   });
@@ -181,22 +194,37 @@ describe('US55 — login em duas etapas (/auth/mfa/verify)', () => {
   it('o mesmo código não serve duas vezes (replay)', async () => {
     const { secret } = await userWithMfa();
     const code = codeAt(secret, ctx.now.value);
-    await api().post('/api/v1/auth/mfa/verify').send({ mfaToken: await loginForMfa(), code }).expect(200);
-    const res = await api().post('/api/v1/auth/mfa/verify').send({ mfaToken: await loginForMfa(), code }).expect(400);
+    await api()
+      .post('/api/v1/auth/mfa/verify')
+      .send({ mfaToken: await loginForMfa(), code })
+      .expect(200);
+    const res = await api()
+      .post('/api/v1/auth/mfa/verify')
+      .send({ mfaToken: await loginForMfa(), code })
+      .expect(400);
     expect(res.body.error.code).toBe('invalid_code');
   });
 
   it('aceita código do intervalo anterior (relógio do celular atrasado)', async () => {
     const { secret } = await userWithMfa();
     const prev = hotp(secret, stepOf(ctx.now.value) - 1);
-    await api().post('/api/v1/auth/mfa/verify').send({ mfaToken: await loginForMfa(), code: prev }).expect(200);
+    await api()
+      .post('/api/v1/auth/mfa/verify')
+      .send({ mfaToken: await loginForMfa(), code: prev })
+      .expect(200);
   });
 
   it('código de recuperação vale uma única vez (aceita maiúsculas e espaços)', async () => {
     const { token, recoveryCodes } = await userWithMfa();
     const messy = ` ${recoveryCodes[3]!.toUpperCase().replace('-', ' - ')} `;
-    await api().post('/api/v1/auth/mfa/verify').send({ mfaToken: await loginForMfa(), recoveryCode: messy.trim() }).expect(200);
-    await api().post('/api/v1/auth/mfa/verify').send({ mfaToken: await loginForMfa(), recoveryCode: recoveryCodes[3] }).expect(400);
+    await api()
+      .post('/api/v1/auth/mfa/verify')
+      .send({ mfaToken: await loginForMfa(), recoveryCode: messy.trim() })
+      .expect(200);
+    await api()
+      .post('/api/v1/auth/mfa/verify')
+      .send({ mfaToken: await loginForMfa(), recoveryCode: recoveryCodes[3] })
+      .expect(400);
     const status = await api().get('/api/v1/me/mfa/status').set(auth(token)).expect(200);
     expect(status.body.data.recoveryCodesLeft).toBe(9);
   });
@@ -216,18 +244,32 @@ describe('US55 — login em duas etapas (/auth/mfa/verify)', () => {
     for (let i = 0; i < MFA_MAX_FAILURES; i++) {
       await api().post('/api/v1/auth/mfa/verify').send({ mfaToken, code: '000000' }).expect(400);
     }
-    const res = await api().post('/api/v1/auth/mfa/verify').send({ mfaToken, code: codeAt(secret, ctx.now.value) }).expect(429);
+    const res = await api()
+      .post('/api/v1/auth/mfa/verify')
+      .send({ mfaToken, code: codeAt(secret, ctx.now.value) })
+      .expect(429);
     expect(res.body.error.code).toBe('rate_limited');
     // falhas antigas (fora da janela) deixam de contar
-    await ctx.deps.db.query("UPDATE audit_log SET created_at = now() - interval '6 minutes' WHERE actor_id = $1 AND action = 'mfa.failed'", [id]);
-    await api().post('/api/v1/auth/mfa/verify').send({ mfaToken, code: codeAt(secret, ctx.now.value) }).expect(200);
+    await ctx.deps.db.query(
+      "UPDATE audit_log SET created_at = now() - interval '6 minutes' WHERE actor_id = $1 AND action = 'mfa.failed'",
+      [id],
+    );
+    await api()
+      .post('/api/v1/auth/mfa/verify')
+      .send({ mfaToken, code: codeAt(secret, ctx.now.value) })
+      .expect(200);
   });
 
   it('o bloqueio também vale para ativar o 2FA', async () => {
     const { token, id } = await registerAndLogin(ctx);
     const { body } = await api().post('/api/v1/me/mfa/setup').set(auth(token)).expect(200);
-    for (let i = 0; i < MFA_MAX_FAILURES; i++) await api().post('/api/v1/me/mfa/enable').set(auth(token)).send({ code: '000000' }).expect(400);
-    await api().post('/api/v1/me/mfa/enable').set(auth(token)).send({ code: codeAt(body.data.secret, ctx.now.value) }).expect(429);
+    for (let i = 0; i < MFA_MAX_FAILURES; i++)
+      await api().post('/api/v1/me/mfa/enable').set(auth(token)).send({ code: '000000' }).expect(400);
+    await api()
+      .post('/api/v1/me/mfa/enable')
+      .set(auth(token))
+      .send({ code: codeAt(body.data.secret, ctx.now.value) })
+      .expect(429);
     expect((await auditActions(id)).filter((a) => a.action === 'mfa.failed')).toHaveLength(MFA_MAX_FAILURES);
   });
 
@@ -237,7 +279,10 @@ describe('US55 — login em duas etapas (/auth/mfa/verify)', () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(Date.now() + 6 * 60_000);
     advance(6 * 60_000);
-    const res = await api().post('/api/v1/auth/mfa/verify').send({ mfaToken, code: codeAt(secret, ctx.now.value) }).expect(401);
+    const res = await api()
+      .post('/api/v1/auth/mfa/verify')
+      .send({ mfaToken, code: codeAt(secret, ctx.now.value) })
+      .expect(401);
     expect(res.body.error.message).toMatch(/expirou/);
   });
 
@@ -245,7 +290,10 @@ describe('US55 — login em duas etapas (/auth/mfa/verify)', () => {
     const { id, secret, token } = await userWithMfa();
     const secretKey = ctx.deps.config.JWT_SECRET;
     const code = codeAt(secret, ctx.now.value);
-    await api().post('/api/v1/auth/mfa/verify').send({ mfaToken: 'x'.repeat(20), code }).expect(401);
+    await api()
+      .post('/api/v1/auth/mfa/verify')
+      .send({ mfaToken: 'x'.repeat(20), code })
+      .expect(401);
     const setupPurpose = jwt.sign({ tv: 0, purpose: 'mfa_setup' }, secretKey, { subject: id, expiresIn: '5m' });
     await api().post('/api/v1/auth/mfa/verify').send({ mfaToken: setupPurpose, code }).expect(401);
     // token de acesso também não serve como mfaToken
@@ -258,10 +306,19 @@ describe('US55 — login em duas etapas (/auth/mfa/verify)', () => {
   it('auditoria do login com 2FA e das falhas, sem senhas nem códigos', async () => {
     const { secret, id, recoveryCodes } = await userWithMfa();
     await api().post('/api/v1/auth/login').send({ email: EMAIL, password: 'errada' }).expect(401);
-    await api().post('/api/v1/auth/mfa/verify').send({ mfaToken: await loginForMfa(), code: '000000' }).expect(400);
+    await api()
+      .post('/api/v1/auth/mfa/verify')
+      .send({ mfaToken: await loginForMfa(), code: '000000' })
+      .expect(400);
     const code = codeAt(secret, ctx.now.value);
-    await api().post('/api/v1/auth/mfa/verify').send({ mfaToken: await loginForMfa(), code }).expect(200);
-    await api().post('/api/v1/auth/mfa/verify').send({ mfaToken: await loginForMfa(), recoveryCode: recoveryCodes[0] }).expect(200);
+    await api()
+      .post('/api/v1/auth/mfa/verify')
+      .send({ mfaToken: await loginForMfa(), code })
+      .expect(200);
+    await api()
+      .post('/api/v1/auth/mfa/verify')
+      .send({ mfaToken: await loginForMfa(), recoveryCode: recoveryCodes[0] })
+      .expect(200);
     const rows = await waitFor(
       () => auditActions(id),
       (r) => r.filter((a) => a.action === 'auth.login').length >= 2 && r.some((a) => a.action === 'auth.login_failed'),
@@ -317,7 +374,11 @@ describe('US55/D4 — admin sem 2FA precisa configurar antes de entrar', () => {
   it('usuário comum com 2FA ativo não recebe sessão no enable (já tem uma)', async () => {
     const { token } = await registerAndLogin(ctx);
     const setup = await api().post('/api/v1/me/mfa/setup').set(auth(token)).expect(200);
-    const res = await api().post('/api/v1/me/mfa/enable').set(auth(token)).send({ code: codeAt(setup.body.data.secret, ctx.now.value) }).expect(200);
+    const res = await api()
+      .post('/api/v1/me/mfa/enable')
+      .set(auth(token))
+      .send({ code: codeAt(setup.body.data.secret, ctx.now.value) })
+      .expect(200);
     expect(res.body.data.session).toBeUndefined();
   });
 
@@ -332,7 +393,11 @@ describe('US55/D4 — admin sem 2FA precisa configurar antes de entrar', () => {
     const login = await api().post('/api/v1/auth/login').send({ email: 'admin@email.com', password: PASSWORD }).expect(200);
     const setup = await api().post('/api/v1/me/mfa/setup').set(auth(login.body.data.mfaToken)).expect(200);
     const secret = setup.body.data.secret as string;
-    const enable = await api().post('/api/v1/me/mfa/enable').set(auth(login.body.data.mfaToken)).send({ code: codeAt(secret, ctx.now.value) }).expect(200);
+    const enable = await api()
+      .post('/api/v1/me/mfa/enable')
+      .set(auth(login.body.data.mfaToken))
+      .send({ code: codeAt(secret, ctx.now.value) })
+      .expect(200);
     advance(60_000);
     const res = await api()
       .post('/api/v1/me/mfa/disable')
@@ -368,8 +433,8 @@ describe('A-03/US54 — aparelhos conectados (/me/sessions)', () => {
 
   it('encerrar um aparelho derruba o token dele, não o atual', async () => {
     const { token, id } = await registerAndLogin(ctx);
-    const other = (await api().post('/api/v1/auth/login').set('X-Device-Label', 'Tablet').send({ email: EMAIL, password: PASSWORD })).body.data
-      .token as string;
+    const other = (await api().post('/api/v1/auth/login').set('X-Device-Label', 'Tablet').send({ email: EMAIL, password: PASSWORD })).body
+      .data.token as string;
     const list = await api().get('/api/v1/me/sessions').set(auth(token)).expect(200);
     const target = list.body.data.find((s: { deviceLabel: string }) => s.deviceLabel === 'Tablet');
     await api().delete(`/api/v1/me/sessions/${target.id}`).set(auth(token)).expect(204);
@@ -395,7 +460,8 @@ describe('A-03/US54 — aparelhos conectados (/me/sessions)', () => {
   it('encerrar todos os outros mantém só a sessão atual', async () => {
     const { token } = await registerAndLogin(ctx);
     const others: string[] = [];
-    for (let i = 0; i < 3; i++) others.push((await api().post('/api/v1/auth/login').send({ email: EMAIL, password: PASSWORD })).body.data.token);
+    for (let i = 0; i < 3; i++)
+      others.push((await api().post('/api/v1/auth/login').send({ email: EMAIL, password: PASSWORD })).body.data.token);
     const res = await api().post('/api/v1/me/sessions/revoke-others').set(auth(token)).expect(200);
     expect(res.body.data).toEqual({ revoked: 3 });
     for (const t of others) await api().get('/api/v1/me').set(auth(t)).expect(401);
@@ -426,8 +492,15 @@ describe('A-03/US54 — aparelhos conectados (/me/sessions)', () => {
   it('trocar a senha encerra todas as sessões e cria uma nova', async () => {
     const { token, id } = await registerAndLogin(ctx);
     await api().post('/api/v1/auth/login').send({ email: EMAIL, password: PASSWORD }).expect(200);
-    const res = await api().post('/api/v1/me/password').set(auth(token)).send({ currentPassword: PASSWORD, newPassword: 'Trocada99' }).expect(200);
-    const { rows } = await ctx.deps.db.query<{ n: number }>('SELECT count(*)::int AS n FROM sessions WHERE user_id = $1 AND revoked_at IS NULL', [id]);
+    const res = await api()
+      .post('/api/v1/me/password')
+      .set(auth(token))
+      .send({ currentPassword: PASSWORD, newPassword: 'Trocada99' })
+      .expect(200);
+    const { rows } = await ctx.deps.db.query<{ n: number }>(
+      'SELECT count(*)::int AS n FROM sessions WHERE user_id = $1 AND revoked_at IS NULL',
+      [id],
+    );
     expect(rows[0]!.n).toBe(1);
     const list = await api().get('/api/v1/me/sessions').set(auth(res.body.data.token)).expect(200);
     expect(list.body.data).toEqual([expect.objectContaining({ current: true })]);
