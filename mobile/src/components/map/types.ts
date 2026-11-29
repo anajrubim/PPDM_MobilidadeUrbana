@@ -27,6 +27,8 @@ export interface TransitMapProps {
   fitTo?: LatLng[];
   height?: number;
   onPointPress?: (id: string) => void;
+  /** Toque no mapa vazio (ex.: escolher a posição de uma parada no painel). */
+  onMapPress?: (coord: { latitude: number; longitude: number }) => void;
   /** Mostra o botão "centralizar em mim". */
   showLocateButton?: boolean;
   /** US28 — quantos tiles vieram do cache do aparelho e quantos da rede. */
@@ -49,6 +51,8 @@ export type MapCommand = { type: 'state'; state: MapState } | { type: 'locate' }
 export type MapEvent =
   | { type: 'ready' }
   | { type: 'point'; id: string }
+  /** Toque no mapa (fora dos marcadores) */
+  | { type: 'tap'; lat: number; lng: number }
   | { type: 'tiles'; ok: boolean }
   /** US28 — tiles servidos do cache do aparelho / baixados nesta sessão. */
   | { type: 'tileStats'; cached: number; network: number };

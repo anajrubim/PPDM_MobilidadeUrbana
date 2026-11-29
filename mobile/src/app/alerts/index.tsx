@@ -7,11 +7,12 @@ import { api, errorText } from '../../lib/api';
 import { ask, notify } from '../../lib/dialog';
 import { etaLabel } from '../../lib/format';
 import { queryClient, useApi } from '../../lib/query';
-import { theme } from '../../lib/theme';
+import { useTheme } from '../../lib/theme';
 import type { ProximityAlert } from '../../lib/types';
 
 /** US18 — meus alertas de proximidade (ônibus a N minutos do ponto). */
 export default function Alerts() {
+  const theme = useTheme();
   const alerts = useApi<ProximityAlert[]>('/me/alerts', { refetchInterval: 60_000 });
   const refresh = () => queryClient.invalidateQueries({ queryKey: ['me', 'alerts'] });
   const toggle = useMutation({

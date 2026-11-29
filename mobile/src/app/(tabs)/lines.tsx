@@ -1,24 +1,29 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { FlatList, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon } from '../../components/Icon';
 import { LineCard } from '../../components/LineCard';
 import { Chip, Empty, ErrorNote, Loading, T } from '../../components/ui';
+import { VoiceButton } from '../../components/VoiceButton';
+import { useApp } from '../../lib/app-state';
 import { useToggleFavorite } from '../../lib/favorites';
 import { SERVICE_LABEL } from '../../lib/format';
-import { OFFLINE_PATHS, searchLinesOffline } from '../../lib/offline';
+import { filterByServiceType, OFFLINE_PATHS, searchLinesOffline } from '../../lib/offline';
 import { cached, useApi } from '../../lib/query';
-import { theme } from '../../lib/theme';
+import { useTheme } from '../../lib/theme';
 import type { LineSummary, ServiceType } from '../../lib/types';
 
-type Filter = 'all' | 'favorites' | ServiceType;
 
-/** US05 — todas as linhas; US06 — busca por número ou nome enquanto digita; US11 — favoritar. */
+/** US05 — todas as linhas; US06 — busca enquanto digita; US11 — favoritar; US42 — filtros por tipo combináveis; US46 — voz. */
 export default function Lines() {
+  const theme = useTheme();
   const insets = useSafeAreaInsets();
   const [text, setText] = useState('');
   const [query, setQuery] = useState('');
-  const [filter, setFilter] = useState<Filter>('all');
+  const { user } = useApp();
+  // US42 — tipos de serviço combináveis entre si, com a busca e com "Favoritas"
+  const [types, setTypes] = useState<ServiceType[]>([]);
+  const [onlyFav, setOnlyFav] = useState(false);
   // `mutate` é estável: a lista não re-renderiza todas as linhas a cada render
   const { mutate } = useToggleFavorite();
 
@@ -28,26 +33,21 @@ export default function Lines() {
     return () => clearTimeout(id);
   }, [text]);
 
-  const params = new URLSearchParams();
-  if (query) params.set('q', query);
-  if (filter !== 'all' && filter !== 'favorites') params.set('serviceType', filter);
-  // US27 — sem internet, a busca é feita no aparelho sobre a lista completa salva
-  const lines = useApi<LineSummary[]>(`/lines${params.toString() ? `?${params.toString()}` : ''}`, {
+  // Filtro por tipo feito no aparelho (vale offline também, sobre a lista salva — US27)
+  const lines = useApi<LineSummary[]>(`/lines${query ? `?q=${encodeURIComponent(query)}` : ''}`, {
     keepPrevious: true,
-    fallback: () => searchLinesOffline(cached<LineSummary[]>(OFFLINE_PATHS.lines), query, params.get('serviceType') ?? undefined),
+    fallback: () => searchLinesOffline(cached<LineSummary[]>(OFFLINE_PATHS.lines), query),
   });
-  const data = (lines.data ?? []).filter((l) => filter !== 'favorites' || l.isFavorite);
+  const data = filterByServiceType(lines.data ?? [], types, onlyFav);
+  const favs = useApi<LineSummary[]>(user ? '/me/favorites' : null);
+  const styles = useMemo(() => new Map((favs.data ?? []).map((f) => [f.id, { icon: f.favoriteIcon, color: f.favoriteColor }])), [favs.data]);
 
   const renderItem = useCallback(
-    ({ item }: { item: LineSummary }) => <LineCard line={item} onToggleFavorite={(l) => mutate(l)} />,
-    [mutate],
+    ({ item }: { item: LineSummary }) => <LineCard line={item} onToggleFavorite={(l) => mutate(l)} favStyle={item.isFavorite ? styles.get(item.id) : undefined} />,
+    [mutate, styles],
   );
-
-  const filters: { key: Filter; label: string }[] = [
-    { key: 'all', label: 'Todas' },
-    { key: 'favorites', label: '★ Favoritas' },
-    ...(Object.keys(SERVICE_LABEL) as ServiceType[]).filter((s) => s !== 'normal').map((s) => ({ key: s, label: SERVICE_LABEL[s] })),
-  ];
+  const toggleType = (t: ServiceType) => setTypes((cur) => (cur.includes(t) ? cur.filter((x) => x !== t) : [...cur, t]));
+  const filtered = onlyFav || types.length > 0;
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.colors.bg }}>
@@ -92,10 +92,20 @@ export default function Lines() {
               <Icon name="close" size={18} color={theme.colors.textFaint} />
             </Pressable>
           )}
+          <VoiceButton context="lines" onText={setText} />
         </View>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingVertical: 12 }}>
-          {filters.map((f) => (
-            <Chip key={f.key} label={f.label} active={filter === f.key} onPress={() => setFilter(f.key)} />
+          <Chip
+            label="Todas"
+            active={!filtered}
+            onPress={() => {
+              setTypes([]);
+              setOnlyFav(false);
+            }}
+          />
+          <Chip label="★ Favoritas" active={onlyFav} onPress={() => setOnlyFav((v) => !v)} />
+          {(Object.keys(SERVICE_LABEL) as ServiceType[]).map((t) => (
+            <Chip key={t} label={SERVICE_LABEL[t]} active={types.includes(t)} onPress={() => toggleType(t)} />
           ))}
         </ScrollView>
       </View>
@@ -108,8 +118,9 @@ export default function Lines() {
         ListHeaderComponent={
           <>
             <T v="label" style={{ marginBottom: 10 }}>
-              {query ? `Resultados para “${query}”` : filter === 'favorites' ? 'Suas favoritas' : 'Todas as linhas'}
+              {query ? `Resultados para “${query}”` : onlyFav ? 'Suas favoritas' : filtered ? 'Linhas filtradas' : 'Todas as linhas'}
               {lines.data ? ` (${data.length})` : ''}
+              {types.length > 0 ? ` · ${types.map((t) => SERVICE_LABEL[t]).join(', ')}` : ''}
             </T>
             {lines.error && !lines.data && (
               <ErrorNote message="Não foi possível carregar as linhas." onRetry={() => void lines.refetch()} />
@@ -119,10 +130,10 @@ export default function Lines() {
         ListEmptyComponent={
           lines.isLoading ? (
             <Loading />
-          ) : filter === 'favorites' ? (
+          ) : onlyFav && types.length === 0 ? (
             <Empty icon="star" title="Nenhuma favorita" text="Toque na estrela de uma linha para acessá-la rápido." />
           ) : (
-            <Empty title="Nenhuma linha encontrada" text="Tente outro número ou nome." />
+            <Empty title="Nenhuma linha encontrada" text={filtered ? 'Nenhuma linha com esses filtros. Toque em “Todas” para limpar.' : 'Tente outro número ou nome.'} />
           )
         }
       />

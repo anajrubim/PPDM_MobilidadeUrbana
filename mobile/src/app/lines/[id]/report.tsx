@@ -8,11 +8,12 @@ import { useApp } from '../../../lib/app-state';
 import { REPORT_CATEGORIES } from '../../../lib/format';
 import { queryClient, useApi } from '../../../lib/query';
 import { useSingleFlight } from '../../../lib/single-flight';
-import { theme } from '../../../lib/theme';
+import { useTheme } from '../../../lib/theme';
 import type { LineDetail, Report, ReportCategory } from '../../../lib/types';
 
 /** US23 — denunciar problema na linha/veículo; US25 — confirmação com número de protocolo. */
 export default function ReportProblem() {
+  const theme = useTheme();
   const { id, stopId } = useLocalSearchParams<{ id: string; stopId?: string }>();
   const { user } = useApp();
   const line = useApi<LineDetail>(`/lines/${id}`);

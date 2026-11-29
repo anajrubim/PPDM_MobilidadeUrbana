@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { TransitMap } from '../components/map';
 import { Button, Card, Chip, ErrorNote, LineBadge, Screen, SuccessNote, T } from '../components/ui';
+import { triggerEmergency } from '../lib/emergency';
 import { api, errorText } from '../lib/api';
 import { useApp } from '../lib/app-state';
 import { ask } from '../lib/dialog';
@@ -12,7 +13,7 @@ import { useCurrentLocation } from '../lib/location';
 import { queryClient, useApi } from '../lib/query';
 import { openShareSheet } from '../lib/share';
 import { useSingleFlight } from '../lib/single-flight';
-import { theme } from '../lib/theme';
+import { useTheme } from '../lib/theme';
 import type { LineDetail, LocationShare } from '../lib/types';
 
 const DURATIONS = [15, 30, 60, 120];
@@ -29,6 +30,7 @@ async function savedUrls(): Promise<Record<string, string>> {
 
 /** US29 — compartilhar localização (e a rota do ônibus) com um contato por um link temporário. */
 export default function ShareLocation() {
+  const theme = useTheme();
   const params = useLocalSearchParams<{ lineId?: string; destStopId?: string }>();
   const { user } = useApp();
   const { position, status, retry } = useCurrentLocation();
@@ -156,8 +158,26 @@ export default function ShareLocation() {
           ))}
         </>
       )}
+      {/* RF61 — emergência: link de 2 h + mensagem pronta para o contato de emergência */}
+      <Button
+        title="Emergência"
+        icon="phone"
+        variant="danger"
+        disabled={!position}
+        onPress={async () => {
+          if (!position) return;
+          try {
+            const r = await triggerEmergency({ name: user.name, position });
+            setInfo(r === 'copied' ? 'Mensagem de emergência copiada. Cole na conversa.' : 'Link de emergência criado (vale 2 h).');
+            await queryClient.invalidateQueries({ queryKey: ['me', 'shares'] });
+          } catch (e) {
+            setError(errorText(e));
+          }
+        }}
+        style={{ marginTop: 16 }}
+      />
       <T v="caption" center color={theme.colors.textFaint} style={{ marginTop: 12 }}>
-        Compartilhe só com pessoas de confiança.
+        Compartilhe só com pessoas de confiança. Contato de emergência: Perfil → Contato de emergência.
       </T>
     </Screen>
   );

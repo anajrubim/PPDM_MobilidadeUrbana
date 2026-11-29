@@ -8,11 +8,12 @@ import { Button, Card, Chip, LineBadge, T } from '../../components/ui';
 import { formatDistance, toLatLng } from '../../lib/geo';
 import { useCurrentLocation } from '../../lib/location';
 import { useApi } from '../../lib/query';
-import { theme } from '../../lib/theme';
+import { useTheme } from '../../lib/theme';
 import type { LineDetail, LineSummary, StopSummary } from '../../lib/types';
 
 /** US10 — minha localização no mapa e os pontos mais próximos; mostra também o trajeto de uma favorita. */
 export default function MapTab() {
+  const theme = useTheme();
   const insets = useSafeAreaInsets();
   const { position, status, retry } = useCurrentLocation({ watch: true });
   const [lineId, setLineId] = useState<number | null>(null);

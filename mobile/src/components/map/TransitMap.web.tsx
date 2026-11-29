@@ -1,6 +1,7 @@
 import { createElement, memo, useCallback, useEffect, useMemo, useRef } from 'react';
 import { View } from 'react-native';
-import { theme } from '../../lib/theme';
+import { usePreferences } from '../../lib/preferences';
+import { useTheme } from '../../lib/theme';
 import { mapHtml } from './html';
 import { LocateButton } from './LocateButton';
 import { useMapState } from './state';
@@ -10,13 +11,15 @@ import type { MapCommand, MapEvent, TransitMapProps } from './types';
  * Mapa no navegador (US07, US10): a mesma página Leaflet do celular, num iframe.
  */
 function TransitMapView(props: TransitMapProps) {
-  const { height = 300, onPointPress, showLocateButton, onTileStats, clearTilesKey } = props;
+  const theme = useTheme();
+  const { height = 300, onPointPress, showLocateButton, onTileStats, clearTilesKey, onMapPress } = props;
+  const { prefs } = usePreferences();
   const frame = useRef<HTMLIFrameElement | null>(null);
   const ready = useRef(false);
   const state = useMapState(props);
-  const latest = useRef({ state, onPointPress, onTileStats });
+  const latest = useRef({ state, onPointPress, onTileStats, onMapPress });
   useEffect(() => {
-    latest.current = { state, onPointPress, onTileStats };
+    latest.current = { state, onPointPress, onTileStats, onMapPress };
   });
 
   const post = useCallback((cmd: MapCommand) => {
@@ -40,13 +43,17 @@ function TransitMapView(props: TransitMapProps) {
         ready.current = true;
         post({ type: 'state', state: latest.current.state });
       } else if (msg.type === 'point') latest.current.onPointPress?.(msg.id);
+      else if (msg.type === 'tap') latest.current.onMapPress?.({ latitude: msg.lat, longitude: msg.lng });
       else if (msg.type === 'tileStats') latest.current.onTileStats?.({ cached: msg.cached, network: msg.network });
     };
     window.addEventListener('message', onMessage);
     return () => window.removeEventListener('message', onMessage);
   }, [post]);
 
-  const html = useMemo(() => mapHtml(), []);
+  const html = useMemo(() => mapHtml({ provider: prefs.mapProvider, dark: theme.dark, dataSaver: prefs.dataSaver }), [prefs.mapProvider, theme.dark, prefs.dataSaver]);
+  useEffect(() => {
+    ready.current = false;
+  }, [html]);
 
   return (
     <View style={{ height, borderRadius: 16, overflow: 'hidden', backgroundColor: theme.colors.tint }} accessibilityLabel="Mapa">

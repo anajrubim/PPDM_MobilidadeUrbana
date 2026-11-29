@@ -1,7 +1,9 @@
 import { memo, useCallback, useEffect, useRef } from 'react';
 import { Linking, View } from 'react-native';
 import { WebView, type WebViewMessageEvent } from 'react-native-webview';
-import { theme } from '../../lib/theme';
+import { useBrightnessForMap } from './brightness-hook';
+import { usePreferences } from '../../lib/preferences';
+import { useTheme } from '../../lib/theme';
 import { mapHtml } from './html';
 import { LocateButton } from './LocateButton';
 import { useMapState } from './state';
@@ -11,14 +13,18 @@ import type { MapCommand, MapEvent, TransitMapProps } from './types';
  * Mapa no Android/iOS (US07, US10): Leaflet numa WebView — funciona no Expo Go, sem chave do Google.
  */
 function TransitMapView(props: TransitMapProps) {
-  const { height = 300, onPointPress, showLocateButton, onTileStats, clearTilesKey } = props;
+  const theme = useTheme();
+  const { height = 300, onPointPress, showLocateButton, onTileStats, clearTilesKey, onMapPress } = props;
+  const { prefs } = usePreferences();
+  useBrightnessForMap(prefs.autoBrightness);
+  const html = mapHtml({ provider: prefs.mapProvider, dark: theme.dark, dataSaver: prefs.dataSaver });
   const ref = useRef<WebView>(null);
   const ready = useRef(false);
   const state = useMapState(props);
   // Sempre a função mais recente, sem depender de o pai memorizar o callback
-  const handlers = useRef({ onPointPress, onTileStats });
+  const handlers = useRef({ onPointPress, onTileStats, onMapPress });
   useEffect(() => {
-    handlers.current = { onPointPress, onTileStats };
+    handlers.current = { onPointPress, onTileStats, onMapPress };
   });
 
   const post = useCallback((cmd: MapCommand) => {
@@ -44,6 +50,7 @@ function TransitMapView(props: TransitMapProps) {
       ready.current = true;
       post({ type: 'state', state });
     } else if (msg.type === 'point') handlers.current.onPointPress?.(msg.id);
+    else if (msg.type === 'tap') handlers.current.onMapPress?.({ latitude: msg.lat, longitude: msg.lng });
     else if (msg.type === 'tileStats') handlers.current.onTileStats?.({ cached: msg.cached, network: msg.network });
   };
 
@@ -52,7 +59,11 @@ function TransitMapView(props: TransitMapProps) {
       <WebView
         ref={ref}
         originWhitelist={['*']}
-        source={{ html: mapHtml(), baseUrl: 'https://localhost/' }}
+        key={html.length + prefs.mapProvider + String(theme.dark) + String(prefs.dataSaver)}
+        source={{ html, baseUrl: 'https://localhost/' }}
+        onLoadStart={() => {
+          ready.current = false;
+        }}
         onMessage={onMessage}
         javaScriptEnabled
         domStorageEnabled

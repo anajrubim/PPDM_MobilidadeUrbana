@@ -13,7 +13,7 @@ import { useNow } from '../../../lib/use-now';
 import { formatDistance, toLatLng } from '../../../lib/geo';
 import { useCurrentLocation } from '../../../lib/location';
 import { useApi } from '../../../lib/query';
-import { theme } from '../../../lib/theme';
+import { useTheme } from '../../../lib/theme';
 import type { Arrival, LineDetail, LiveLine } from '../../../lib/types';
 
 /**
@@ -21,6 +21,7 @@ import type { Arrival, LineDetail, LiveLine } from '../../../lib/types';
  * Sprint 2: ônibus ao vivo (US16), avisos (US17), avaliação (US21/US22), denúncias (US23/US24), offline (US27).
  */
 export default function LineScreen() {
+  const theme = useTheme();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { user } = useApp();
   const online = useOnline();
@@ -61,7 +62,7 @@ export default function LineScreen() {
         color: v.delayMin >= 5 ? theme.colors.amberDeep : theme.colors.green,
         label: `Saiu ${v.departedAt} · ${delayLabel(v.delayMin)}`,
       })),
-    [live.data, online],
+    [live.data, online, theme.colors.amberDeep, theme.colors.green],
   );
   const mapPoints = useMemo(() => [...points, ...vehicles], [points, vehicles]);
 
@@ -133,6 +134,13 @@ export default function LineScreen() {
             onPress={() => router.push(`/live/${l.id}`)}
           />
           {user && <Button title="Registrar viagem nesta linha" icon="history" variant="secondary" onPress={() => router.push(`/lines/${l.id}/trip`)} />}
+          {/* RF27 — atalho na favorita: alerta de proximidade já com a linha escolhida */}
+          {user && l.isFavorite && (
+            <Button title="Avisar quando estiver chegando" icon="target" variant="secondary" onPress={() => router.push(`/alerts/new?lineId=${l.id}`)} />
+          )}
+          {user && l.isFavorite && (
+            <Button title="Personalizar favorita" icon="sparkle" variant="ghost" onPress={() => router.push(`/lines/${l.id}/style`)} />
+          )}
         </View>
       ) : (
         <View style={{ backgroundColor: theme.colors.redTint, borderRadius: 12, padding: 12, marginBottom: 16 }}>

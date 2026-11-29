@@ -1,10 +1,11 @@
 import { View } from 'react-native';
-import { theme } from '../lib/theme';
+import { useTheme } from '../lib/theme';
 import { Icon } from './Icon';
 import { T } from './ui';
 
 /** Marca do app no topo das telas de acesso. */
 export function Brand() {
+  const theme = useTheme();
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 28 }}>
       <View

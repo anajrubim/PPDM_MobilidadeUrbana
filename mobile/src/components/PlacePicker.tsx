@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
 import { Pressable, TextInput, View } from 'react-native';
+import { useApp } from '../lib/app-state';
 import { useApi } from '../lib/query';
-import { theme } from '../lib/theme';
-import type { PlanPlace, StopSummary } from '../lib/types';
+import { useTheme } from '../lib/theme';
+import type { PlaceSuggestion, PlanPlace, StopSummary } from '../lib/types';
 import { Icon } from './Icon';
 import { T } from './ui';
+import { VoiceButton } from './VoiceButton';
 
 /**
  * Escolha de origem/destino do planejador (US15): "Minha localização" ou um ponto de parada pelo nome.
@@ -17,6 +19,7 @@ export function PlacePicker({
   here,
   dot,
   autoFocus,
+  initialText,
 }: {
   label: string;
   value: PlanPlace | null;
@@ -24,15 +27,21 @@ export function PlacePicker({
   here?: { latitude: number; longitude: number } | null;
   dot: 'fill' | 'ring';
   autoFocus?: boolean;
+  /** Texto inicial da busca (ex.: destino dito por voz) */
+  initialText?: string;
 }) {
-  const [editing, setEditing] = useState(!!autoFocus && !value);
-  const [text, setText] = useState('');
+  const theme = useTheme();
+  const { user } = useApp();
+  const [editing, setEditing] = useState((!!autoFocus && !value) || !!initialText);
+  const [text, setText] = useState(initialText ?? '');
   const [q, setQ] = useState('');
   useEffect(() => {
     const id = setTimeout(() => setQ(text.trim()), 250);
     return () => clearTimeout(id);
   }, [text]);
   const results = useApi<StopSummary[]>(editing && q.length >= 2 ? `/stops?q=${encodeURIComponent(q)}&sort=name&limit=8` : null, { keepPrevious: true });
+  // RF65 — recentes e frequentes do histórico, antes de digitar
+  const hist = useApi<{ recent: PlaceSuggestion[]; frequent: PlaceSuggestion[] }>(editing && user && q.length < 2 ? '/me/places/suggestions' : null);
 
   const pick = (p: PlanPlace) => {
     onChange(p);
@@ -86,6 +95,7 @@ export function PlacePicker({
           placeholderTextColor={theme.colors.textFaint}
           style={{ flex: 1, fontFamily: theme.font.medium, fontSize: 14.5, color: theme.colors.text, paddingVertical: 8 }}
         />
+        <VoiceButton context="place" onText={setText} />
         <Pressable accessibilityRole="button" accessibilityLabel="Cancelar" hitSlop={8} onPress={() => setEditing(false)}>
           <Icon name="close" size={18} color={theme.colors.textFaint} />
         </Pressable>
@@ -93,6 +103,28 @@ export function PlacePicker({
       {here && (
         <Option icon="target" title="Minha localização" subtitle="Usar o GPS" onPress={() => pick({ name: 'Minha localização', lat: here.latitude, lng: here.longitude })} />
       )}
+      {q.length < 2 &&
+        (['frequent', 'recent'] as const).map((k) => {
+          const seen = new Set<number>();
+          const list = (hist.data?.[k] ?? []).filter((p) => (k === 'recent' ? !hist.data?.frequent.some((f) => f.stopId === p.stopId) : true) && !seen.has(p.stopId) && seen.add(p.stopId));
+          if (!list.length) return null;
+          return (
+            <View key={k}>
+              <T v="label" style={{ paddingTop: 8, paddingLeft: 20 }}>
+                {k === 'frequent' ? 'Frequentes' : 'Recentes'}
+              </T>
+              {list.map((p) => (
+                <Option
+                  key={`${k}-${p.stopId}`}
+                  icon={k === 'frequent' ? 'star' : 'history'}
+                  title={p.name}
+                  subtitle={k === 'frequent' ? `${p.count} viagens` : 'Usado recentemente'}
+                  onPress={() => pick({ stopId: p.stopId, name: p.name, lat: p.lat, lng: p.lng })}
+                />
+              ))}
+            </View>
+          );
+        })}
       {results.data?.map((s) => (
         <Option
           key={s.id}
@@ -116,7 +148,8 @@ export function PlacePicker({
   );
 }
 
-function Option({ icon, title, subtitle, onPress }: { icon: 'pin' | 'target'; title: string; subtitle: string; onPress: () => void }) {
+function Option({ icon, title, subtitle, onPress }: { icon: 'pin' | 'target' | 'star' | 'history'; title: string; subtitle: string; onPress: () => void }) {
+  const theme = useTheme();
   return (
     <Pressable
       accessibilityRole="button"

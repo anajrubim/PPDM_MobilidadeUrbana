@@ -10,8 +10,25 @@ export function distanceM(a: LatLng, b: LatLng): number {
   return 2 * R * Math.asin(Math.min(1, Math.sqrt(h)));
 }
 
-/** Distância legível: 350 m, 1,2 km, 12 km. */
-export function formatDistance(meters: number): string {
+export type DistanceUnits = 'km' | 'mi';
+export const METERS_PER_MILE = 1609.344;
+export const FEET_PER_METER = 3.28084;
+
+/** US40 — unidade escolhida nas Preferências (o PreferencesProvider atualiza). */
+let currentUnits: DistanceUnits = 'km';
+export const setDistanceUnits = (u: DistanceUnits) => {
+  currentUnits = u;
+};
+export const distanceUnits = () => currentUnits;
+
+/** Distância legível: 350 m, 1,2 km, 12 km — ou, em milhas (US40): 820 ft, 0,8 mi, 12 mi. */
+export function formatDistance(meters: number, units: DistanceUnits = currentUnits): string {
+  if (units === 'mi') {
+    const ft = meters * FEET_PER_METER;
+    if (ft < 1000) return `${Math.round(ft)} ft`;
+    const mi = meters / METERS_PER_MILE;
+    return `${mi.toFixed(mi < 10 ? 1 : 0).replace('.', ',')} mi`;
+  }
   return meters < 1000 ? `${Math.round(meters)} m` : `${(meters / 1000).toFixed(meters < 10_000 ? 1 : 0).replace('.', ',')} km`;
 }
 

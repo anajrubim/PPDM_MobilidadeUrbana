@@ -6,7 +6,16 @@ export interface User {
   email: string;
   role: 'user' | 'admin';
   createdAt: string;
+  /** US55 */
+  mfaEnabled?: boolean;
+  /** US56 */
+  onboarded?: boolean;
+  /** US57 */
+  points?: number;
 }
+
+/** Resposta do login (US02 + US55): sessão ou o passo do 2FA. */
+export type LoginResult = Session | { mfaRequired: true; mfaToken: string } | { mfaSetupRequired: true; mfaToken: string };
 
 export interface Session {
   token: string;
@@ -35,6 +44,13 @@ export interface LineSummary {
   operating: boolean;
   isFavorite: boolean;
   rating: RatingSummary;
+  /** US33 — linha excluída pelo admin que ficou arquivada */
+  archived?: boolean;
+  /** US38 — em manutenção agora */
+  inMaintenance?: boolean;
+  /** RF47 — personalização da favorita */
+  favoriteIcon?: string | null;
+  favoriteColor?: string | null;
 }
 
 export interface Arrival {
@@ -53,7 +69,7 @@ export interface Arrival {
   offline?: boolean;
 }
 
-export type AlertKind = 'delay' | 'detour' | 'suspension';
+export type AlertKind = 'delay' | 'detour' | 'suspension' | 'maintenance';
 
 export interface ServiceAlert {
   id: number;
@@ -113,6 +129,11 @@ export interface StopLine {
   /** Minutos desde o ponto inicial até esta parada (base do cálculo offline). */
   offsets: number[];
   alerts: ServiceAlert[];
+  /** US38 */
+  inMaintenance?: boolean;
+  /** RF68 — primeiro e último ônibus neste ponto */
+  firstAtStop?: string | null;
+  lastAtStop?: string | null;
 }
 
 export interface StopDetail {
@@ -121,6 +142,7 @@ export interface StopDetail {
   name: string;
   lat: number;
   lng: number;
+  zoneId?: number | null;
   lines: StopLine[];
 }
 
@@ -149,6 +171,7 @@ export interface Trip {
   legs: TripLeg[];
   completedAt: string | null;
   createdAt: string;
+  boardingOutcome?: 'ok' | 'missed' | 'wrong_bus' | null;
 }
 
 export interface TripsPage {
@@ -167,6 +190,8 @@ export interface Dashboard {
   };
   unreadNotifications: number;
   alerts: ServiceAlert[];
+  /** RF77 — economia estimada no mês em relação ao carro */
+  savings?: { moneyCents: number; minutes: number; trips: number };
 }
 
 // ---------- Sprint 2 ----------
@@ -239,6 +264,8 @@ export interface PlanOption {
   distanceM: number;
   tags: PlanTag[];
   legs: (BusLeg | WalkLeg)[];
+  /** US41 — tarifa estimada (centavos) */
+  costCents?: number;
 }
 
 export interface PlanResult {
@@ -341,4 +368,128 @@ export interface LocationShare {
     eta: string | null;
     etaInMin: number | null;
   } | null;
+}
+
+// ---------- Sprint 3 ----------
+
+export interface FareZone {
+  id: number;
+  code: string;
+  name: string;
+  fareCents: number;
+}
+
+export interface DeviceSession {
+  id: string;
+  deviceLabel: string;
+  createdAt: string;
+  lastSeenAt: string;
+  current: boolean;
+}
+
+export interface MfaStatus {
+  enabled: boolean;
+  required: boolean;
+  recoveryCodesLeft: number;
+}
+
+export interface MfaSetup {
+  secret: string;
+  otpauthUrl: string;
+  qrDataUrl: string;
+}
+
+export interface TransportCard {
+  id: string;
+  label: string;
+  numberMasked: string;
+  balanceCents: number;
+  createdAt: string;
+  simulated: boolean;
+}
+
+export interface Suggestion {
+  id: string;
+  protocol: string;
+  category: 'app' | 'line' | 'stop' | 'other';
+  categoryLabel: string;
+  message: string;
+  status: 'received' | 'in_review' | 'done' | 'dismissed';
+  statusLabel: string;
+  createdAt: string;
+  author?: string | null;
+}
+
+export interface PointsInfo {
+  points: number;
+  level: string;
+  nextLevel: string | null;
+  pointsToNext: number;
+  levels: { name: string; min: number }[];
+  rules: { reason: string; label: string; points: number }[];
+  history: { reason: string; label: string; points: number; createdAt: string }[];
+}
+
+export interface RankingEntry {
+  position: number;
+  name: string;
+  points: number;
+  level: string;
+  isMe: boolean;
+}
+
+export type PoiCategory = 'hospital' | 'shopping' | 'school' | 'park' | 'pharmacy' | 'terminal' | 'other';
+export interface Poi {
+  id: number;
+  name: string;
+  category: PoiCategory;
+  lat: number;
+  lng: number;
+  distanceM: number;
+}
+
+export interface EmergencyContact {
+  name: string;
+  phone: string | null;
+  email: string | null;
+}
+
+export interface PlaceSuggestion {
+  stopId: number;
+  name: string;
+  lat: number;
+  lng: number;
+  count: number;
+  lastUsedAt: string;
+}
+
+export interface StopPhoto {
+  id: string;
+  stopId: number;
+  url: string;
+  kind: 'photo' | 'damage';
+  description: string | null;
+  status: 'pending' | 'approved' | 'rejected';
+  mine: boolean;
+  createdAt: string;
+}
+
+export interface CustomRouteStop {
+  id: number;
+  code: string;
+  name: string;
+  lat: number;
+  lng: number;
+}
+export type RouteSegment =
+  | { type: 'bus'; fromStopId: number; toStopId: number; line: { id: number; code: string; name: string; color: string }; rideMin: number; nextDepartures: { at: string; inMin: number }[] }
+  | { type: 'walk'; fromStopId: number; toStopId: number; distanceM: number; durationMin: number; long: boolean };
+export interface CustomRoute {
+  id: string;
+  name: string;
+  stops: CustomRouteStop[];
+  createdAt: string;
+  updatedAt: string;
+  segments?: RouteSegment[];
+  totalMin?: number;
 }

@@ -1,7 +1,10 @@
 import { useMutation } from '@tanstack/react-query';
-import { api, errorText } from './api';
+import type { IconName } from '../components/Icon';
+import { errorText } from './api';
 import { notify } from './dialog';
 import { queryClient } from './query';
+import { sendOrQueue } from './sync-queue';
+import { palette } from './theme';
 import type { LineSummary } from './types';
 
 /** Marca/desmarca a linha em todas as listas já carregadas (resposta imediata na tela). */
@@ -20,8 +23,8 @@ export function useToggleFavorite() {
     mutationFn: async (line: Pick<LineSummary, 'id' | 'isFavorite'>) => {
       const add = !line.isFavorite;
       patchCachedLines(line.id, add);
-      if (add) await api.put(`/me/favorites/${line.id}`);
-      else await api.del(`/me/favorites/${line.id}`);
+      // US54 — sem internet a mudança fica na fila (a tela já mostra) e é enviada quando a conexão voltar
+      await sendOrQueue({ method: add ? 'PUT' : 'DELETE', path: `/me/favorites/${line.id}`, key: `fav-${line.id}` });
     },
     onError: (e, line) => {
       patchCachedLines(line.id, line.isFavorite);
@@ -32,3 +35,7 @@ export function useToggleFavorite() {
       Promise.all([queryClient.invalidateQueries({ queryKey: ['me'] }), queryClient.invalidateQueries({ queryKey: ['lines'] })]),
   });
 }
+
+/** RF47 — ícones permitidos (mesma lista da API) e 8 cores do UI kit. */
+export const FAVORITE_ICONS: IconName[] = ['bus', 'star', 'home', 'work', 'school', 'heart', 'cart', 'hospital', 'park', 'moon', 'bolt', 'flag'];
+export const FAVORITE_COLORS = [palette.blue, palette.blueSoft, palette.green, palette.amber, palette.red, palette.purple, palette.gold, '#16A085'];

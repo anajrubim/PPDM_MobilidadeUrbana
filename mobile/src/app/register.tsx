@@ -6,13 +6,14 @@ import { Brand } from '../components/Brand';
 import { Button, ErrorNote, Field, T } from '../components/ui';
 import { api, ApiError, errorText } from '../lib/api';
 import { useApp } from '../lib/app-state';
-import { theme } from '../lib/theme';
+import { useTheme } from '../lib/theme';
 import type { Session } from '../lib/types';
 import { cleanName, LIMITS, validateRegistration } from '../lib/validation';
 import { useSingleFlight } from '../lib/single-flight';
 
 /** US01 — cadastro com nome, e-mail e senha. */
 export default function Register() {
+  const theme = useTheme();
   const { signIn, user } = useApp();
   const insets = useSafeAreaInsets();
   const [form, setForm] = useState({ name: '', email: '', password: '' });

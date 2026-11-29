@@ -3,29 +3,35 @@ import { useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { Icon } from '../../components/Icon';
 import { TransitMap } from '../../components/map';
-import { AlertBanner, Button, Card, ErrorNote, LineBadge, Loading, Pill, Screen, T } from '../../components/ui';
+import { StopPhotos } from '../../components/StopPhotos';
+import { AlertBanner, Button, Card, Chip, ErrorNote, LineBadge, Loading, Pill, Screen, SpeakButton, T } from '../../components/ui';
+import { arrivalPhrase } from '../../lib/tts';
 import { useApp } from '../../lib/app-state';
 import { etaLabel, SERVICE_LABEL, uniqueAlerts } from '../../lib/format';
 import { useOnline } from '../../lib/network';
+import { filterByServiceType } from '../../lib/offline';
 import { minutesOfDay, offlineArrivals } from '../../lib/schedule';
 import { useNow } from '../../lib/use-now';
 import { distanceM, formatDistance, toLatLng } from '../../lib/geo';
 import { useCurrentLocation } from '../../lib/location';
 import { useApi } from '../../lib/query';
-import { theme } from '../../lib/theme';
-import type { StopDetail } from '../../lib/types';
+import { useTheme } from '../../lib/theme';
+import type { ServiceType, StopDetail } from '../../lib/types';
 
 /**
  * US09 — linhas que passam na parada e horários previstos (próximos e tabela do dia).
  * Sprint 2: previsão com atraso (US16), avisos (US17), alerta de chegada (US18), como chegar (US15), offline (US27).
  */
 export default function StopScreen() {
+  const theme = useTheme();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { user } = useApp();
   const online = useOnline();
   const stop = useApi<StopDetail>(`/stops/${id}`, { refetchInterval: 30_000 });
   const { position } = useCurrentLocation();
   const [open, setOpen] = useState<number | null>(null);
+  // US42 — filtro por tipo de serviço nas linhas do ponto
+  const [types, setTypes] = useState<ServiceType[]>([]);
   const now = useNow();
   const s = stop.data;
   const here = useMemo(() => (s ? toLatLng(s) : null), [s]);
@@ -54,7 +60,19 @@ export default function StopScreen() {
         {s.lines.length} {s.lines.length === 1 ? 'linha passa' : 'linhas passam'} aqui
       </T>
       {s.lines.length === 0 && <T v="small">Nenhuma linha ativa neste ponto.</T>}
-      {s.lines.map((l) => {
+      {new Set(s.lines.map((l) => l.serviceType)).size > 1 && (
+        <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap', marginBottom: 10 }}>
+          {[...new Set(s.lines.map((l) => l.serviceType))].map((t) => (
+            <Chip
+              key={t}
+              label={SERVICE_LABEL[t]}
+              active={types.includes(t)}
+              onPress={() => setTypes((cur) => (cur.includes(t) ? cur.filter((x) => x !== t) : [...cur, t]))}
+            />
+          ))}
+        </View>
+      )}
+      {filterByServiceType(s.lines, types).map((l) => {
         const arrivals = stale ? offlineArrivals(l, l.offsets ?? [], nowMin, 3) : l.arrivals;
         const [first, ...rest] = arrivals;
         const expanded = open === l.id;
@@ -72,10 +90,18 @@ export default function StopScreen() {
                   {l.name}
                 </T>
                 <T v="small">
-                  {rest.length
-                    ? `Depois: ${rest.map((a) => a.at).join(' · ')}`
-                    : `Primeiro ${l.firstDeparture} · último ${l.lastDeparture}`}
+                  {l.inMaintenance
+                    ? 'Em manutenção: sem previsão'
+                    : rest.length
+                      ? `Depois: ${rest.map((a) => a.at).join(' · ')}`
+                      : `Primeiro ${l.firstAtStop ?? l.firstDeparture} · último ${l.lastAtStop ?? l.lastDeparture}`}
                 </T>
+                {/* RF68 — primeiro e último ônibus neste ponto */}
+                {rest.length > 0 && (l.firstAtStop || l.lastAtStop) && (
+                  <T v="caption">
+                    Primeiro {l.firstAtStop ?? '—'} · Último {l.lastAtStop ?? '—'}
+                  </T>
+                )}
               </View>
               <View style={{ alignItems: 'flex-end' }}>
                 <T v="h3" color={first && first.inMin <= 3 ? theme.colors.green : theme.colors.primary}>
@@ -90,6 +116,12 @@ export default function StopScreen() {
               </View>
               <Icon name={expanded ? 'chevrondown' : 'chevron'} size={18} color={theme.colors.textFaint} />
             </Pressable>
+            {/* RF62 — ouvir a previsão */}
+            {first && (
+              <View style={{ flexDirection: 'row', justifyContent: 'flex-end', marginTop: 4 }}>
+                <SpeakButton text={arrivalPhrase(l.code, first.inMin)} size={16} />
+              </View>
+            )}
             {uniqueAlerts(l.alerts).map((a) => (
               <View key={a.id} style={{ marginTop: 10 }}>
                 <AlertBanner kind={a.kind} title={a.title} message={a.message} />
@@ -138,6 +170,7 @@ export default function StopScreen() {
           </Card>
         );
       })}
+      <StopPhotos stopId={s.id} loggedIn={!!user} position={position} />
     </Screen>
   );
 }

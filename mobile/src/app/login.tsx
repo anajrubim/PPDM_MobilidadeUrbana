@@ -1,4 +1,4 @@
-import { Link, Redirect, router } from 'expo-router';
+import { Link, Redirect } from 'expo-router';
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -6,12 +6,14 @@ import { Brand } from '../components/Brand';
 import { Button, ErrorNote, Field, T } from '../components/ui';
 import { api, errorText } from '../lib/api';
 import { useApp } from '../lib/app-state';
-import { theme } from '../lib/theme';
-import type { Session } from '../lib/types';
+import { useTheme } from '../lib/theme';
+import { continueLogin } from '../lib/mfa-flow';
+import type { LoginResult } from '../lib/types';
 import { useSingleFlight } from '../lib/single-flight';
 
 /** US02 — login com e-mail e senha. */
 export default function Login() {
+  const theme = useTheme();
   const { signIn, user } = useApp();
   const insets = useSafeAreaInsets();
   const [email, setEmail] = useState('');
@@ -26,9 +28,9 @@ export default function Login() {
       setBusy(true);
       setError(null);
       try {
-        const r = await api.post<Session>('/auth/login', { email: email.trim(), password });
-        await signIn(r.token, r.user);
-        router.replace('/home');
+        const r = await api.post<LoginResult>('/auth/login', { email: email.trim(), password });
+        // US55 — com 2FA, o código é pedido na tela seguinte
+        await continueLogin(r, signIn, '/home');
       } catch (e) {
         setError(errorText(e));
       } finally {

@@ -5,12 +5,14 @@ import { API_URL } from '../../lib/api';
 import { useApp } from '../../lib/app-state';
 import { ask } from '../../lib/dialog';
 import { initials } from '../../lib/format';
+import { onboarding } from '../../lib/onboarding';
 import { useApi } from '../../lib/query';
-import { theme } from '../../lib/theme';
+import { useTheme } from '../../lib/theme';
 import type { Dashboard } from '../../lib/types';
 
-/** Perfil: dados da conta, atalho para editar nome e senha (US04) e sair. */
+/** Perfil: conta (US04), preferências (US54), segurança (US55), carteira, pontos, sugestões, painel admin e sair. */
 export default function Profile() {
+  const theme = useTheme();
   const { user, signOut } = useApp();
   const dash = useApi<Dashboard>('/me/dashboard');
 
@@ -88,6 +90,26 @@ export default function Profile() {
           <Row icon="share" title="Compartilhar localização" subtitle="Envie sua posição ou rota para um contato" onPress={() => router.push('/share')} />
           <Divider />
           <Row icon="wifioff" title="Usar sem internet" subtitle="Baixar linhas e horários · mapa salvo" onPress={() => router.push('/offline')} />
+          <Divider />
+          <Row icon="route" title="Minhas rotas" subtitle="Monte trajetos com as paradas que você usa" onPress={() => router.push('/routes')} />
+          <Divider />
+          <Row icon="qr" title="Ler QR Code do ponto" subtitle="Abre o ponto direto pela câmera" onPress={() => router.push('/scan')} />
+          <Divider />
+          <Row icon="building" title="Lugares perto de mim" subtitle="Hospitais, escolas, parques e mais" onPress={() => router.push('/places')} />
+        </Card>
+
+        <SectionTitle>Carteira e comunidade</SectionTitle>
+        <Card style={{ paddingVertical: 4 }}>
+          <Row icon="card" title="Cartões de transporte" subtitle="Saldo e recarga (simulada)" onPress={() => router.push('/cards')} />
+          <Divider />
+          <Row
+            icon="trophy"
+            title="Meus pontos"
+            subtitle={user?.points != null ? `${user.points} pontos` : 'Níveis, histórico e ranking'}
+            onPress={() => router.push('/points')}
+          />
+          <Divider />
+          <Row icon="lightbulb" title="Sugestões" subtitle="Envie ideias e acompanhe o protocolo" onPress={() => router.push('/suggestions')} />
         </Card>
 
         <SectionTitle>Conta</SectionTitle>
@@ -102,13 +124,40 @@ export default function Profile() {
           <Row icon="mail" title="E-mail" subtitle={user?.email} />
           <Divider />
           <Row icon="clock" title="Conta criada em" subtitle={user ? new Date(user.createdAt).toLocaleDateString('pt-BR') : ''} />
+          <Divider />
+          <Row icon="sliders" title="Preferências" subtitle="Tema, unidades, mapa, economia de dados" onPress={() => router.push('/preferences')} />
+          <Divider />
+          <Row
+            icon="lock"
+            title="Segurança"
+            subtitle={user?.mfaEnabled ? 'Verificação em 2 etapas ativa · aparelhos' : 'Verificação em 2 etapas · aparelhos conectados'}
+            onPress={() => router.push('/security')}
+          />
+          <Divider />
+          <Row icon="phone" title="Contato de emergência" subtitle="Para o botão de emergência na viagem" onPress={() => router.push('/emergency')} />
+          {user?.role === 'admin' && (
+            <>
+              <Divider />
+              <Row icon="bars" title="Painel administrativo" subtitle="Linhas, importação, relatórios e moderação" onPress={() => router.push('/admin')} />
+            </>
+          )}
         </Card>
 
         <SectionTitle>Sobre</SectionTitle>
         <Card style={{ paddingVertical: 4 }}>
           <Row icon="shield" title="Conexão" subtitle={`API: ${API_URL}`} />
           <Divider />
-          <Row icon="file" title="Versão" subtitle="0.2.0 — Sprint 2" />
+          <Row
+            icon="play"
+            title="Ver tutorial"
+            subtitle="Rever as telas de boas-vindas"
+            onPress={() => {
+              onboarding.reset();
+              router.push('/onboarding');
+            }}
+          />
+          <Divider />
+          <Row icon="file" title="Versão" subtitle="1.0.0 — Sprint 3" />
         </Card>
 
         <Pressable accessibilityRole="button" onPress={logout} style={{ padding: 18, alignItems: 'center' }}>

@@ -73,6 +73,18 @@ export function searchLinesOffline(all: LineSummary[] | undefined, q: string, se
     .sort((a, b) => rank(a) - rank(b) || a.code.localeCompare(b.code, 'pt-BR', { numeric: true }));
 }
 
+/**
+ * US42 — filtro por tipo de serviço feito no aparelho (vale offline): tipos combináveis entre si (nenhum = todos)
+ * e com "só favoritas"; aplicado depois da busca por texto.
+ */
+export function filterByServiceType<L extends { serviceType: string; isFavorite?: boolean }>(
+  lines: readonly L[],
+  types: readonly string[],
+  onlyFavorites = false,
+): L[] {
+  return lines.filter((l) => (!onlyFavorites || !!l.isFavorite) && (types.length === 0 || types.includes(l.serviceType)));
+}
+
 /** Paradas no aparelho (offline): filtra por nome/código e ordena por nome, distância ou nº de linhas. */
 export function searchStopsOffline(
   all: StopSummary[] | undefined,

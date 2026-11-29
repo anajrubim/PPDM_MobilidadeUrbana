@@ -9,7 +9,7 @@ import { ask, notify } from '../lib/dialog';
 import { dayLabel, minutesLabel } from '../lib/format';
 import { formatDistance } from '../lib/geo';
 import { queryClient } from '../lib/query';
-import { theme } from '../lib/theme';
+import { useTheme } from '../lib/theme';
 import type { Trip, TripsPage } from '../lib/types';
 
 type Kind = 'all' | 'completed' | 'planned';
@@ -24,6 +24,7 @@ function daysAgo(n: number): string {
 
 /** US19 — histórico de viagens planejadas e realizadas, com filtro, resumo e paginação. */
 export default function History() {
+  const theme = useTheme();
   const [kind, setKind] = useState<Kind>('all');
   const [period, setPeriod] = useState<Period>(30);
   const params = new URLSearchParams({ limit: String(PAGE) });

@@ -1,15 +1,17 @@
+import { SAVER_LIVE_MS, useDataSaver } from '../../lib/data-saver';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { Icon } from '../../components/Icon';
 import { TransitMap, type MapPoint } from '../../components/map';
-import { AlertBanner, Button, Card, Chip, ErrorNote, LineBadge, Loading, Pill, Screen, T } from '../../components/ui';
+import { AlertBanner, Button, Card, Chip, ErrorNote, LineBadge, Loading, Pill, Screen, SpeakButton, T } from '../../components/ui';
 import { countdown, delayLabel, etaLabel, uniqueAlerts } from '../../lib/format';
 import { toLatLng } from '../../lib/geo';
 import { useCurrentLocation } from '../../lib/location';
 import { useOnline } from '../../lib/network';
 import { useApi } from '../../lib/query';
-import { theme } from '../../lib/theme';
+import { useTheme } from '../../lib/theme';
+import { arrivalPhrase } from '../../lib/tts';
 import { useNow } from '../../lib/use-now';
 import type { LineDetail, LiveLine } from '../../lib/types';
 
@@ -18,6 +20,8 @@ export const LIVE_REFRESH_MS = 5_000;
 
 /** US16 — acompanhar os ônibus da linha em tempo real e quanto falta para chegar no ponto escolhido. */
 export default function LiveBus() {
+  const theme = useTheme();
+  const saver = useDataSaver();
   const { lineId, stopId: stopParam } = useLocalSearchParams<{ lineId: string; stopId?: string }>();
   const online = useOnline();
   const { position } = useCurrentLocation({ watch: true });
@@ -71,7 +75,7 @@ export default function LiveBus() {
       label: `Saiu ${b.departedAt} · ${delayLabel(b.delayMin)}${b.nextStop ? ` · próxima: ${b.nextStop.name}` : ''}`,
     }));
     return [...stops, ...buses];
-  }, [l, v, stopId]);
+  }, [l, v, stopId, theme.colors.amberDeep, theme.colors.green, theme.colors.red]);
 
   if (!l) return <Screen title="Ao vivo">{line.isLoading ? <Loading /> : <ErrorNote message="Linha não encontrada ou sem conexão." onRetry={() => void line.refetch()} />}</Screen>;
 
@@ -107,7 +111,11 @@ export default function LiveBus() {
       {uniqueAlerts(v?.alerts).map((a) => <View key={a.id} style={{ marginTop: 10 }}><AlertBanner kind={a.kind} title={a.kind === 'detour' ? `Rota alterada: ${a.title}` : a.title} message={a.message} /></View>)}
 
       <Card style={{ marginTop: 12 }}>
-        <T v="caption">PRÓXIMO ÔNIBUS EM</T>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+          <T v="caption">PRÓXIMO ÔNIBUS EM</T>
+          {/* RF62 — ouvir a contagem do "Ao vivo" */}
+          <SpeakButton text={`${arrivalPhrase(l.code, next?.inMin)}${stop ? ` Ponto ${stop.name}.` : ''}`} />
+        </View>
         <T
           v="h1"
           color={theme.colors.blueDeep}
@@ -175,7 +183,7 @@ export default function LiveBus() {
       <View style={{ flexDirection: 'row', gap: 8, marginTop: 14, alignItems: 'center' }}>
         <LineBadge code={l.code} color={l.color} size="sm" />
         <T v="caption" style={{ flex: 1 }}>
-          Posição simulada a partir da programação e atualizada a cada {LIVE_REFRESH_MS / 1000} s.
+          Posição simulada a partir da programação e atualizada a cada {(saver ? SAVER_LIVE_MS : LIVE_REFRESH_MS) / 1000} s{saver ? ' (economia de dados)' : ''}.
         </T>
       </View>
     </Screen>

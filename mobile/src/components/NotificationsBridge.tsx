@@ -1,3 +1,4 @@
+import { SAVER_OTHER_MS, useDataSaver } from '../lib/data-saver';
 import type { NotificationResponse } from 'expo-notifications';
 import { router } from 'expo-router';
 import { useEffect, useRef } from 'react';
@@ -19,6 +20,7 @@ export const POLL_MS = 20_000;
  * de localização atualizados (US29). Não desenha nada.
  */
 export function NotificationsBridge() {
+  const saver = useDataSaver();
   const { user } = useApp();
   const userId = user?.id ?? null;
   useShareUpdater(!!user);
@@ -82,7 +84,7 @@ export function NotificationsBridge() {
       void registerPushToken();
       await poll();
     })();
-    const timer = setInterval(() => void poll(), POLL_MS);
+    const timer = setInterval(() => void poll(), saver ? SAVER_OTHER_MS : POLL_MS);
     const sub = AppState.addEventListener('change', (s) => {
       if (s === 'active') void poll();
     });
@@ -92,7 +94,7 @@ export function NotificationsBridge() {
       sub.remove();
     };
     // Só a troca de conta reinicia (editar o nome não)
-  }, [userId]);
+  }, [userId, saver]);
 
   // Toque na notificação → abre a linha, o ponto ou o histórico
   const userRef = useRef(userId);
