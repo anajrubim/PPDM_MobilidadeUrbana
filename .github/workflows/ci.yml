@@ -24,7 +24,7 @@ env:
 jobs:
   backend:
     name: API — lint, tipos, testes e build
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     services:
       postgres:
         image: postgres:16-alpine
@@ -75,7 +75,7 @@ jobs:
 
   mobile:
     name: App — lint, tipos, testes e build web
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     defaults:
       run:
         working-directory: mobile
@@ -102,7 +102,7 @@ jobs:
   e2e:
     name: Ponta a ponta (Playwright)
     needs: [backend, mobile]
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     services:
       postgres:
         image: postgres:16-alpine
@@ -154,7 +154,7 @@ jobs:
     name: Publica imagem da API (GHCR)
     if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
     needs: [backend, mobile, e2e]
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     permissions:
       contents: read
       packages: write
@@ -181,7 +181,7 @@ jobs:
   deploy:
     name: Deploy no servidor
     needs: publish
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     environment: producao
     env:
       HAS_SERVER: ${{ secrets.DEPLOY_HOST != '' }}
