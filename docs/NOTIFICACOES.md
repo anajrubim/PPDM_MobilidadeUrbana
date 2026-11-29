@@ -24,3 +24,14 @@ Com a API rodando: **http://localhost:3333/dev/simular** → escolha a linha (ex
 4. Na API: `PUSH_PROVIDER=expo` (e `EXPO_ACCESS_TOKEN`, se o projeto exigir).
 
 O app passa a registrar o token do aparelho (`PUT /me/devices`) e a API envia o push a cada notificação criada.
+
+## Sprint 3
+- **Comunicados (US37):** o admin escolhe o público (todos, quem usa uma linha ou quem está numa região), vê antes
+  quantas pessoas vão receber (`/admin/announcements/preview`) e envia; cada pessoa recebe uma notificação só.
+- **Manutenções programadas (US38):** ao criar ou alterar, quem tem a linha nos favoritos, alertas ou rotas
+  personalizadas é avisado; o monitor lembra no início da manutenção.
+- **Resumo diário (RF48):** uma vez por dia, no horário escolhido nas preferências, um resumo das linhas favoritas
+  (avisos, atrasos do dia anterior e manutenções próximas). Desligado por padrão.
+- **Viagem ativa (US51, US53):** "desça no próximo ponto" e "você saiu da rota" são avisos locais do aparelho (funcionam
+  sem internet), com voz quando a opção está ligada.
+- **Economia de dados (US43):** com a opção ligada, o app busca notificações a cada 60 s em vez de 20 s.

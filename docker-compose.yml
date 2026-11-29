@@ -43,6 +43,11 @@ services:
       EXPO_ACCESS_TOKEN: ${EXPO_ACCESS_TOKEN:-}
       SMTP_URL: ${SMTP_URL:-}
       CORS_ORIGINS: ${CORS_ORIGINS:-*}
+      # Sprint 3 — obrigatórios em produção (a API recusa subir sem eles): cifra do 2FA e HMAC do número do cartão
+      MFA_ENC_KEY: ${MFA_ENC_KEY:-}
+      CARD_HASH_KEY: ${CARD_HASH_KEY:-}
+      # US48 — fotos dos pontos (volume "uploads", incluído no backup)
+      UPLOAD_DIR: /app/uploads
       # US13 — HTTPS no próprio Node: certificado montado em /app/certs (use o seu, ex.: Let's Encrypt)
       # A API recebe as conexões direto (sem proxy na frente); com Nginx/Caddy, use TRUST_PROXY=1
       TRUST_PROXY: ${TRUST_PROXY:-0}
@@ -56,6 +61,13 @@ services:
       - "${HTTPS_PUBLIC_PORT:-443}:3443"
     volumes:
       - ${TLS_DIR:-./backend/certs}:/app/certs:ro
+      - uploads:/app/uploads
+    # RNF3 — reinício automático quando a API para de responder
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:3333/api/v1/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
 
   # US30 — backup completo do banco a cada 24 h, com verificação e retenção (infra/backup/backup.sh).
   # BACKUP_DIR deve apontar para o servidor secundário (pasta de rede montada: NFS/SMB) — ver docs/BACKUP.md.
@@ -78,6 +90,8 @@ services:
     volumes:
       - ./infra/backup/backup.sh:/backup.sh:ro
       - ${BACKUP_DIR:-./backups}:/backups
+      - uploads:/uploads:ro
 
 volumes:
   pgdata:
+  uploads:

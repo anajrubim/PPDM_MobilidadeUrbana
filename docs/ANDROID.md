@@ -35,7 +35,7 @@ Faz tudo em sequência: sobe banco + API (se ainda não estiverem no ar), compil
 (5 a 20 min na primeira vez, ~1 min depois), liga o primeiro emulador do Device Manager, instala, dá a permissão de
 localização, coloca o GPS do emulador no centro da rede de demonstração e abre o app. Registro em `android.log`.
 
-O APK fica em **`apk/mobilidade-urbana-sprint02.apk`** — dá para arrastar para qualquer emulador.
+O APK fica em **`apk/mobilidade-urbana-1.0.0.apk`** — dá para arrastar para qualquer emulador.
 
 | Comando | O que faz |
 |---|---|
