@@ -145,7 +145,11 @@ test('US23/US25 — denunciar com protocolo; US24 — ver e apoiar denúncias de
   // Outra pessoa vê (sem saber quem foi) e confirma
   const other = await createUser(request, 'Olga Outra');
   await page.getByRole('button', { name: 'Voltar' }).filter({ visible: true }).first().click().catch(() => undefined);
-  await page.evaluate(() => localStorage.clear());
+  // Limpa a sessão do aparelho, mantendo só a marca do tutorial já visto (US56)
+  await page.evaluate(() => {
+    localStorage.clear();
+    localStorage.setItem('dmr.onboarded', '1');
+  });
   await login(page, other.email, other.password);
   await page.goto(`/lines/${id}/reports`);
   const card = visible(page.getByText(text));
@@ -154,8 +158,9 @@ test('US23/US25 — denunciar com protocolo; US24 — ver e apoiar denúncias de
   await expect(visible(page.getByText('Você também relatou')).first()).toBeVisible();
 });
 
-test('US29 — compartilhar localização: link público mostra a posição', async ({ page, request, context }) => {
-  await context.grantPermissions(['geolocation', 'clipboard-read', 'clipboard-write']);
+test('US29 — compartilhar localização: link público mostra a posição', async ({ page, request, context, browserName }) => {
+  // O WebKit do Playwright não tem as permissões de área de transferência (o app mostra o link sem copiar)
+  await context.grantPermissions(browserName === 'chromium' ? ['geolocation', 'clipboard-read', 'clipboard-write'] : ['geolocation']);
   const u = await createUser(request, 'Sara Compartilha');
   await login(page, u.email, u.password);
   const id = await lineId(request, '175');
