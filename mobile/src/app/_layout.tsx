@@ -1,4 +1,11 @@
-import { Manrope_400Regular, Manrope_500Medium, Manrope_600SemiBold, Manrope_700Bold, Manrope_800ExtraBold, useFonts } from '@expo-google-fonts/manrope';
+import {
+  Manrope_400Regular,
+  Manrope_500Medium,
+  Manrope_600SemiBold,
+  Manrope_700Bold,
+  Manrope_800ExtraBold,
+  useFonts,
+} from '@expo-google-fonts/manrope';
 import { router, Stack, useSegments } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
@@ -17,7 +24,22 @@ import { useTheme } from '../lib/theme';
 void SplashScreen.preventAutoHideAsync().catch(() => undefined);
 
 /** Telas abertas sem login (o link público de compartilhamento é da API, não do app). */
-const PUBLIC_ROUTES = new Set(['login', 'login-mfa', 'register', 'forgot-password', 'reset-password', 'plan', 'lines', 'stops', 'live', 'p', 'scan', 'onboarding', 'admin', '+not-found']);
+const PUBLIC_ROUTES = new Set([
+  'login',
+  'login-mfa',
+  'register',
+  'forgot-password',
+  'reset-password',
+  'plan',
+  'lines',
+  'stops',
+  'live',
+  'p',
+  'scan',
+  'onboarding',
+  'admin',
+  '+not-found',
+]);
 
 function Navigator() {
   const theme = useTheme();

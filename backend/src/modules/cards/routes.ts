@@ -103,7 +103,11 @@ export function cardRoutes(deps: Deps): Router {
       [id, userId, amountCents],
     );
     if (!rows[0]) throw notFound('Cartão');
-    void audit(db, { actorId: userId, action: 'card.recharged_simulated', entity: 'card', entityId: id, details: { amountCents }, ip: clientIp(req) }, logger);
+    void audit(
+      db,
+      { actorId: userId, action: 'card.recharged_simulated', entity: 'card', entityId: id, details: { amountCents }, ip: clientIp(req) },
+      logger,
+    );
     res.json({ data: dto(rows[0]) });
   });
 

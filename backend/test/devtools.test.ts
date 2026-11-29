@@ -10,11 +10,18 @@ const api = () => request(ctx.app);
 describe('ferramentas de desenvolvimento (US17)', () => {
   it('cria aviso de atraso e notifica quem tem a linha favorita', async () => {
     const { token } = await registerAndLogin(ctx);
-    await api().put(`/api/v1/me/favorites/${await lineId(ctx, '232')}`).set(auth(token)).expect(200);
+    await api()
+      .put(`/api/v1/me/favorites/${await lineId(ctx, '232')}`)
+      .set(auth(token))
+      .expect(200);
     const res = await api().post('/api/v1/dev/alerts').send({ lineCode: '232', kind: 'delay', extraDelayMin: 12 }).expect(201);
     expect(res.body.data.alert).toMatchObject({ kind: 'delay', extraDelayMin: 12, title: 'Trânsito intenso' });
     expect(res.body.data.notificationsCreated.serviceAlerts).toBe(1);
-    const line = (await api().get(`/api/v1/lines/${await lineId(ctx, '232')}`).expect(200)).body.data;
+    const line = (
+      await api()
+        .get(`/api/v1/lines/${await lineId(ctx, '232')}`)
+        .expect(200)
+    ).body.data;
     expect(line.alerts[0]).toMatchObject({ active: true, extraDelayMin: 12 });
     await api().post('/api/v1/dev/alerts').send({ lineCode: 'XYZ' }).expect(404);
     await api().post('/api/v1/dev/monitor/tick').expect(200);
@@ -24,7 +31,11 @@ describe('ferramentas de desenvolvimento (US17)', () => {
     const page = await api().get('/dev/simular').expect(200);
     expect(page.text).toContain('<form method="post" action="/dev/simular">');
     expect(page.text).toContain('175 · Terminal → Vila Ema');
-    const sent = await api().post('/dev/simular').type('form').send({ lineCode: '08', kind: 'detour', startsInMin: '0', durationMin: '30' }).expect(200);
+    const sent = await api()
+      .post('/dev/simular')
+      .type('form')
+      .send({ lineCode: '08', kind: 'detour', startsInMin: '0', durationMin: '30' })
+      .expect(200);
     expect(sent.text).toContain('Aviso criado na linha 08');
   });
 

@@ -43,14 +43,24 @@ describe('US16 — ônibus em tempo real', () => {
     const res = await api().get(`/api/v1/lines/${id}/vehicles?stopId=${stop.id}`).expect(200);
     expect(res.body.data.stop).toMatchObject({ id: stop.id, name: stop.name });
     expect(res.body.data.stop.arrivals.length).toBe(3);
-    expect(res.body.data.stop.arrivals[0]).toMatchObject({ inMin: expect.any(Number), at: expect.stringMatching(/^\d\d:\d\d$/), live: expect.any(Boolean) });
-    const other = (await api().get(`/api/v1/lines/${await lineId(ctx, 'E50')}`).expect(200)).body.data.stops.at(-1);
+    expect(res.body.data.stop.arrivals[0]).toMatchObject({
+      inMin: expect.any(Number),
+      at: expect.stringMatching(/^\d\d:\d\d$/),
+      live: expect.any(Boolean),
+    });
+    const other = (
+      await api()
+        .get(`/api/v1/lines/${await lineId(ctx, 'E50')}`)
+        .expect(200)
+    ).body.data.stops.at(-1);
     await api().get(`/api/v1/lines/${id}/vehicles?stopId=${other.id}`).expect(404);
     await api().get('/api/v1/lines/99999/vehicles').expect(404);
   });
 
   it('linha inativa não tem ônibus', async () => {
-    const res = await api().get(`/api/v1/lines/${await lineId(ctx, '014')}/vehicles`).expect(200);
+    const res = await api()
+      .get(`/api/v1/lines/${await lineId(ctx, '014')}/vehicles`)
+      .expect(200);
     expect(res.body.data.vehicles).toEqual([]);
   });
 
@@ -85,9 +95,7 @@ describe('US17 — avisos de serviço (atraso anunciado e mudança de itinerári
     ctx.app.services.alerts.invalidate();
 
     const line = (await api().get(`/api/v1/lines/${id}`).expect(200)).body.data;
-    expect(line.alerts).toEqual([
-      expect.objectContaining({ kind: 'delay', title: 'Trânsito intenso', extraDelayMin: 10, active: true }),
-    ]);
+    expect(line.alerts).toEqual([expect.objectContaining({ kind: 'delay', title: 'Trânsito intenso', extraDelayMin: 10, active: true })]);
     // Com 10 min de atraso anunciado, o ônibus das 08:54 ainda não saiu do terminal: previsto 09:04
     expect(line.stops[0].nextArrival).toMatchObject({ scheduledAt: '08:54', at: '09:04', delayMin: 10, live: false });
 
@@ -109,7 +117,14 @@ describe('US17 — avisos de serviço (atraso anunciado e mudança de itinerári
       startsAt: minutes(24 * 60),
       endsAt: minutes(30 * 60),
     });
-    await insertServiceAlert(ctx.deps.db, { lineId: id, kind: 'delay', title: 'Velho', message: 'x', startsAt: minutes(-120), endsAt: minutes(-60) });
+    await insertServiceAlert(ctx.deps.db, {
+      lineId: id,
+      kind: 'delay',
+      title: 'Velho',
+      message: 'x',
+      startsAt: minutes(-120),
+      endsAt: minutes(-60),
+    });
     ctx.app.services.alerts.invalidate();
     const line = (await api().get(`/api/v1/lines/${id}`).expect(200)).body.data;
     expect(line.alerts).toEqual([expect.objectContaining({ title: 'Desvio sábado', active: false })]);

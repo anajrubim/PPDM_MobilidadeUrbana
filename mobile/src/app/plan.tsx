@@ -30,13 +30,22 @@ const WHEN = [
 const isoIn = (minutes: number) => new Date(Date.now() + minutes * 60_000).toISOString();
 
 function placeQuery(side: 'from' | 'to', p: PlanPlace) {
-  return p.stopId != null ? `${side}StopId=${p.stopId}` : `${side}Lat=${p.lat.toFixed(5)}&${side}Lng=${p.lng.toFixed(5)}&${side}Label=${encodeURIComponent(p.name)}`;
+  return p.stopId != null
+    ? `${side}StopId=${p.stopId}`
+    : `${side}Lat=${p.lat.toFixed(5)}&${side}Lng=${p.lng.toFixed(5)}&${side}Label=${encodeURIComponent(p.name)}`;
 }
 
 /** US15 — planejar viagem com baldeação; US26 — tempo estimado de cada opção. */
 export default function Plan() {
   const theme = useTheme();
-  const params = useLocalSearchParams<{ toStopId?: string; fromStopId?: string; toLat?: string; toLng?: string; toLabel?: string; toQuery?: string }>();
+  const params = useLocalSearchParams<{
+    toStopId?: string;
+    fromStopId?: string;
+    toLat?: string;
+    toLng?: string;
+    toLabel?: string;
+    toQuery?: string;
+  }>();
   const { user } = useApp();
   const { prefs } = usePreferences();
   const online = useOnline();
@@ -68,7 +77,8 @@ export default function Plan() {
   };
   // US41 — "minha zona" entra quando não há localização (a tarifa usa a maior zona da viagem)
   const zone = !position && prefs.fareZoneId ? `&zoneId=${prefs.fareZoneId}` : '';
-  const path = from && to ? `/plan?${placeQuery('from', from)}&${placeQuery('to', to)}${at ? `&at=${encodeURIComponent(at)}` : ''}${zone}` : null;
+  const path =
+    from && to ? `/plan?${placeQuery('from', from)}&${placeQuery('to', to)}${at ? `&at=${encodeURIComponent(at)}` : ''}${zone}` : null;
   const plan = useApi<PlanResult>(path);
   const options = plan.data?.options ?? [];
 
@@ -85,28 +95,56 @@ export default function Plan() {
           <View style={{ flex: 1 }}>
             <PlacePicker label="Origem" value={from} onChange={setFrom} here={position} dot="fill" />
             <Divider />
-            <PlacePicker label="Destino" value={to} onChange={setTo} here={position} dot="ring" autoFocus={!params.toStopId && !toCoord} initialText={params.toQuery} />
+            <PlacePicker
+              label="Destino"
+              value={to}
+              onChange={setTo}
+              here={position}
+              dot="ring"
+              autoFocus={!params.toStopId && !toCoord}
+              initialText={params.toQuery}
+            />
           </View>
-          <Pressable accessibilityRole="button" accessibilityLabel="Inverter origem e destino" hitSlop={8} onPress={swap} style={{ padding: 8 }}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Inverter origem e destino"
+            hitSlop={8}
+            onPress={swap}
+            style={{ padding: 8 }}
+          >
             <Icon name="refresh" size={20} color={theme.colors.primary} />
           </Pressable>
         </View>
       </Card>
       <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap', marginBottom: 14 }}>
         {WHEN.map((w) => (
-          <Chip key={w.key} label={w.label} icon={w.key === 0 ? 'clock' : undefined} active={when === w.key} onPress={() => chooseWhen(w.key)} />
+          <Chip
+            key={w.key}
+            label={w.label}
+            icon={w.key === 0 ? 'clock' : undefined}
+            active={when === w.key}
+            onPress={() => chooseWhen(w.key)}
+          />
         ))}
       </View>
 
       {!online && <ErrorNote message="Sem conexão: o planejamento precisa da internet para calcular as rotas." />}
       {!from || !to ? (
-        <Empty icon="route" title="Para onde vamos?" text="Escolha a origem e o destino para ver as opções de ônibus, com baldeação, caminhada e horário de chegada." />
+        <Empty
+          icon="route"
+          title="Para onde vamos?"
+          text="Escolha a origem e o destino para ver as opções de ônibus, com baldeação, caminhada e horário de chegada."
+        />
       ) : plan.isLoading ? (
         <Loading label="Calculando rotas…" />
       ) : plan.error && !plan.data ? (
         <ErrorNote message={errorText(plan.error)} onRetry={() => void plan.refetch()} />
       ) : options.length === 0 ? (
-        <Empty icon="bus" title="Nenhuma rota encontrada" text="Não há ônibus ligando esses lugares neste horário. Tente outro horário ou um ponto próximo." />
+        <Empty
+          icon="bus"
+          title="Nenhuma rota encontrada"
+          text="Não há ônibus ligando esses lugares neste horário. Tente outro horário ou um ponto próximo."
+        />
       ) : (
         <>
           <T v="label" style={{ marginBottom: 10 }}>
@@ -183,8 +221,20 @@ function OptionCard({
     () =>
       open
         ? bus.flatMap((l, i) => [
-            { id: `f${i}-${l.from.id}`, coord: toLatLng(l.from), kind: 'highlight' as const, label: `Embarque ${l.line.code}: ${l.from.name}`, color: l.line.color },
-            { id: `t${i}-${l.to.id}`, coord: toLatLng(l.to), kind: 'stop' as const, label: `Desembarque: ${l.to.name}`, color: l.line.color },
+            {
+              id: `f${i}-${l.from.id}`,
+              coord: toLatLng(l.from),
+              kind: 'highlight' as const,
+              label: `Embarque ${l.line.code}: ${l.from.name}`,
+              color: l.line.color,
+            },
+            {
+              id: `t${i}-${l.to.id}`,
+              coord: toLatLng(l.to),
+              kind: 'stop' as const,
+              label: `Desembarque: ${l.to.name}`,
+              color: l.line.color,
+            },
           ])
         : [],
     [open, bus],
@@ -210,9 +260,7 @@ function OptionCard({
 
   const tag = o.tags.find((t) => t !== 'later') ?? o.tags[0];
   return (
-    <Card
-      style={{ marginBottom: 10, ...(best ? { borderColor: theme.colors.primary, backgroundColor: theme.colors.tint } : null) }}
-    >
+    <Card style={{ marginBottom: 10, ...(best ? { borderColor: theme.colors.primary, backgroundColor: theme.colors.tint } : null) }}>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={open ? 'Fechar detalhes' : 'Ver detalhes da opção'}
@@ -231,8 +279,14 @@ function OptionCard({
         </View>
         <Steps o={o} />
         <T v="small">
-          {isTomorrow(o.departAt) ? 'Amanhã · ' : ''}Sair às <T v="small" color={theme.colors.text} style={{ fontFamily: theme.font.bold }}>{o.departAt}</T> · chegar às{' '}
-          <T v="small" color={theme.colors.text} style={{ fontFamily: theme.font.bold }}>{o.arriveAt}</T>
+          {isTomorrow(o.departAt) ? 'Amanhã · ' : ''}Sair às{' '}
+          <T v="small" color={theme.colors.text} style={{ fontFamily: theme.font.bold }}>
+            {o.departAt}
+          </T>{' '}
+          · chegar às{' '}
+          <T v="small" color={theme.colors.text} style={{ fontFamily: theme.font.bold }}>
+            {o.arriveAt}
+          </T>
           {o.walkM > 0 ? ` · ${formatDistance(o.walkM)} a pé` : ''}
           {o.costCents != null && o.costCents > 0 ? ` · ${formatMoney(o.costCents)}` : ''}
         </T>
@@ -300,7 +354,14 @@ function OptionCard({
               />
             )}
             {loggedIn && bus.length > 0 && !saved && (
-              <Button title="Salvar no histórico" icon="history" variant="secondary" onPress={save} loading={busy} style={{ flexGrow: 1 }} />
+              <Button
+                title="Salvar no histórico"
+                icon="history"
+                variant="secondary"
+                onPress={save}
+                loading={busy}
+                style={{ flexGrow: 1 }}
+              />
             )}
             {loggedIn && bus.at(-1) && (
               <Button

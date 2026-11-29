@@ -99,5 +99,7 @@ const counts = await db.query<{ lines: number; stops: number }>(
 );
 console.log(`Seed concluído: ${counts.rows[0]!.lines} linhas, ${counts.rows[0]!.stops} paradas.`);
 console.log(`  Usuária de demonstração: ${email} / Senha@123`);
-console.log(`  Admin de demonstração: ${DEMO_ADMIN.email} / ${DEMO_ADMIN.password} (2FA: segredo ${DEMO_ADMIN.totpSecret}; "npm run totp" mostra o código)`);
+console.log(
+  `  Admin de demonstração: ${DEMO_ADMIN.email} / ${DEMO_ADMIN.password} (2FA: segredo ${DEMO_ADMIN.totpSecret}; "npm run totp" mostra o código)`,
+);
 await db.end();

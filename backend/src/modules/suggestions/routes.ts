@@ -12,7 +12,12 @@ import { notify } from '../notifications/service.js';
 export const SUGGESTION_CATEGORIES = ['app', 'line', 'stop', 'other'] as const;
 export const SUGGESTION_STATUS = ['received', 'in_review', 'done', 'dismissed'] as const;
 export const SUGGESTION_CATEGORY_LABEL = { app: 'Aplicativo', line: 'Linha', stop: 'Ponto de parada', other: 'Outro' } as const;
-export const SUGGESTION_STATUS_LABEL = { received: 'Recebida', in_review: 'Em análise', done: 'Implementada', dismissed: 'Arquivada' } as const;
+export const SUGGESTION_STATUS_LABEL = {
+  received: 'Recebida',
+  in_review: 'Em análise',
+  done: 'Implementada',
+  dismissed: 'Arquivada',
+} as const;
 export const MAX_SUGGESTIONS_PER_DAY = 10;
 
 export interface SuggestionRow {

@@ -482,7 +482,14 @@ export interface CustomRouteStop {
   lng: number;
 }
 export type RouteSegment =
-  | { type: 'bus'; fromStopId: number; toStopId: number; line: { id: number; code: string; name: string; color: string }; rideMin: number; nextDepartures: { at: string; inMin: number }[] }
+  | {
+      type: 'bus';
+      fromStopId: number;
+      toStopId: number;
+      line: { id: number; code: string; name: string; color: string };
+      rideMin: number;
+      nextDepartures: { at: string; inMin: number }[];
+    }
   | { type: 'walk'; fromStopId: number; toStopId: number; distanceM: number; durationMin: number; long: boolean };
 export interface CustomRoute {
   id: string;

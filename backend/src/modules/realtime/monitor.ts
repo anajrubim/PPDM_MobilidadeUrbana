@@ -13,7 +13,12 @@ export const DELAY_THRESHOLD_MIN = 5;
 /** Avisos de itinerário são enviados até 12 h antes de começarem. */
 const ALERT_LEAD_MS = 12 * 60 * 60 * 1000;
 
-const KIND_LABEL = { delay: 'Atraso', detour: 'Mudança de itinerário', suspension: 'Linha suspensa', maintenance: 'Manutenção programada' } as const;
+const KIND_LABEL = {
+  delay: 'Atraso',
+  detour: 'Mudança de itinerário',
+  suspension: 'Linha suspensa',
+  maintenance: 'Manutenção programada',
+} as const;
 
 /** Dentro da janela [início, fim) do alerta? Janela que vira a meia-noite (22:00–02:00) também vale. */
 export function inWindow(nowMin: number, start: string | null, end: string | null): boolean {
@@ -187,7 +192,9 @@ export class Monitor {
       `UPDATE location_shares SET lat = NULL, lng = NULL WHERE lat IS NOT NULL AND (stopped_at IS NOT NULL OR expires_at <= $1)`,
       [now],
     );
-    await this.db.query(`DELETE FROM location_shares WHERE COALESCE(stopped_at, expires_at) < $1::timestamptz - interval '24 hours'`, [now]);
+    await this.db.query(`DELETE FROM location_shares WHERE COALESCE(stopped_at, expires_at) < $1::timestamptz - interval '24 hours'`, [
+      now,
+    ]);
     if (result.serviceAlerts + result.delays + result.proximity + result.dailySummaries > 0) {
       this.logger?.debug({ ...result, at: formatHHMM(c.nowMin) }, 'monitor: notificações geradas');
     }
@@ -195,7 +202,13 @@ export class Monitor {
   }
 
   /** Uma notificação por dia: avisos das favoritas, próximos horários e viagens de ontem. */
-  private async dailySummary(userId: string, net: Awaited<ReturnType<NetworkCache['get']>>, c: ReturnType<typeof clockFor>, extra: Map<number, number>, now: Date) {
+  private async dailySummary(
+    userId: string,
+    net: Awaited<ReturnType<NetworkCache['get']>>,
+    c: ReturnType<typeof clockFor>,
+    extra: Map<number, number>,
+    now: Date,
+  ) {
     const [{ rows: favs }, { rows: yesterday }] = await Promise.all([
       this.db.query<{ line_id: number }>('SELECT line_id FROM favorites WHERE user_id = $1 ORDER BY created_at LIMIT 5', [userId]),
       this.db.query<{ n: number; minutes: number }>(

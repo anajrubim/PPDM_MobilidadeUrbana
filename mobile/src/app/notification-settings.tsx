@@ -63,12 +63,22 @@ export default function NotificationSettingsScreen() {
         </Card>
       )}
       <Card style={{ paddingVertical: 4, marginTop: 14 }}>
-        <Row icon="target" title="Alertas de proximidade" subtitle="Escolha a linha, o ponto e com quantos minutos avisar" onPress={() => router.push('/alerts')} />
+        <Row
+          icon="target"
+          title="Alertas de proximidade"
+          subtitle="Escolha a linha, o ponto e com quantos minutos avisar"
+          onPress={() => router.push('/alerts')}
+        />
       </Card>
       <T v="caption" style={{ marginTop: 14 }}>
         Com o app aberto ou minimizado há pouco, os avisos chegam como notificação do celular. Todos ficam guardados no histórico.
       </T>
-      <Button title="Ver notificações" variant="ghost" onPress={() => (router.canGoBack() ? router.back() : router.replace('/notifications'))} style={{ marginTop: 8 }} />
+      <Button
+        title="Ver notificações"
+        variant="ghost"
+        onPress={() => (router.canGoBack() ? router.back() : router.replace('/notifications'))}
+        style={{ marginTop: 8 }}
+      />
     </Screen>
   );
 }

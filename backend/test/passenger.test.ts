@@ -26,11 +26,10 @@ async function zones(allStopsIn?: 'A' | 'B' | 'C') {
     ['B', 590],
     ['C', 710],
   ] as const) {
-    const { rows } = await ctx.deps.db.query<{ id: number }>('INSERT INTO fare_zones (code, name, fare_cents) VALUES ($1, $2, $3) RETURNING id', [
-      code,
-      `Zona ${code}`,
-      fare,
-    ]);
+    const { rows } = await ctx.deps.db.query<{ id: number }>(
+      'INSERT INTO fare_zones (code, name, fare_cents) VALUES ($1, $2, $3) RETURNING id',
+      [code, `Zona ${code}`, fare],
+    );
     ids[code] = rows[0]!.id;
   }
   if (allStopsIn) {
@@ -92,7 +91,14 @@ describe('US41 — tarifas (/fares) e custo no planejador', () => {
     const uses175 = (opts: { legs: { type: string; line?: { code: string } }[] }[]) =>
       opts.some((o) => o.legs.some((leg) => leg.type === 'bus' && leg.line?.code === '175'));
     expect(uses175(before.body.data.options)).toBe(true);
-    await insertServiceAlert(ctx.deps.db, { lineId: l.id, kind: 'maintenance', title: 'Obra', message: 'Sem ônibus', startsAt: minutes(-30), endsAt: minutes(120) });
+    await insertServiceAlert(ctx.deps.db, {
+      lineId: l.id,
+      kind: 'maintenance',
+      title: 'Obra',
+      message: 'Sem ônibus',
+      startsAt: minutes(-30),
+      endsAt: minutes(120),
+    });
     ctx.app.services.alerts.invalidate();
     const after = await api().get(url).expect(200);
     expect(uses175(after.body.data.options)).toBe(false);
@@ -108,11 +114,19 @@ describe('RF77 — economia no dashboard', () => {
     const l = await stopsOf('175');
     const trips = [];
     for (const dest of [11, 6]) {
-      const res = await api().post('/api/v1/me/trips').set(auth(token)).send({ lineId: l.id, originStopId: l.stops[0]!.id, destStopId: l.stops[dest]!.id }).expect(201);
+      const res = await api()
+        .post('/api/v1/me/trips')
+        .set(auth(token))
+        .send({ lineId: l.id, originStopId: l.stops[0]!.id, destStopId: l.stops[dest]!.id })
+        .expect(201);
       trips.push({ distanceM: res.body.data.distanceM, durationMin: res.body.data.durationMin, fareCents: 710 });
     }
     // viagem do mês passado não conta
-    await api().post('/api/v1/me/trips').set(auth(token)).send({ lineId: l.id, originStopId: l.stops[0]!.id, destStopId: l.stops[3]!.id }).expect(201);
+    await api()
+      .post('/api/v1/me/trips')
+      .set(auth(token))
+      .send({ lineId: l.id, originStopId: l.stops[0]!.id, destStopId: l.stops[3]!.id })
+      .expect(201);
     await ctx.deps.db.query("UPDATE trips SET created_at = created_at - interval '40 days' WHERE dest_stop_id = $1", [l.stops[3]!.id]);
     const dash = await api().get('/api/v1/me/dashboard').set(auth(token)).expect(200);
     expect(dash.body.data.savings).toEqual(savingsVsCar(trips));
@@ -146,7 +160,11 @@ describe('US52 — rotas personalizadas', () => {
     const detail = await api().get(`/api/v1/me/routes/${route.id}`).set(auth(token)).expect(200);
     expect(detail.body.data.segments).toHaveLength(2);
 
-    const put = await api().put(`/api/v1/me/routes/${route.id}`).set(auth(token)).send({ name: 'Volta', stopIds: [stopIds[1], stopIds[0]] }).expect(200);
+    const put = await api()
+      .put(`/api/v1/me/routes/${route.id}`)
+      .set(auth(token))
+      .send({ name: 'Volta', stopIds: [stopIds[1], stopIds[0]] })
+      .expect(200);
     expect(put.body.data).toMatchObject({ name: 'Volta', stops: [{ id: stopIds[1] }, { id: stopIds[0] }] });
 
     await api().delete(`/api/v1/me/routes/${route.id}`).set(auth(token)).expect(204);
@@ -158,26 +176,59 @@ describe('US52 — rotas personalizadas', () => {
     const { token } = await registerAndLogin(ctx);
     const l = await stopsOf('175');
     const [a, b] = [l.stops[0]!.id, l.stops[1]!.id];
-    await api().post('/api/v1/me/routes').set(auth(token)).send({ name: '', stopIds: [a, b] }).expect(422);
-    await api().post('/api/v1/me/routes').set(auth(token)).send({ name: 'x'.repeat(61), stopIds: [a, b] }).expect(422);
-    await api().post('/api/v1/me/routes').set(auth(token)).send({ name: 'R', stopIds: [a] }).expect(422);
-    await api().post('/api/v1/me/routes').set(auth(token)).send({ name: 'R', stopIds: Array.from({ length: 16 }, (_, i) => (i % 2 ? a : b)) }).expect(422);
-    await api().post('/api/v1/me/routes').set(auth(token)).send({ name: 'R', stopIds: [a, a, b] }).expect(422);
-    const missing = await api().post('/api/v1/me/routes').set(auth(token)).send({ name: 'R', stopIds: [a, 999999] }).expect(400);
+    await api()
+      .post('/api/v1/me/routes')
+      .set(auth(token))
+      .send({ name: '', stopIds: [a, b] })
+      .expect(422);
+    await api()
+      .post('/api/v1/me/routes')
+      .set(auth(token))
+      .send({ name: 'x'.repeat(61), stopIds: [a, b] })
+      .expect(422);
+    await api()
+      .post('/api/v1/me/routes')
+      .set(auth(token))
+      .send({ name: 'R', stopIds: [a] })
+      .expect(422);
+    await api()
+      .post('/api/v1/me/routes')
+      .set(auth(token))
+      .send({ name: 'R', stopIds: Array.from({ length: 16 }, (_, i) => (i % 2 ? a : b)) })
+      .expect(422);
+    await api()
+      .post('/api/v1/me/routes')
+      .set(auth(token))
+      .send({ name: 'R', stopIds: [a, a, b] })
+      .expect(422);
+    const missing = await api()
+      .post('/api/v1/me/routes')
+      .set(auth(token))
+      .send({ name: 'R', stopIds: [a, 999999] })
+      .expect(400);
     expect(missing.body.error.message).toMatch(/999999/);
   });
 
   it(`no máximo ${MAX_ROUTES} rotas; rota de outra pessoa → 404`, async () => {
     const { token, id } = await registerAndLogin(ctx);
     const l = await stopsOf('175');
-    for (let i = 0; i < MAX_ROUTES; i++) await ctx.deps.db.query('INSERT INTO custom_routes (user_id, name) VALUES ($1, $2)', [id, `R${i}`]);
-    const full = await api().post('/api/v1/me/routes').set(auth(token)).send({ name: 'Mais uma', stopIds: [l.stops[0]!.id, l.stops[1]!.id] }).expect(409);
+    for (let i = 0; i < MAX_ROUTES; i++)
+      await ctx.deps.db.query('INSERT INTO custom_routes (user_id, name) VALUES ($1, $2)', [id, `R${i}`]);
+    const full = await api()
+      .post('/api/v1/me/routes')
+      .set(auth(token))
+      .send({ name: 'Mais uma', stopIds: [l.stops[0]!.id, l.stops[1]!.id] })
+      .expect(409);
     expect(full.body.error.code).toBe('too_many_routes');
 
     const { rows } = await ctx.deps.db.query<{ id: string }>('SELECT id FROM custom_routes LIMIT 1');
     const other = await registerAndLogin(ctx, { email: 'b@email.com' });
     await api().get(`/api/v1/me/routes/${rows[0]!.id}`).set(auth(other.token)).expect(404);
-    await api().put(`/api/v1/me/routes/${rows[0]!.id}`).set(auth(other.token)).send({ name: 'X', stopIds: [l.stops[0]!.id, l.stops[1]!.id] }).expect(404);
+    await api()
+      .put(`/api/v1/me/routes/${rows[0]!.id}`)
+      .set(auth(other.token))
+      .send({ name: 'X', stopIds: [l.stops[0]!.id, l.stops[1]!.id] })
+      .expect(404);
     await api().delete(`/api/v1/me/routes/${rows[0]!.id}`).set(auth(other.token)).expect(404);
     await api().get('/api/v1/me/routes/123').set(auth(token)).expect(422);
   });
@@ -186,7 +237,11 @@ describe('US52 — rotas personalizadas', () => {
 describe('RF42/RF43 — sugestões de melhoria', () => {
   it('registra com protocolo, notifica e lista', async () => {
     const { token } = await registerAndLogin(ctx);
-    const res = await api().post('/api/v1/me/suggestions').set(auth(token)).send({ category: 'line', message: '  Mais ônibus no horário de pico  ' }).expect(201);
+    const res = await api()
+      .post('/api/v1/me/suggestions')
+      .set(auth(token))
+      .send({ category: 'line', message: '  Mais ônibus no horário de pico  ' })
+      .expect(201);
     expect(res.body.data).toEqual({
       id: expect.any(String),
       protocol: expect.stringMatching(/^SUG-2026-\d{5}$/),
@@ -197,7 +252,11 @@ describe('RF42/RF43 — sugestões de melhoria', () => {
       statusLabel: 'Recebida',
       createdAt: FIXED_NOW.toISOString(),
     });
-    const second = await api().post('/api/v1/me/suggestions').set(auth(token)).send({ category: 'app', message: 'Modo escuro automático' }).expect(201);
+    const second = await api()
+      .post('/api/v1/me/suggestions')
+      .set(auth(token))
+      .send({ category: 'app', message: 'Modo escuro automático' })
+      .expect(201);
     const seq = (p: string) => Number(p.slice(-5));
     expect(seq(second.body.data.protocol)).toBe(seq(res.body.data.protocol) + 1);
     const list = await api().get('/api/v1/me/suggestions').set(auth(token)).expect(200);
@@ -213,18 +272,21 @@ describe('RF42/RF43 — sugestões de melhoria', () => {
     const { token } = await registerAndLogin(ctx);
     await api().post('/api/v1/me/suggestions').set(auth(token)).send({ category: 'outra', message: 'Texto suficiente aqui' }).expect(422);
     await api().post('/api/v1/me/suggestions').set(auth(token)).send({ category: 'app', message: 'curto' }).expect(422);
-    await api().post('/api/v1/me/suggestions').set(auth(token)).send({ category: 'app', message: 'x'.repeat(1001) }).expect(422);
+    await api()
+      .post('/api/v1/me/suggestions')
+      .set(auth(token))
+      .send({ category: 'app', message: 'x'.repeat(1001) })
+      .expect(422);
     await api().post('/api/v1/me/suggestions').send({ category: 'app', message: 'Texto suficiente aqui' }).expect(401);
   });
 
   it(`no máximo ${MAX_SUGGESTIONS_PER_DAY} por dia`, async () => {
     const { token, id } = await registerAndLogin(ctx);
     for (let i = 0; i < MAX_SUGGESTIONS_PER_DAY; i++) {
-      await ctx.deps.db.query("INSERT INTO suggestions (user_id, protocol, category, message, created_at) VALUES ($1, $2, 'app', 'mensagem', $3)", [
-        id,
-        `T-${i}`,
-        minutes(-60),
-      ]);
+      await ctx.deps.db.query(
+        "INSERT INTO suggestions (user_id, protocol, category, message, created_at) VALUES ($1, $2, 'app', 'mensagem', $3)",
+        [id, `T-${i}`, minutes(-60)],
+      );
     }
     await api().post('/api/v1/me/suggestions').set(auth(token)).send({ category: 'app', message: 'Mais uma sugestão' }).expect(429);
     ctx.now.value = minutes(24 * 60);
@@ -235,13 +297,22 @@ describe('RF42/RF43 — sugestões de melhoria', () => {
 describe('US57 — pontos e ranking', () => {
   it('credita uma vez por referência, notifica e mostra no extrato', async () => {
     const { token, id } = await registerAndLogin(ctx);
-    expect(await award(ctx.deps.db, ctx.deps.push, { userId: id, reason: 'photo_approved', refId: 'p1', at: FIXED_NOW })).toBe(POINTS.photo_approved);
+    expect(await award(ctx.deps.db, ctx.deps.push, { userId: id, reason: 'photo_approved', refId: 'p1', at: FIXED_NOW })).toBe(
+      POINTS.photo_approved,
+    );
     expect(await award(ctx.deps.db, ctx.deps.push, { userId: id, reason: 'photo_approved', refId: 'p1', at: FIXED_NOW })).toBe(0);
-    expect(await award(ctx.deps.db, null, { userId: id, reason: 'suggestion_done', refId: 's1', at: FIXED_NOW })).toBe(POINTS.suggestion_done);
+    expect(await award(ctx.deps.db, null, { userId: id, reason: 'suggestion_done', refId: 's1', at: FIXED_NOW })).toBe(
+      POINTS.suggestion_done,
+    );
     const res = await api().get('/api/v1/me/points').set(auth(token)).expect(200);
     expect(res.body.data).toMatchObject({ points: 35, level: 'Iniciante', nextLevel: 'Colaborador', pointsToNext: 15 });
     expect(res.body.data.history).toHaveLength(2);
-    expect(res.body.data.history[0]).toEqual({ reason: expect.any(String), label: expect.any(String), points: expect.any(Number), createdAt: expect.any(String) });
+    expect(res.body.data.history[0]).toEqual({
+      reason: expect.any(String),
+      label: expect.any(String),
+      points: expect.any(Number),
+      createdAt: expect.any(String),
+    });
     expect(res.body.data.rules).toContainEqual({ reason: 'rating', label: 'Avaliação com comentário', points: 3 });
     expect(res.body.data.levels).toHaveLength(4);
     // só o award com push gera notificação
@@ -295,9 +366,9 @@ describe('US57 — pontos e ranking', () => {
 describe('RF25 — lugares de interesse (/pois)', () => {
   async function seedPois() {
     for (const [name, category, lat, lng] of [
-      ['Hospital Perto', 'hospital', -23.1870, -45.8850],
-      ['Farmácia Perto', 'pharmacy', -23.1880, -45.8860],
-      ['Parque Longe', 'park', -23.2300, -45.9300],
+      ['Hospital Perto', 'hospital', -23.187, -45.885],
+      ['Farmácia Perto', 'pharmacy', -23.188, -45.886],
+      ['Parque Longe', 'park', -23.23, -45.93],
     ] as const) {
       await ctx.deps.db.query('INSERT INTO pois (name, category, lat, lng) VALUES ($1, $2, $3, $4)', [name, category, lat, lng]);
     }
@@ -307,7 +378,14 @@ describe('RF25 — lugares de interesse (/pois)', () => {
     await seedPois();
     const res = await api().get('/api/v1/pois?lat=-23.1866&lng=-45.8847').expect(200);
     expect(res.body.data.map((p: { name: string }) => p.name)).toEqual(['Hospital Perto', 'Farmácia Perto']);
-    expect(res.body.data[0]).toEqual({ id: expect.any(Number), name: 'Hospital Perto', category: 'hospital', lat: -23.187, lng: -45.885, distanceM: expect.any(Number) });
+    expect(res.body.data[0]).toEqual({
+      id: expect.any(Number),
+      name: 'Hospital Perto',
+      category: 'hospital',
+      lat: -23.187,
+      lng: -45.885,
+      distanceM: expect.any(Number),
+    });
     expect(res.body.data[0].distanceM).toBeLessThan(res.body.data[1].distanceM);
     const wide = await api().get('/api/v1/pois?lat=-23.1866&lng=-45.8847&radius=10000').expect(200);
     expect(wide.body.data).toHaveLength(3);
@@ -332,7 +410,9 @@ describe('US35 — eventos de uso (/usage) e versão da rede', () => {
     expect(res.body.data).toEqual({ ok: true });
     await api().post('/api/v1/usage').send({ kind: 'voice_search' }).expect(202);
     const rows = await waitFor(
-      async () => (await ctx.deps.db.query("SELECT user_id, kind, stop_id FROM usage_events WHERE kind IN ('qr_scan', 'voice_search') ORDER BY id")).rows,
+      async () =>
+        (await ctx.deps.db.query("SELECT user_id, kind, stop_id FROM usage_events WHERE kind IN ('qr_scan', 'voice_search') ORDER BY id"))
+          .rows,
       (r) => r.length === 2,
     );
     expect(rows).toEqual(
@@ -374,9 +454,20 @@ describe('RF48 — resumo diário pelo monitor', () => {
     const { token } = await userWithSummary('09:00');
     const l = await stopsOf('175');
     await api().put(`/api/v1/me/favorites/${l.id}`).set(auth(token)).expect(200);
-    await api().post('/api/v1/me/trips').set(auth(token)).send({ lineId: l.id, originStopId: l.stops[0]!.id, destStopId: l.stops[5]!.id }).expect(201);
+    await api()
+      .post('/api/v1/me/trips')
+      .set(auth(token))
+      .send({ lineId: l.id, originStopId: l.stops[0]!.id, destStopId: l.stops[5]!.id })
+      .expect(201);
     await ctx.deps.db.query("UPDATE trips SET created_at = created_at - interval '1 day'");
-    await insertServiceAlert(ctx.deps.db, { lineId: l.id, kind: 'detour', title: 'Desvio', message: 'Obra na avenida', startsAt: minutes(30 * 60), endsAt: minutes(40 * 60) });
+    await insertServiceAlert(ctx.deps.db, {
+      lineId: l.id,
+      kind: 'detour',
+      title: 'Desvio',
+      message: 'Obra na avenida',
+      startsAt: minutes(30 * 60),
+      endsAt: minutes(40 * 60),
+    });
     ctx.app.services.alerts.invalidate();
 
     const first = await ctx.app.services.monitor.tick();
@@ -403,7 +494,9 @@ describe('RF48 — resumo diário pelo monitor', () => {
     await api().patch('/api/v1/me/preferences').set(auth(other.token)).send({ dailySummaryTime: '09:00' }).expect(200);
     await ctx.app.services.monitor.tick();
     const n2 = await api().get('/api/v1/me/notifications').set(auth(other.token)).expect(200);
-    expect(n2.body.data.items).toEqual([expect.objectContaining({ title: 'Seu resumo do dia', body: expect.stringMatching(/^Nenhuma novidade hoje/) })]);
+    expect(n2.body.data.items).toEqual([
+      expect.objectContaining({ title: 'Seu resumo do dia', body: expect.stringMatching(/^Nenhuma novidade hoje/) }),
+    ]);
   });
 
   it('fora da janela de 2 h (antes ou depois) não envia', async () => {
@@ -421,7 +514,15 @@ describe('RF48 — resumo diário pelo monitor', () => {
     const { token } = await userWithSummary('09:00');
     const l = await stopsOf('175');
     await api().put(`/api/v1/me/favorites/${l.id}`).set(auth(token)).expect(200);
-    await insertServiceAlert(ctx.deps.db, { lineId: l.id, kind: 'maintenance', title: 'Manutenção', message: 'Sem circulação', extraDelayMin: 30, startsAt: minutes(-10), endsAt: minutes(120) });
+    await insertServiceAlert(ctx.deps.db, {
+      lineId: l.id,
+      kind: 'maintenance',
+      title: 'Manutenção',
+      message: 'Sem circulação',
+      extraDelayMin: 30,
+      startsAt: minutes(-10),
+      endsAt: minutes(120),
+    });
     ctx.app.services.alerts.invalidate();
     const r = await ctx.app.services.monitor.tick();
     expect(r.delays).toBe(0);

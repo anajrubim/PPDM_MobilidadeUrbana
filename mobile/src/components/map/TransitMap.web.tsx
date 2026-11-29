@@ -50,7 +50,10 @@ function TransitMapView(props: TransitMapProps) {
     return () => window.removeEventListener('message', onMessage);
   }, [post]);
 
-  const html = useMemo(() => mapHtml({ provider: prefs.mapProvider, dark: theme.dark, dataSaver: prefs.dataSaver }), [prefs.mapProvider, theme.dark, prefs.dataSaver]);
+  const html = useMemo(
+    () => mapHtml({ provider: prefs.mapProvider, dark: theme.dark, dataSaver: prefs.dataSaver }),
+    [prefs.mapProvider, theme.dark, prefs.dataSaver],
+  );
   useEffect(() => {
     ready.current = false;
   }, [html]);

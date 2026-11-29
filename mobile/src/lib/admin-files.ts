@@ -60,4 +60,5 @@ export async function openPrintable(fileName: string, html: string): Promise<voi
 }
 
 /** Nome padrão do relatório exportado: relatorio-uso-AAAA-MM-DD.csv */
-export const reportFileName = (kind: 'uso' | 'avaliacoes', date: Date, ext: 'csv' | 'json') => `relatorio-${kind}-${date.toISOString().slice(0, 10)}.${ext}`;
+export const reportFileName = (kind: 'uso' | 'avaliacoes', date: Date, ext: 'csv' | 'json') =>
+  `relatorio-${kind}-${date.toISOString().slice(0, 10)}.${ext}`;

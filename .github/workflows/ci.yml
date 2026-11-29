@@ -24,7 +24,7 @@ env:
 jobs:
   backend:
     name: API — lint, tipos, testes e build
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     services:
       postgres:
         image: postgres:16-alpine
@@ -75,7 +75,7 @@ jobs:
 
   mobile:
     name: App — lint, tipos, testes e build web
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     defaults:
       run:
         working-directory: mobile

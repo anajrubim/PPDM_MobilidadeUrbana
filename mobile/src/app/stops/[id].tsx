@@ -49,7 +49,13 @@ export default function StopScreen() {
     <Screen title={s.name} subtitle={`Ponto ${s.code}${away != null ? ` · a ${formatDistance(away)} de você` : ''}`}>
       <TransitMap height={170} user={position} points={points} fitTo={[here]} />
       <View style={{ flexDirection: 'row', gap: 8, marginTop: 10 }}>
-        <Button title="Como chegar aqui" icon="route" variant="secondary" onPress={() => router.push(`/plan?toStopId=${s.id}`)} style={{ flex: 1 }} />
+        <Button
+          title="Como chegar aqui"
+          icon="route"
+          variant="secondary"
+          onPress={() => router.push(`/plan?toStopId=${s.id}`)}
+          style={{ flex: 1 }}
+        />
       </View>
       {stale && (
         <T v="caption" style={{ marginTop: 8 }}>
@@ -148,7 +154,13 @@ export default function StopScreen() {
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12 }}>
                   <Button title="Ao vivo" icon="bus" onPress={() => router.push(`/live/${l.id}?stopId=${s.id}`)} style={{ flexGrow: 1 }} />
                   {user && (
-                    <Button title="Avisar chegada" icon="bell" variant="secondary" onPress={() => router.push(`/alerts/new?lineId=${l.id}&stopId=${s.id}`)} style={{ flexGrow: 1 }} />
+                    <Button
+                      title="Avisar chegada"
+                      icon="bell"
+                      variant="secondary"
+                      onPress={() => router.push(`/alerts/new?lineId=${l.id}&stopId=${s.id}`)}
+                      style={{ flexGrow: 1 }}
+                    />
                   )}
                 </View>
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 10 }}>

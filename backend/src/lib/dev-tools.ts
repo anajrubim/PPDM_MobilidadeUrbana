@@ -16,13 +16,27 @@ const alertSchema = z.object({
   title: z.string().trim().min(1).max(120).optional(),
   message: z.string().trim().min(1).max(600).optional(),
   extraDelayMin: z.coerce.number().int().min(0).max(120).optional(),
-  startsInMin: z.coerce.number().int().min(0).max(7 * 1440).default(0),
-  durationMin: z.coerce.number().int().min(1).max(7 * 1440).default(60),
+  startsInMin: z.coerce
+    .number()
+    .int()
+    .min(0)
+    .max(7 * 1440)
+    .default(0),
+  durationMin: z.coerce
+    .number()
+    .int()
+    .min(1)
+    .max(7 * 1440)
+    .default(60),
 });
 
 const DEFAULTS = {
   delay: { title: 'Trânsito intenso', message: 'Ônibus da linha com atraso por trânsito intenso no trajeto.', extra: 8 },
-  detour: { title: 'Desvio no itinerário', message: 'Obra na via: a linha faz um desvio e alguns pontos podem não ser atendidos.', extra: 3 },
+  detour: {
+    title: 'Desvio no itinerário',
+    message: 'Obra na via: a linha faz um desvio e alguns pontos podem não ser atendidos.',
+    extra: 3,
+  },
   suspension: { title: 'Linha suspensa', message: 'A linha não circula neste período.', extra: 0 },
 } as const;
 
@@ -77,7 +91,7 @@ body{font-family:system-ui,sans-serif;background:#F5F7FA;color:#1C2833;padding:2
 form{background:#fff;border:1px solid #E4E9EE;border-radius:14px;padding:16px;display:grid;gap:10px}label{font-weight:700;font-size:13px;display:grid;gap:4px}
 select,input,button{font:inherit;padding:8px;border-radius:9px;border:1px solid #E4E9EE}button{background:#1B4F72;color:#fff;font-weight:700;border:0;cursor:pointer}
 .ok{background:#E5F5EC;color:#186B3C;padding:10px;border-radius:10px}p{color:#566573;font-size:14px}
-</style></head><body><h1> Simular atraso / mudança de itinerário</h1>
+</style></head><body><h1>🧪 Simular atraso / mudança de itinerário</h1>
 <p>Cria um aviso de serviço numa linha. Quem tem a linha nos favoritos recebe a notificação (US17) e as previsões passam a somar o atraso.</p>
 ${msg ? `<p class="ok">${esc(msg)}</p>` : ''}
 <form method="post" action="/dev/simular">

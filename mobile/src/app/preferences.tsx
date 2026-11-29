@@ -19,9 +19,13 @@ export default function PreferencesScreen() {
   const fares = useApi<{ zones: FareZone[] }>('/fares');
   const [summary, setSummary] = useState(prefs.dailySummaryTime ?? '');
   const summaryValid = /^([01]\d|2[0-3]):[0-5]\d$/.test(summary);
+  const [summaryTried, setSummaryTried] = useState(false);
 
   return (
-    <Screen title="Preferências" subtitle={pending ? 'Alterações serão enviadas quando a internet voltar' : 'Valem em todos os seus aparelhos'}>
+    <Screen
+      title="Preferências"
+      subtitle={pending ? 'Alterações serão enviadas quando a internet voltar' : 'Valem em todos os seus aparelhos'}
+    >
       <View style={{ maxWidth: 720, width: '100%', alignSelf: 'center' }}>
         <SectionTitle>Aparência</SectionTitle>
         <Card style={{ gap: 12 }}>
@@ -50,41 +54,44 @@ export default function PreferencesScreen() {
         <SectionTitle>Mapa</SectionTitle>
         <Card style={{ gap: 10 }}>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-            {[{ id: 'auto' as MapProviderId, label: 'Automático', preview: null as string | null }, ...MAP_PROVIDERS.map((p) => ({ id: p.id as MapProviderId, label: p.label, preview: p.preview }))].map(
-              (p) => {
-                const active = prefs.mapProvider === p.id;
-                return (
-                  <Pressable
-                    key={p.id}
-                    accessibilityRole="radio"
-                    accessibilityState={{ selected: active }}
-                    accessibilityLabel={`Mapa ${p.label}`}
-                    onPress={() => void update({ mapProvider: p.id })}
-                    style={{
-                      width: 104,
-                      borderRadius: 12,
-                      borderWidth: 2,
-                      borderColor: active ? theme.colors.primary : theme.colors.border,
-                      overflow: 'hidden',
-                      backgroundColor: theme.colors.surface,
-                    }}
-                  >
-                    {p.preview && !prefs.dataSaver ? (
-                      <Image source={{ uri: p.preview }} style={{ width: 100, height: 64 }} accessibilityIgnoresInvertColors />
-                    ) : (
-                      <View style={{ width: 100, height: 64, backgroundColor: theme.colors.tint, alignItems: 'center', justifyContent: 'center' }}>
-                        <T v="caption">{p.id === 'auto' ? 'Segue o tema' : 'Sem prévia'}</T>
-                      </View>
-                    )}
-                    <T v="caption" style={{ padding: 6, color: active ? theme.colors.primary : theme.colors.textSoft }} numberOfLines={1}>
-                      {p.label}
-                    </T>
-                  </Pressable>
-                );
-              },
-            )}
+            {[
+              { id: 'auto' as MapProviderId, label: 'Automático', preview: null as string | null },
+              ...MAP_PROVIDERS.map((p) => ({ id: p.id as MapProviderId, label: p.label, preview: p.preview })),
+            ].map((p) => {
+              const active = prefs.mapProvider === p.id;
+              return (
+                <Pressable
+                  key={p.id}
+                  accessibilityRole="radio"
+                  accessibilityState={{ selected: active }}
+                  accessibilityLabel={`Mapa ${p.label}`}
+                  onPress={() => void update({ mapProvider: p.id })}
+                  style={{
+                    width: 104,
+                    borderRadius: 12,
+                    borderWidth: 2,
+                    borderColor: active ? theme.colors.primary : theme.colors.border,
+                    overflow: 'hidden',
+                    backgroundColor: theme.colors.surface,
+                  }}
+                >
+                  {p.preview && !prefs.dataSaver ? (
+                    <Image source={{ uri: p.preview }} style={{ width: 100, height: 64 }} accessibilityIgnoresInvertColors />
+                  ) : (
+                    <View
+                      style={{ width: 100, height: 64, backgroundColor: theme.colors.tint, alignItems: 'center', justifyContent: 'center' }}
+                    >
+                      <T v="caption">{p.id === 'auto' ? 'Segue o tema' : 'Sem prévia'}</T>
+                    </View>
+                  )}
+                  <T v="caption" style={{ padding: 6, color: active ? theme.colors.primary : theme.colors.textSoft }} numberOfLines={1}>
+                    {p.label}
+                  </T>
+                </Pressable>
+              );
+            })}
           </View>
-          <T v="caption">“Automático” usa OpenStreetMap no tema claro e Carto escuro no tema escuro. Se o mapa escolhido falhar, o app troca sozinho para outro.</T>
+          <T v="caption">“Automático” usa o OpenStreetMap. Se o mapa escolhido falhar, o app troca sozinho para outro.</T>
           <Divider />
           <SwitchRow
             icon="sun"
@@ -113,7 +120,12 @@ export default function PreferencesScreen() {
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 6 }}>
             <Chip label="Não definir" active={prefs.fareZoneId == null} onPress={() => void update({ fareZoneId: null })} />
             {(fares.data?.zones ?? []).map((z) => (
-              <Chip key={z.id} label={`${z.name} · ${money(z.fareCents)}`} active={prefs.fareZoneId === z.id} onPress={() => void update({ fareZoneId: z.id })} />
+              <Chip
+                key={z.id}
+                label={`${z.name} · ${money(z.fareCents)}`}
+                active={prefs.fareZoneId === z.id}
+                onPress={() => void update({ fareZoneId: z.id })}
+              />
             ))}
           </View>
         </Card>
@@ -150,12 +162,23 @@ export default function PreferencesScreen() {
                   const d = v.replace(/[^\d]/g, '').slice(0, 4);
                   setSummary(d.length > 2 ? `${d.slice(0, 2)}:${d.slice(2)}` : d);
                 }}
-                error={summary && !summaryValid ? 'Use HH:MM, por exemplo 07:30' : null}
+                error={(summary || summaryTried) && !summaryValid ? 'Use HH:MM, por exemplo 07:30' : null}
               />
             </View>
           </View>
           <View style={{ flexDirection: 'row', gap: 8 }}>
-            <Chip label="Salvar horário" icon="check" active={summaryValid && summary === prefs.dailySummaryTime} onPress={() => summaryValid && void update({ dailySummaryTime: summary })} />
+            <Chip
+              label="Salvar horário"
+              icon="check"
+              active={summaryValid && summary === prefs.dailySummaryTime}
+              onPress={() => {
+                if (!summaryValid) {
+                  setSummaryTried(true);
+                  return;
+                }
+                void update({ dailySummaryTime: summary });
+              }}
+            />
             <Chip
               label="Desligar resumo"
               active={prefs.dailySummaryTime == null}

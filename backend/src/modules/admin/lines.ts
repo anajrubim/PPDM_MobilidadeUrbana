@@ -15,17 +15,25 @@ export const lineStopsSchema = z
   .min(2, 'A linha precisa de pelo menos 2 paradas')
   .max(150)
   .superRefine((stops, ctx) => {
-    if (stops[0] && stops[0].offsetMin !== 0) ctx.addIssue({ code: 'custom', path: [0, 'offsetMin'], message: 'A primeira parada tem 0 minutos' });
+    if (stops[0] && stops[0].offsetMin !== 0)
+      ctx.addIssue({ code: 'custom', path: [0, 'offsetMin'], message: 'A primeira parada tem 0 minutos' });
     for (let i = 1; i < stops.length; i++) {
-      if (stops[i]!.stopId === stops[i - 1]!.stopId) ctx.addIssue({ code: 'custom', path: [i, 'stopId'], message: 'Parada repetida em seguida' });
+      if (stops[i]!.stopId === stops[i - 1]!.stopId)
+        ctx.addIssue({ code: 'custom', path: [i, 'stopId'], message: 'Parada repetida em seguida' });
       // Não decrescente: paradas muito próximas podem ter o mesmo minuto (arredondamento da rede existente)
-      if (stops[i]!.offsetMin < stops[i - 1]!.offsetMin) ctx.addIssue({ code: 'custom', path: [i, 'offsetMin'], message: 'Os minutos precisam crescer ao longo do trajeto' });
+      if (stops[i]!.offsetMin < stops[i - 1]!.offsetMin)
+        ctx.addIssue({ code: 'custom', path: [i, 'offsetMin'], message: 'Os minutos precisam crescer ao longo do trajeto' });
     }
   });
 
 export const lineSchema = z
   .object({
-    code: z.string().trim().min(1, 'Informe o número').max(10).regex(/^[\p{L}\p{N}-]+$/u, 'Use letras, números ou hífen'),
+    code: z
+      .string()
+      .trim()
+      .min(1, 'Informe o número')
+      .max(10)
+      .regex(/^[\p{L}\p{N}-]+$/u, 'Use letras, números ou hífen'),
     name: z.string().trim().min(2, 'Informe o nome').max(80),
     origin: z.string().trim().min(2, 'Informe a origem').max(80),
     destination: z.string().trim().min(2, 'Informe o destino').max(80),
@@ -41,13 +49,19 @@ export const lineSchema = z
       .max(5000)
       .optional(),
   })
-  .refine((l) => l.firstDeparture <= l.lastDeparture, { message: 'A última saída precisa ser depois da primeira', path: ['lastDeparture'] });
+  .refine((l) => l.firstDeparture <= l.lastDeparture, {
+    message: 'A última saída precisa ser depois da primeira',
+    path: ['lastDeparture'],
+  });
 export type LineInput = z.infer<typeof lineSchema>;
 
 /** Grava (cria ou atualiza) uma linha completa dentro de uma transação. Devolve o id e se foi criada. */
 export async function upsertLine(c: Queryable, input: LineInput, id?: number): Promise<{ id: number; created: boolean }> {
   const ids = [...new Set(input.stops.map((s) => s.stopId))];
-  const { rows: found } = await c.query<{ id: number; lat: number; lng: number }>('SELECT id, lat, lng FROM stops WHERE id = ANY($1::int[])', [ids]);
+  const { rows: found } = await c.query<{ id: number; lat: number; lng: number }>(
+    'SELECT id, lat, lng FROM stops WHERE id = ANY($1::int[])',
+    [ids],
+  );
   const pos = new Map(found.map((s) => [s.id, [s.lat, s.lng] as [number, number]]));
   const missing = ids.find((i) => !pos.has(i));
   if (missing) throw badRequest(`Parada ${missing} não encontrada`);
@@ -87,7 +101,8 @@ export async function upsertLine(c: Queryable, input: LineInput, id?: number): P
       await c.query('DELETE FROM line_stops WHERE line_id = $1', [lineId]);
     }
   } catch (err) {
-    if ((err as { code?: string }).code === '23505') throw new AppError(409, 'line_code_taken', `Já existe uma linha com o número ${input.code}`);
+    if ((err as { code?: string }).code === '23505')
+      throw new AppError(409, 'line_code_taken', `Já existe uma linha com o número ${input.code}`);
     throw err;
   }
   await c.query(
@@ -99,7 +114,12 @@ export async function upsertLine(c: Queryable, input: LineInput, id?: number): P
 }
 
 export const stopSchema = z.object({
-  code: z.string().trim().min(1, 'Informe o código').max(12).regex(/^[\p{L}\p{N}-]+$/u, 'Use letras, números ou hífen'),
+  code: z
+    .string()
+    .trim()
+    .min(1, 'Informe o código')
+    .max(12)
+    .regex(/^[\p{L}\p{N}-]+$/u, 'Use letras, números ou hífen'),
   name: z.string().trim().min(2, 'Informe o nome').max(80),
   lat: z.number().min(-90).max(90),
   lng: z.number().min(-180).max(180),
@@ -142,7 +162,14 @@ const lineDto = (l: AdminLineRow) => ({
 
 /** O que depende da linha: decide entre excluir de verdade ou arquivar. */
 export async function lineImpact(db: Queryable, lineId: number) {
-  const { rows } = await db.query<{ favorites: number; trips: number; ratings: number; reports: number; proximity: number; alerts: number }>(
+  const { rows } = await db.query<{
+    favorites: number;
+    trips: number;
+    ratings: number;
+    reports: number;
+    proximity: number;
+    alerts: number;
+  }>(
     `SELECT (SELECT count(*)::int FROM favorites WHERE line_id = $1) AS favorites,
             (SELECT count(*)::int FROM trips WHERE line_id = $1 OR legs @> jsonb_build_array(jsonb_build_object('lineId', $1::int))) AS trips,
             (SELECT count(*)::int FROM line_ratings WHERE line_id = $1) AS ratings,
@@ -240,7 +267,10 @@ export function adminLineRoutes(deps: Deps, cache: NetworkCache): Router {
     const id = parse(idParam, req.params.id);
     const now = clock();
     const result = await withTransaction(db, async (c) => {
-      const { rows } = await c.query<{ code: string; archived_at: Date | null }>('SELECT code, archived_at FROM lines WHERE id = $1 FOR UPDATE', [id]);
+      const { rows } = await c.query<{ code: string; archived_at: Date | null }>(
+        'SELECT code, archived_at FROM lines WHERE id = $1 FOR UPDATE',
+        [id],
+      );
       if (!rows[0]) throw notFound('Linha');
       if (rows[0].archived_at) throw new AppError(409, 'already_archived', 'A linha já está arquivada');
       const impact = await lineImpact(c, id);
@@ -276,7 +306,15 @@ export function adminLineRoutes(deps: Deps, cache: NetworkCache): Router {
   // ---------- Paradas ----------
   r.get('/stops', async (req, res) => {
     const q = parse(z.object({ q: z.string().max(60).optional() }), req.query);
-    const { rows } = await db.query<{ id: number; code: string; name: string; lat: number; lng: number; zone_id: number | null; lines: number }>(
+    const { rows } = await db.query<{
+      id: number;
+      code: string;
+      name: string;
+      lat: number;
+      lng: number;
+      zone_id: number | null;
+      lines: number;
+    }>(
       `SELECT s.id, s.code, s.name, s.lat, s.lng, s.zone_id,
               (SELECT count(DISTINCT ls.line_id)::int FROM line_stops ls JOIN lines l ON l.id = ls.line_id
                 WHERE ls.stop_id = s.id AND l.archived_at IS NULL) AS lines
@@ -293,13 +331,10 @@ export function adminLineRoutes(deps: Deps, cache: NetworkCache): Router {
   const saveStop = async (body: z.infer<typeof stopSchema>, id?: number) => {
     try {
       if (id == null) {
-        const { rows } = await db.query<{ id: number }>('INSERT INTO stops (code, name, lat, lng, zone_id) VALUES ($1,$2,$3,$4,$5) RETURNING id', [
-          body.code,
-          body.name,
-          body.lat,
-          body.lng,
-          body.zoneId ?? null,
-        ]);
+        const { rows } = await db.query<{ id: number }>(
+          'INSERT INTO stops (code, name, lat, lng, zone_id) VALUES ($1,$2,$3,$4,$5) RETURNING id',
+          [body.code, body.name, body.lat, body.lng, body.zoneId ?? null],
+        );
         return rows[0]!.id;
       }
       const { rowCount } = await db.query('UPDATE stops SET code=$1, name=$2, lat=$3, lng=$4, zone_id=$5 WHERE id = $6', [
@@ -340,7 +375,8 @@ export function adminLineRoutes(deps: Deps, cache: NetworkCache): Router {
   r.delete('/stops/:id', async (req, res) => {
     const id = parse(idParam, req.params.id);
     const { rows } = await db.query<{ n: number }>('SELECT count(*)::int AS n FROM line_stops WHERE stop_id = $1', [id]);
-    if (rows[0]!.n > 0) throw new AppError(409, 'stop_in_use', 'Esta parada é usada por alguma linha. Tire-a dos trajetos antes de excluir.');
+    if (rows[0]!.n > 0)
+      throw new AppError(409, 'stop_in_use', 'Esta parada é usada por alguma linha. Tire-a dos trajetos antes de excluir.');
     const { rowCount } = await db.query('DELETE FROM stops WHERE id = $1', [id]);
     if (!rowCount) throw notFound('Parada');
     await afterWrite();

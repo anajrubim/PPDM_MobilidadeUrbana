@@ -30,7 +30,9 @@ export default function MyRoutes() {
       const plan = planFromRoute(r, new Map(details.map((d) => [d.id, d])));
       activeTripStore.set({
         plan,
-        busLegs: (r.segments ?? []).flatMap((s) => (s.type === 'bus' ? [{ lineId: s.line.id, originStopId: s.fromStopId, destStopId: s.toStopId }] : [])),
+        busLegs: (r.segments ?? []).flatMap((s) =>
+          s.type === 'bus' ? [{ lineId: s.line.id, originStopId: s.fromStopId, destStopId: s.toStopId }] : [],
+        ),
         walkMin: (r.segments ?? []).reduce((acc, s) => acc + (s.type === 'walk' ? s.durationMin : 0), 0),
         title: r.name,
       });
@@ -49,7 +51,11 @@ export default function MyRoutes() {
       {routes.isLoading && <Loading />}
       {routes.error && !routes.data && <ErrorNote message={errorText(routes.error)} onRetry={() => void routes.refetch()} />}
       {routes.data && list.length === 0 && (
-        <Empty icon="route" title="Nenhuma rota ainda" text="Monte um trajeto escolhendo as paradas em ordem (ex.: casa → terminal → trabalho)." />
+        <Empty
+          icon="route"
+          title="Nenhuma rota ainda"
+          text="Monte um trajeto escolhendo as paradas em ordem (ex.: casa → terminal → trabalho)."
+        />
       )}
       {error && <ErrorNote message={error} />}
       {list.map((r) => {
@@ -78,7 +84,11 @@ export default function MyRoutes() {
                 {d?.id === r.id &&
                   d.segments?.map((s, i) => (
                     <View key={i} style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
-                      {s.type === 'bus' ? <LineBadge code={s.line.code} color={s.line.color} size="sm" /> : <Icon name="walk" size={18} color={theme.colors.textSoft} />}
+                      {s.type === 'bus' ? (
+                        <LineBadge code={s.line.code} color={s.line.color} size="sm" />
+                      ) : (
+                        <Icon name="walk" size={18} color={theme.colors.textSoft} />
+                      )}
                       <T v="small" style={{ flex: 1 }}>
                         {names.get(s.fromStopId)} → {names.get(s.toStopId)}
                         {s.type === 'bus'
@@ -89,7 +99,14 @@ export default function MyRoutes() {
                   ))}
                 {d?.id === r.id && d.totalMin != null && <T v="h3">Tempo total estimado: {minutesLabel(d.totalMin)}</T>}
                 <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
-                  <Button title="Iniciar viagem" icon="play" onPress={() => d && void start(d)} loading={starting} disabled={d?.id !== r.id} style={{ flexGrow: 1 }} />
+                  <Button
+                    title="Iniciar viagem"
+                    icon="play"
+                    onPress={() => d && void start(d)}
+                    loading={starting}
+                    disabled={d?.id !== r.id}
+                    style={{ flexGrow: 1 }}
+                  />
                   <Button title="Editar" icon="pencil" variant="secondary" onPress={() => router.push(`/routes/edit?id=${r.id}`)} />
                 </View>
               </View>
@@ -97,7 +114,13 @@ export default function MyRoutes() {
           </Card>
         );
       })}
-      <Button title="Nova rota" icon="plus" onPress={() => router.push('/routes/edit')} disabled={list.length >= MAX_ROUTES} style={{ marginTop: 8 }} />
+      <Button
+        title="Nova rota"
+        icon="plus"
+        onPress={() => router.push('/routes/edit')}
+        disabled={list.length >= MAX_ROUTES}
+        style={{ marginTop: 8 }}
+      />
     </Screen>
   );
 }

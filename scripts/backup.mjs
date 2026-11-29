@@ -22,14 +22,23 @@ const uploadsOf = (dump) => dump.replace(/\.dump$/, '-uploads');
 
 function databaseUrl() {
   const env = path.join(ROOT, 'backend', '.env');
-  const line = fs.existsSync(env) ? fs.readFileSync(env, 'utf8').split(/\r?\n/).find((l) => l.startsWith('DATABASE_URL=')) : null;
+  const line = fs.existsSync(env)
+    ? fs
+        .readFileSync(env, 'utf8')
+        .split(/\r?\n/)
+        .find((l) => l.startsWith('DATABASE_URL='))
+    : null;
   return line?.slice('DATABASE_URL='.length).trim() || 'postgres://dmr:dmr@localhost:5434/dmr';
 }
 
 /** Roda o comando passando arquivos pelo stdin/stdout (funciona com o docker compose exec -T). */
 function pipe(command, args, { input, output } = {}) {
   return new Promise((resolve) => {
-    const child = spawn(command, args, { cwd: ROOT, shell: isWin, stdio: [input ? 'pipe' : 'ignore', output ? 'pipe' : 'inherit', 'inherit'] });
+    const child = spawn(command, args, {
+      cwd: ROOT,
+      shell: isWin,
+      stdio: [input ? 'pipe' : 'ignore', output ? 'pipe' : 'inherit', 'inherit'],
+    });
     if (input) fs.createReadStream(input).pipe(child.stdin);
     if (output) child.stdout.pipe(fs.createWriteStream(output));
     child.on('close', (code) => resolve(code ?? 1));
@@ -37,14 +46,20 @@ function pipe(command, args, { input, output } = {}) {
   });
 }
 
-const tool = (name, args) => (noDocker ? [name, [...args, '-d', databaseUrl()]] : ['docker', ['compose', 'exec', '-T', 'db', name, '-U', 'dmr', '-d', 'dmr', ...args]]);
+const tool = (name, args) =>
+  noDocker ? [name, [...args, '-d', databaseUrl()]] : ['docker', ['compose', 'exec', '-T', 'db', name, '-U', 'dmr', '-d', 'dmr', ...args]];
 
 if (!noDocker && !capture('docker', ['compose', 'ps', '--status', 'running', '-q', 'db'])) {
   fail('O banco do Docker não está rodando. Suba com "npm run db:up" (ou use --no-docker com um PostgreSQL instalado).');
 }
 
 if (cmd === 'list') {
-  const files = fs.existsSync(DIR) ? fs.readdirSync(DIR).filter((f) => f.endsWith('.dump')).sort() : [];
+  const files = fs.existsSync(DIR)
+    ? fs
+        .readdirSync(DIR)
+        .filter((f) => f.endsWith('.dump'))
+        .sort()
+    : [];
   if (!files.length) warn('Nenhum backup em backups/. Rode: npm run backup');
   for (const f of files) console.log(`  ${f}  (${(fs.statSync(path.join(DIR, f)).size / 1024).toFixed(0)} KB)`);
   process.exit(0);
@@ -73,7 +88,8 @@ if (cmd === 'restore') {
   if (!name) fail('Informe o arquivo: npm run restore -- backups/dmr-AAAAMMDD-HHMMSS.dump --sim');
   const file = path.resolve(ROOT, name);
   if (!fs.existsSync(file)) fail(`Arquivo não encontrado: ${file}`);
-  if (!rest.includes('--sim')) fail(`Isso APAGA os dados atuais do banco e coloca os do backup. Para confirmar: npm run restore -- ${name} --sim`);
+  if (!rest.includes('--sim'))
+    fail(`Isso APAGA os dados atuais do banco e coloca os do backup. Para confirmar: npm run restore -- ${name} --sim`);
   step(`Restaurando ${path.basename(file)}`);
   const [c, a] = tool('pg_restore', ['--clean', '--if-exists', '--no-owner', '--no-privileges', '--single-transaction']);
   if ((await pipe(c, a, { input: file })) !== 0) fail('pg_restore falhou (o banco não foi alterado: a restauração é numa transação só).');

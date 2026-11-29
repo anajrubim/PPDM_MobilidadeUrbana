@@ -83,10 +83,10 @@ export function ratingRoutes(deps: Deps, cache: NetworkCache, requireAuth: Reque
         params,
       ),
       me
-        ? db.query<RatingRow>('SELECT r.*, u.name FROM line_ratings r JOIN users u ON u.id = r.user_id WHERE r.line_id = $1 AND r.user_id = $2', [
-            line.id,
-            me,
-          ])
+        ? db.query<RatingRow>(
+            'SELECT r.*, u.name FROM line_ratings r JOIN users u ON u.id = r.user_id WHERE r.line_id = $1 AND r.user_id = $2',
+            [line.id, me],
+          )
         : Promise.resolve({ rows: [] as RatingRow[] }),
     ]);
     res.json({

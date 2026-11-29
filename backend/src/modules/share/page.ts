@@ -5,7 +5,12 @@ export interface PublicShare {
   active: boolean;
   position: { lat: number; lng: number; at: string } | null;
   expiresAt: string;
-  route: { line: { code: string; name: string; color: string }; dest: { name: string } | null; eta: string | null; etaInMin: number | null } | null;
+  route: {
+    line: { code: string; name: string; color: string };
+    dest: { name: string } | null;
+    eta: string | null;
+    etaInMin: number | null;
+  } | null;
 }
 
 const ago = (iso: string, now: Date) => {
@@ -53,5 +58,5 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#
 .sub{color:#566573;font-size:14px;margin:0 0 14px}.card{display:flex;gap:12px;align-items:center;background:#fff;border:1px solid #E4E9EE;border-radius:14px;padding:12px;margin-bottom:14px}
 .badge{color:#fff;font-weight:800;border-radius:9px;padding:6px 10px;min-width:30px;text-align:center}
 iframe{width:100%;height:360px;border:1px solid #E4E9EE;border-radius:14px;background:#E8EEF2}a{color:#1B4F72;font-weight:700}.foot{color:#93A0AC;font-size:12px}
-</style></head><body><div class="brand">Mobilidade Urbana</div>${body}</body></html>`;
+</style></head><body><div class="brand">🚌 Mobilidade Urbana</div>${body}</body></html>`;
 }

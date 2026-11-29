@@ -44,12 +44,18 @@ export default function EditLine() {
   };
 
   return (
-    <AdminShell title={l ? `Linha ${l.code}` : 'Linha'} subtitle={l?.name} actions={l && !l.archivedAt ? <Button title="Excluir" icon="trash" variant="danger" onPress={() => void askDelete()} /> : undefined}>
+    <AdminShell
+      title={l ? `Linha ${l.code}` : 'Linha'}
+      subtitle={l?.name}
+      actions={l && !l.archivedAt ? <Button title="Excluir" icon="trash" variant="danger" onPress={() => void askDelete()} /> : undefined}
+    >
       {line.isLoading && <Loading />}
       {line.error && !l && <ErrorNote message={errorText(line.error)} />}
       {error && <ErrorNote message={error} />}
       {ok && <SuccessNote message={ok} />}
-      {l?.archivedAt && <T v="body">Linha arquivada em {new Date(l.archivedAt).toLocaleDateString('pt-BR')}. Não aparece mais para os usuários.</T>}
+      {l?.archivedAt && (
+        <T v="body">Linha arquivada em {new Date(l.archivedAt).toLocaleDateString('pt-BR')}. Não aparece mais para os usuários.</T>
+      )}
       {l && !l.archivedAt && (
         <LineForm
           key={l.updatedAt}

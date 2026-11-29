@@ -66,7 +66,10 @@ export function readCsv(file: CsvFile, buf: Buffer): { rows: { line: number; dat
   const header = records[0]!.map(headerKey);
   const missing = REQUIRED[file].filter((c) => !header.includes(c));
   if (missing.length) {
-    return { rows: [], errors: [{ arquivo: file, linha: 1, campo: null, mensagem: `Colunas obrigatórias ausentes: ${missing.join(', ')}` }] };
+    return {
+      rows: [],
+      errors: [{ arquivo: file, linha: 1, campo: null, mensagem: `Colunas obrigatórias ausentes: ${missing.join(', ')}` }],
+    };
   }
   if (records.length - 1 > CSV_MAX_ROWS) {
     return { rows: [], errors: [{ arquivo: file, linha: 1, campo: null, mensagem: `Máximo de ${CSV_MAX_ROWS} linhas por arquivo` }] };
@@ -86,16 +89,32 @@ const num = (label: string) =>
     .pipe(z.number({ message: `${label} inválido(a)` }).refine(Number.isFinite, `${label} inválido(a)`));
 
 const stopRow = z.object({
-  codigo: z.string().trim().min(1, 'Informe o código').max(12).regex(/^[\p{L}\p{N}-]+$/u, 'Código inválido'),
+  codigo: z
+    .string()
+    .trim()
+    .min(1, 'Informe o código')
+    .max(12)
+    .regex(/^[\p{L}\p{N}-]+$/u, 'Código inválido'),
   nome: z.string().trim().min(2, 'Informe o nome').max(80),
   lat: num('latitude').pipe(z.number().min(-90, 'Latitude fora do intervalo').max(90, 'Latitude fora do intervalo')),
   lng: num('longitude').pipe(z.number().min(-180, 'Longitude fora do intervalo').max(180, 'Longitude fora do intervalo')),
   zona: z.string().trim().max(10).optional().default(''),
 });
 
-const SERVICE_ALIASES: Record<string, (typeof SERVICE_TYPES)[number]> = { normal: 'normal', comum: 'normal', executivo: 'executivo', noturno: 'noturno', expresso: 'expresso' };
+const SERVICE_ALIASES: Record<string, (typeof SERVICE_TYPES)[number]> = {
+  normal: 'normal',
+  comum: 'normal',
+  executivo: 'executivo',
+  noturno: 'noturno',
+  expresso: 'expresso',
+};
 const lineRow = z.object({
-  numero: z.string().trim().min(1, 'Informe o número').max(10).regex(/^[\p{L}\p{N}-]+$/u, 'Número inválido'),
+  numero: z
+    .string()
+    .trim()
+    .min(1, 'Informe o número')
+    .max(10)
+    .regex(/^[\p{L}\p{N}-]+$/u, 'Número inválido'),
   nome: z.string().trim().min(2, 'Informe o nome').max(80),
   origem: z.string().trim().min(2, 'Informe a origem').max(80),
   destino: z.string().trim().min(2, 'Informe o destino').max(80),
@@ -139,7 +158,11 @@ export async function runImport(
   apply: boolean,
 ): Promise<{ summary: ImportSummary; errors: CsvError[]; createdLineIds: number[] }> {
   const errors: CsvError[] = [];
-  const summary: ImportSummary = { paradas: { criar: 0, atualizar: 0, inalterado: 0 }, linhas: { criar: 0, atualizar: 0, inalterado: 0 }, trajetos: 0 };
+  const summary: ImportSummary = {
+    paradas: { criar: 0, atualizar: 0, inalterado: 0 },
+    linhas: { criar: 0, atualizar: 0, inalterado: 0 },
+    trajetos: 0,
+  };
   const parsed = {} as { [K in CsvFile]?: { line: number; data: Record<string, string> }[] };
   for (const f of Object.keys(files) as CsvFile[]) {
     const out = readCsv(f, files[f]!);
@@ -152,8 +175,23 @@ export async function runImport(
   // ---------- Estado atual ----------
   const [{ rows: zones }, { rows: curStops }, { rows: curLines }] = await Promise.all([
     db.query<{ id: number; code: string }>('SELECT id, code FROM fare_zones'),
-    db.query<{ id: number; code: string; name: string; lat: number; lng: number; zone_id: number | null }>('SELECT id, code, name, lat, lng, zone_id FROM stops'),
-    db.query<{ id: number; code: string; name: string; origin: string; destination: string; service_type: string; color: string; first_departure: string; last_departure: string; headway_min: number; status: string; archived_at: Date | null }>(
+    db.query<{ id: number; code: string; name: string; lat: number; lng: number; zone_id: number | null }>(
+      'SELECT id, code, name, lat, lng, zone_id FROM stops',
+    ),
+    db.query<{
+      id: number;
+      code: string;
+      name: string;
+      origin: string;
+      destination: string;
+      service_type: string;
+      color: string;
+      first_departure: string;
+      last_departure: string;
+      headway_min: number;
+      status: string;
+      archived_at: Date | null;
+    }>(
       'SELECT id, code, name, origin, destination, service_type, color, first_departure, last_departure, headway_min, status, archived_at FROM lines',
     ),
   ]);
@@ -183,7 +221,8 @@ export async function runImport(
     const cur = stopByCode.get(key);
     const zoneId = r.data.zona ? zoneByCode.get(r.data.zona.toUpperCase())! : null;
     if (!cur) summary.paradas.criar++;
-    else if (cur.name === r.data.nome && cur.lat === r.data.lat && cur.lng === r.data.lng && cur.zone_id === (zoneId ?? cur.zone_id)) summary.paradas.inalterado++;
+    else if (cur.name === r.data.nome && cur.lat === r.data.lat && cur.lng === r.data.lng && cur.zone_id === (zoneId ?? cur.zone_id))
+      summary.paradas.inalterado++;
     else summary.paradas.atualizar++;
     newStops.push(r.data);
   }
@@ -232,7 +271,12 @@ export async function runImport(
     }
     const list = routes.get(lk) ?? [];
     if (list.some((x) => x.ordem === r.data.ordem)) {
-      errors.push({ arquivo: 'linha_paradas', linha: line, campo: 'ordem', mensagem: `Ordem ${r.data.ordem} repetida na linha ${r.data.numero_linha}` });
+      errors.push({
+        arquivo: 'linha_paradas',
+        linha: line,
+        campo: 'ordem',
+        mensagem: `Ordem ${r.data.ordem} repetida na linha ${r.data.numero_linha}`,
+      });
       continue;
     }
     list.push({ ordem: r.data.ordem, parada: sk, min: r.data.minutos_desde_inicio, line });
@@ -241,26 +285,58 @@ export async function runImport(
   for (const [lk, list] of routes) {
     list.sort((a, b) => a.ordem - b.ordem);
     const firstLine = list[0]?.line ?? 1;
-    if (list.length < 2) errors.push({ arquivo: 'linha_paradas', linha: firstLine, campo: 'numero_linha', mensagem: `A linha ${lk} precisa de ao menos 2 paradas` });
-    else if (list[0]!.min !== 0) errors.push({ arquivo: 'linha_paradas', linha: list[0]!.line, campo: 'minutos_desde_inicio', mensagem: `Na linha ${lk}, a primeira parada tem 0 minutos` });
+    if (list.length < 2)
+      errors.push({
+        arquivo: 'linha_paradas',
+        linha: firstLine,
+        campo: 'numero_linha',
+        mensagem: `A linha ${lk} precisa de ao menos 2 paradas`,
+      });
+    else if (list[0]!.min !== 0)
+      errors.push({
+        arquivo: 'linha_paradas',
+        linha: list[0]!.line,
+        campo: 'minutos_desde_inicio',
+        mensagem: `Na linha ${lk}, a primeira parada tem 0 minutos`,
+      });
     for (let i = 1; i < list.length; i++) {
-      if (list[i]!.min < list[i - 1]!.min) errors.push({ arquivo: 'linha_paradas', linha: list[i]!.line, campo: 'minutos_desde_inicio', mensagem: `Na linha ${lk}, os minutos precisam crescer` });
-      if (list[i]!.parada === list[i - 1]!.parada) errors.push({ arquivo: 'linha_paradas', linha: list[i]!.line, campo: 'codigo_parada', mensagem: `Na linha ${lk}, parada repetida em seguida` });
+      if (list[i]!.min < list[i - 1]!.min)
+        errors.push({
+          arquivo: 'linha_paradas',
+          linha: list[i]!.line,
+          campo: 'minutos_desde_inicio',
+          mensagem: `Na linha ${lk}, os minutos precisam crescer`,
+        });
+      if (list[i]!.parada === list[i - 1]!.parada)
+        errors.push({
+          arquivo: 'linha_paradas',
+          linha: list[i]!.line,
+          campo: 'codigo_parada',
+          mensagem: `Na linha ${lk}, parada repetida em seguida`,
+        });
     }
   }
   // Linha nova precisa de trajeto
   for (const [lk, { line }] of newLines) {
-    if (!lineByCode.has(lk) && !routes.has(lk)) errors.push({ arquivo: 'linhas', linha: line, campo: 'numero', mensagem: `Linha nova ${lk} sem trajeto em linha_paradas.csv` });
+    if (!lineByCode.has(lk) && !routes.has(lk))
+      errors.push({ arquivo: 'linhas', linha: line, campo: 'numero', mensagem: `Linha nova ${lk} sem trajeto em linha_paradas.csv` });
   }
   for (const [lk, { data }] of newLines) {
     const cur = lineByCode.get(lk);
     if (!cur) summary.linhas.criar++;
     else if (
       !routes.has(lk) &&
-      cur.name === data.nome && cur.origin === data.origem && cur.destination === data.destino && cur.service_type === data.tipo_servico &&
-      cur.color.toUpperCase() === data.cor.toUpperCase() && cur.first_departure === data.primeira_saida && cur.last_departure === data.ultima_saida &&
-      cur.headway_min === data.intervalo_min && cur.status === data.status
-    ) summary.linhas.inalterado++;
+      cur.name === data.nome &&
+      cur.origin === data.origem &&
+      cur.destination === data.destino &&
+      cur.service_type === data.tipo_servico &&
+      cur.color.toUpperCase() === data.cor.toUpperCase() &&
+      cur.first_departure === data.primeira_saida &&
+      cur.last_departure === data.ultima_saida &&
+      cur.headway_min === data.intervalo_min &&
+      cur.status === data.status
+    )
+      summary.linhas.inalterado++;
     else summary.linhas.atualizar++;
   }
   summary.trajetos = routes.size;
@@ -289,12 +365,37 @@ export async function runImport(
       let stops: { stopId: number; offsetMin: number }[];
       if (route) stops = route.map((x) => ({ stopId: stopIds.get(x.parada)!, offsetMin: x.min }));
       else {
-        const { rows } = await c.query<{ stop_id: number; offset_min: number }>('SELECT stop_id, offset_min FROM line_stops WHERE line_id = $1 ORDER BY seq', [cur!.id]);
+        const { rows } = await c.query<{ stop_id: number; offset_min: number }>(
+          'SELECT stop_id, offset_min FROM line_stops WHERE line_id = $1 ORDER BY seq',
+          [cur!.id],
+        );
         stops = rows.map((r) => ({ stopId: r.stop_id, offsetMin: r.offset_min }));
       }
       const base = fromFile
-        ? { code: fromFile.numero, name: fromFile.nome, origin: fromFile.origem, destination: fromFile.destino, serviceType: fromFile.tipo_servico, color: fromFile.cor, status: fromFile.status, headwayMin: fromFile.intervalo_min, firstDeparture: fromFile.primeira_saida, lastDeparture: fromFile.ultima_saida }
-        : { code: cur!.code, name: cur!.name, origin: cur!.origin, destination: cur!.destination, serviceType: cur!.service_type, color: cur!.color, status: cur!.status, headwayMin: cur!.headway_min, firstDeparture: cur!.first_departure, lastDeparture: cur!.last_departure };
+        ? {
+            code: fromFile.numero,
+            name: fromFile.nome,
+            origin: fromFile.origem,
+            destination: fromFile.destino,
+            serviceType: fromFile.tipo_servico,
+            color: fromFile.cor,
+            status: fromFile.status,
+            headwayMin: fromFile.intervalo_min,
+            firstDeparture: fromFile.primeira_saida,
+            lastDeparture: fromFile.ultima_saida,
+          }
+        : {
+            code: cur!.code,
+            name: cur!.name,
+            origin: cur!.origin,
+            destination: cur!.destination,
+            serviceType: cur!.service_type,
+            color: cur!.color,
+            status: cur!.status,
+            headwayMin: cur!.headway_min,
+            firstDeparture: cur!.first_departure,
+            lastDeparture: cur!.last_departure,
+          };
       const input = lineSchema.parse({ ...base, stops });
       const { id, created } = await upsertLine(c, input, cur?.id);
       if (created) createdLineIds.push(id);
@@ -308,7 +409,11 @@ export function csvImportRoutes(deps: Deps, cache: NetworkCache): Router {
   const r = Router();
   const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: CSV_MAX_BYTES, files: 3, fields: 5 } });
   const fields: RequestHandler = (req, res, next) =>
-    upload.fields([{ name: 'paradas', maxCount: 1 }, { name: 'linhas', maxCount: 1 }, { name: 'linha_paradas', maxCount: 1 }])(req, res, (err: unknown) => {
+    upload.fields([
+      { name: 'paradas', maxCount: 1 },
+      { name: 'linhas', maxCount: 1 },
+      { name: 'linha_paradas', maxCount: 1 },
+    ])(req, res, (err: unknown) => {
       if (err instanceof multer.MulterError) {
         if (err.code === 'LIMIT_FILE_SIZE') return next(new AppError(413, 'payload_too_large', 'Cada arquivo pode ter no máximo 2 MB'));
         return next(badRequest('Envie os arquivos nos campos paradas, linhas e/ou linha_paradas'));
@@ -326,10 +431,17 @@ export function csvImportRoutes(deps: Deps, cache: NetworkCache): Router {
     if (!dryRun && !out.errors.length) {
       const net = await cache.reload();
       await adminAudit(deps, req, 'csv.imported', 'import', null, { summary: out.summary, files: Object.keys(files) });
-      for (const id of out.createdLineIds) notifyNewLine(deps, db, net, id, clock()).catch((err: unknown) => logger.error({ err }, 'falha ao avisar linha nova'));
+      for (const id of out.createdLineIds)
+        notifyNewLine(deps, db, net, id, clock()).catch((err: unknown) => logger.error({ err }, 'falha ao avisar linha nova'));
     }
     res.status(!dryRun && out.errors.length ? 422 : 200).json({
-      data: { dryRun, applied: !dryRun && !out.errors.length, summary: out.summary, errors: out.errors.slice(0, 500), totalErrors: out.errors.length },
+      data: {
+        dryRun,
+        applied: !dryRun && !out.errors.length,
+        summary: out.summary,
+        errors: out.errors.slice(0, 500),
+        totalErrors: out.errors.length,
+      },
     });
   });
 

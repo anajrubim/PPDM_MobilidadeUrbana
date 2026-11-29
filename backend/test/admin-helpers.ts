@@ -47,10 +47,13 @@ export function userLogin(ctx: TestContext, email = 'usuario@email.com', name = 
 
 /** Linhas de auditoria (mais recentes primeiro). */
 export async function auditRows(ctx: TestContext, actionPrefix = 'admin.') {
-  const { rows } = await ctx.deps.db.query<{ action: string; entity: string; entity_id: string | null; details: Record<string, unknown>; actor_id: string | null }>(
-    'SELECT action, entity, entity_id, details, actor_id FROM audit_log WHERE action LIKE $1 ORDER BY id DESC',
-    [`${actionPrefix}%`],
-  );
+  const { rows } = await ctx.deps.db.query<{
+    action: string;
+    entity: string;
+    entity_id: string | null;
+    details: Record<string, unknown>;
+    actor_id: string | null;
+  }>('SELECT action, entity, entity_id, details, actor_id FROM audit_log WHERE action LIKE $1 ORDER BY id DESC', [`${actionPrefix}%`]);
   return rows;
 }
 

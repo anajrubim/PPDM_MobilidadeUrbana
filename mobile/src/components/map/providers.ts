@@ -16,13 +16,25 @@ export interface TileProvider {
 }
 
 const OSM_ATTR = '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
+/** Carto passou a exigir chave de API: sem ela os tiles voltam 200 com a imagem "API KEY REQUIRED" e o reserva nunca dispara. Só liga com EXPO_PUBLIC_CARTO=1. */
+const CARTO_ON = process.env.EXPO_PUBLIC_CARTO === '1';
 const GOOGLE_KEY = process.env.EXPO_PUBLIC_GOOGLE_MAPS_KEY ?? '';
 /** Tile z=13 do centro de São José dos Campos (miniaturas). */
-const Z = 13, X = 2051, Y = 4651;
-const fill = (url: string) => url.replace('{z}', String(Z)).replace('{x}', String(X)).replace('{y}', String(Y)).replace('{s}', 'a').replace('{r}', '');
+const Z = 13,
+  X = 2051,
+  Y = 4651;
+const fill = (url: string) =>
+  url.replace('{z}', String(Z)).replace('{x}', String(X)).replace('{y}', String(Y)).replace('{s}', 'a').replace('{r}', '');
 
 const ALL: Omit<TileProvider, 'preview'>[] = [
-  { id: 'osm', label: 'OpenStreetMap', url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', attribution: OSM_ATTR, maxZoom: 19, dark: false },
+  {
+    id: 'osm',
+    label: 'OpenStreetMap',
+    url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+    attribution: OSM_ATTR,
+    maxZoom: 19,
+    dark: false,
+  },
   {
     id: 'esri',
     label: 'Esri ruas',
@@ -65,9 +77,11 @@ const ALL: Omit<TileProvider, 'preview'>[] = [
   },
 ];
 
-export const MAP_PROVIDERS: TileProvider[] = ALL.filter((p) => p.id !== 'google' || !!GOOGLE_KEY).map((p) => ({ ...p, preview: fill(p.url) }));
+export const MAP_PROVIDERS: TileProvider[] = ALL.filter(
+  (p) => (p.id !== 'google' || !!GOOGLE_KEY) && (!p.id.startsWith('carto_') || CARTO_ON),
+).map((p) => ({ ...p, preview: fill(p.url) }));
 
-/** "Automático" segue o tema: OSM no claro, Carto escuro no escuro. */
+/** "Automático" segue o tema: OSM no claro, Carto escuro no escuro (só se o Carto estiver ligado; senão OSM). */
 export function resolveProvider(choice: string | null | undefined, darkTheme: boolean): TileProvider {
   const id = !choice || choice === 'auto' ? (darkTheme ? 'carto_dark' : 'osm') : choice;
   return MAP_PROVIDERS.find((p) => p.id === id) ?? MAP_PROVIDERS[0]!;

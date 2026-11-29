@@ -55,7 +55,12 @@ export function shareRoutes(deps: Deps, cache: NetworkCache, services: Services)
     const line = net.lineById.get(s.line_id);
     if (!line) return null;
     const dest = s.dest_stop_id ? net.stops.get(s.dest_stop_id) : undefined;
-    const info = { line: { id: line.id, code: line.code, name: line.name, color: line.color }, dest: dest ? { id: dest.id, name: dest.name } : null, eta: null as string | null, etaInMin: null as number | null };
+    const info = {
+      line: { id: line.id, code: line.code, name: line.name, color: line.color },
+      dest: dest ? { id: dest.id, name: dest.name } : null,
+      eta: null as string | null,
+      etaInMin: null as number | null,
+    };
     if (!dest || s.lat == null || s.lng == null) return info;
     const destIdx = line.stops.findIndex((ls) => ls.stopId === dest.id);
     let nearest = -1;
@@ -105,7 +110,8 @@ export function shareRoutes(deps: Deps, cache: NetworkCache, services: Services)
     if (b.lineId != null) {
       const line = net.lineById.get(b.lineId);
       if (!line) throw notFound('Linha');
-      if (b.destStopId != null && !line.stops.some((ls) => ls.stopId === b.destStopId)) throw badRequest('O destino precisa ser uma parada da linha');
+      if (b.destStopId != null && !line.stops.some((ls) => ls.stopId === b.destStopId))
+        throw badRequest('O destino precisa ser uma parada da linha');
     } else if (b.destStopId != null) throw badRequest('Escolha a linha para compartilhar a rota');
     const userId = currentUser(req).id;
     const now = clock();
@@ -117,7 +123,8 @@ export function shareRoutes(deps: Deps, cache: NetworkCache, services: Services)
         'SELECT count(*)::int AS n FROM location_shares WHERE user_id = $1 AND stopped_at IS NULL AND expires_at > $2',
         [userId, now],
       );
-      if (active[0]!.n >= MAX_ACTIVE_SHARES) throw new AppError(409, 'too_many_shares', 'Encerre um compartilhamento ativo antes de criar outro');
+      if (active[0]!.n >= MAX_ACTIVE_SHARES)
+        throw new AppError(409, 'too_many_shares', 'Encerre um compartilhamento ativo antes de criar outro');
       const ins = await c.query<ShareRow>(
         `INSERT INTO location_shares (token_hash, user_id, line_id, dest_stop_id, lat, lng, position_at, expires_at, created_at)
          VALUES ($1, $2, $3, $4, $5, $6, $7, $7::timestamptz + make_interval(mins => $8), $7) RETURNING *`,
@@ -163,7 +170,10 @@ export function shareRoutes(deps: Deps, cache: NetworkCache, services: Services)
   me.delete('/shares/:id', async (req, res) => {
     const s = await ownActive(req);
     // Encerrar apaga a posição guardada
-    await db.query('UPDATE location_shares SET stopped_at = COALESCE(stopped_at, $2), lat = NULL, lng = NULL WHERE id = $1', [s.id, clock()]);
+    await db.query('UPDATE location_shares SET stopped_at = COALESCE(stopped_at, $2), lat = NULL, lng = NULL WHERE id = $1', [
+      s.id,
+      clock(),
+    ]);
     res.status(204).end();
   });
 

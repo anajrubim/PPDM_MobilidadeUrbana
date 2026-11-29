@@ -136,7 +136,12 @@ export default function Onboarding() {
         {SLIDES.map((s, i) => (
           <View
             key={s.title}
-            style={{ width: i === index ? 22 : 8, height: 8, borderRadius: 4, backgroundColor: i === index ? theme.colors.primary : theme.colors.border }}
+            style={{
+              width: i === index ? 22 : 8,
+              height: 8,
+              borderRadius: 4,
+              backgroundColor: i === index ? theme.colors.primary : theme.colors.border,
+            }}
           />
         ))}
       </View>

@@ -10,7 +10,6 @@ import { useTheme } from '../../../lib/theme';
 import { FAVORITE_COLORS, FAVORITE_ICONS } from '../../../lib/favorites';
 import type { LineSummary } from '../../../lib/types';
 
-
 /** RF47 — escolher ícone e cor da linha favorita (aparecem no Início e na lista de linhas). */
 export default function FavoriteStyle() {
   const theme = useTheme();
@@ -22,7 +21,12 @@ export default function FavoriteStyle() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  if (favorites.isLoading) return <Screen title="Personalizar favorita"><Loading /></Screen>;
+  if (favorites.isLoading)
+    return (
+      <Screen title="Personalizar favorita">
+        <Loading />
+      </Screen>
+    );
   if (!fav) {
     return (
       <Screen title="Personalizar favorita">
@@ -38,7 +42,12 @@ export default function FavoriteStyle() {
     setError(null);
     try {
       // Sem internet: guarda e envia quando a conexão voltar (A-03)
-      await sendOrQueue({ method: 'PATCH', path: `/me/favorites/${fav.id}`, body: { icon: curIcon, color: curColor }, key: `fav-style-${fav.id}` });
+      await sendOrQueue({
+        method: 'PATCH',
+        path: `/me/favorites/${fav.id}`,
+        body: { icon: curIcon, color: curColor },
+        key: `fav-style-${fav.id}`,
+      });
       queryClient.setQueryData<LineSummary[]>(['me', 'favorites', '/me/favorites'], (old) =>
         old?.map((f) => (f.id === fav.id ? { ...f, favoriteIcon: curIcon, favoriteColor: curColor } : f)),
       );
@@ -57,7 +66,9 @@ export default function FavoriteStyle() {
         <View>
           <LineBadge code={fav.code} color={curColor ?? fav.color} size="lg" />
           {curIcon && (
-            <View style={{ position: 'absolute', right: -8, bottom: -8, backgroundColor: theme.colors.surface, borderRadius: 12, padding: 3 }}>
+            <View
+              style={{ position: 'absolute', right: -8, bottom: -8, backgroundColor: theme.colors.surface, borderRadius: 12, padding: 3 }}
+            >
               <Icon name={curIcon as IconName} size={16} color={curColor ?? fav.color} />
             </View>
           )}
@@ -115,7 +126,11 @@ export default function FavoriteStyle() {
                 justifyContent: 'center',
               }}
             >
-              {!c && <T v="caption" color="#fff">orig.</T>}
+              {!c && (
+                <T v="caption" color="#fff">
+                  orig.
+                </T>
+              )}
             </Pressable>
           );
         })}

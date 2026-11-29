@@ -1,6 +1,5 @@
 // npm run verify — verificação completa da Sprint 2 nesta máquina (Windows ou Linux), do zero:
 //   dependências (com Playwright) → banco (Docker) → seed → lint + tipos + testes → API + app → testes E2E
-//   → (opcional, --video) grava o tour em vídeo.
 // Tudo vai para verificacao.log na raiz. Código de saída 0 = tudo certo.
 import { spawn, spawnSync } from 'node:child_process';
 import { createWriteStream } from 'node:fs';
@@ -9,7 +8,6 @@ import { randomBytes } from 'node:crypto';
 import path from 'node:path';
 import { isWin, killTree, portFree, ROOT, sleep } from './lib.mjs';
 
-const withVideo = process.argv.includes('--video');
 const noDocker = process.argv.includes('--no-docker');
 const logFile = path.join(ROOT, 'verificacao.log');
 const log = createWriteStream(logFile);
@@ -22,7 +20,13 @@ const results = [];
 function runStep(name, cmd, args, opts = {}) {
   out(`\n===== ${name} =====\n$ ${cmd} ${args.join(' ')}\n`);
   const t = Date.now();
-  const r = spawnSync(cmd, args, { cwd: opts.cwd ?? ROOT, shell: isWin, encoding: 'utf8', env: { ...process.env, CI: '1', ...opts.env }, maxBuffer: 64 * 1024 * 1024 });
+  const r = spawnSync(cmd, args, {
+    cwd: opts.cwd ?? ROOT,
+    shell: isWin,
+    encoding: 'utf8',
+    env: { ...process.env, CI: '1', ...opts.env },
+    maxBuffer: 64 * 1024 * 1024,
+  });
   out((r.stdout ?? '') + (r.stderr ?? ''));
   const ok = r.status === 0;
   results.push({ name, ok, secs: Math.round((Date.now() - t) / 1000) });
@@ -53,7 +57,9 @@ async function waitFor(url, secs) {
   return false;
 }
 
-out(`Verificação da Sprint 2 — ${new Date().toLocaleString('pt-BR')} — ${process.platform} ${process.arch} — Node ${process.versions.node}\n`);
+out(
+  `Verificação da Sprint 2 — ${new Date().toLocaleString('pt-BR')} — ${process.platform} ${process.arch} — Node ${process.versions.node}\n`,
+);
 let ok = runStep('Preparação (npm run setup -- --e2e)', 'node', ['scripts/setup.mjs', '--e2e']);
 if (ok && !noDocker) ok = runStep('Banco PostgreSQL (npm run db:up)', 'node', ['scripts/db.mjs', 'up']);
 if (ok) ok = runStep('Dados de demonstração (npm run seed)', 'npm', ['run', 'seed']);
@@ -84,7 +90,6 @@ if (ok) {
   out(`API: ${apiUp ? 'OK' : 'NÃO SUBIU'} · app: ${appUp ? 'OK' : 'NÃO SUBIU'}\n`);
   if (apiUp && appUp) {
     runStep('Testes ponta a ponta (npm run test:e2e)', 'npm', ['run', 'test:e2e']);
-    if (withVideo) runStep('Vídeo do app (npm run video)', 'npm', ['run', 'video']);
   }
 }
 killTree(api);
@@ -97,7 +102,9 @@ if (ok && !noDocker && !process.argv.includes('--no-image')) {
   const built = runStep('Imagem Docker da API (docker compose build)', 'docker', ['compose', '--profile', 'prod', 'build', 'api'], { env });
   if (built && runStep('Sobe a API de produção', 'docker', ['compose', '--profile', 'prod', 'up', '-d', 'api'], { env })) {
     const health = await waitFor('http://localhost:18080/api/v1/health', 60);
-    const redirect = await fetch('http://localhost:18080/api/v1/lines', { redirect: 'manual' }).then((r) => r.status).catch(() => 0);
+    const redirect = await fetch('http://localhost:18080/api/v1/lines', { redirect: 'manual' })
+      .then((r) => r.status)
+      .catch(() => 0);
     const tls = await new Promise((resolve) => {
       https
         .get('https://localhost:18443/api/v1/lines', { rejectUnauthorized: false }, (r) => {

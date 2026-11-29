@@ -38,7 +38,10 @@ export default function ReportProblem() {
       try {
         const r = await api.post<Report>('/reports', { lineId: l.id, stopId: stop, category, description: text.trim() || null });
         setSent(r);
-        await Promise.all([queryClient.invalidateQueries({ queryKey: ['lines', String(l.id)] }), queryClient.invalidateQueries({ queryKey: ['me'] })]);
+        await Promise.all([
+          queryClient.invalidateQueries({ queryKey: ['lines', String(l.id)] }),
+          queryClient.invalidateQueries({ queryKey: ['me'] }),
+        ]);
       } catch (e) {
         setError(errorText(e));
       } finally {
@@ -51,7 +54,16 @@ export default function ReportProblem() {
     return (
       <Screen title="Denúncia registrada" back={false}>
         <View style={{ alignItems: 'center', paddingVertical: 20, gap: 10 }}>
-          <View style={{ width: 72, height: 72, borderRadius: 36, backgroundColor: theme.colors.greenTint, alignItems: 'center', justifyContent: 'center' }}>
+          <View
+            style={{
+              width: 72,
+              height: 72,
+              borderRadius: 36,
+              backgroundColor: theme.colors.greenTint,
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
             <Icon name="check" size={36} color={theme.colors.green} />
           </View>
           <T v="h2" center>
@@ -128,7 +140,14 @@ export default function ReportProblem() {
         placeholder="Ex.: ar-condicionado não funciona e uma porta trava ao abrir…"
       />
       {error && <ErrorNote message={error} />}
-      <Button title="Enviar denúncia" icon="flag" variant="danger" onPress={submit} loading={busy} disabled={!category || (needsText && !text.trim())} />
+      <Button
+        title="Enviar denúncia"
+        icon="flag"
+        variant="danger"
+        onPress={submit}
+        loading={busy}
+        disabled={!category || (needsText && !text.trim())}
+      />
       <T v="caption" center style={{ marginTop: 10 }}>
         Sua denúncia é anônima para os outros passageiros e você recebe um número de protocolo.
       </T>

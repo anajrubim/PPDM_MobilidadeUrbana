@@ -65,7 +65,12 @@ export default function Notifications() {
       title="Notificações"
       subtitle={unread.data ? (unread.data.unread ? `${unread.data.unread} não lidas` : 'Tudo em dia') : undefined}
       right={
-        <Pressable accessibilityRole="button" accessibilityLabel="Preferências de notificação" hitSlop={10} onPress={() => router.push('/notification-settings')}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Preferências de notificação"
+          hitSlop={10}
+          onPress={() => router.push('/notification-settings')}
+        >
           <Icon name="gear" size={22} color={theme.colors.textSoft} />
         </Pressable>
       }
@@ -79,7 +84,12 @@ export default function Notifications() {
         onChange={setTab}
       />
       {loading && <Loading />}
-      {error && <ErrorNote message="Não foi possível carregar as notificações." onRetry={() => void (tab === 'new' ? unread.refetch() : history.refetch())} />}
+      {error && (
+        <ErrorNote
+          message="Não foi possível carregar as notificações."
+          onRetry={() => void (tab === 'new' ? unread.refetch() : history.refetch())}
+        />
+      )}
       {!loading && !error && items.length === 0 && (
         <Empty
           icon="bell"
@@ -105,9 +115,24 @@ export default function Notifications() {
                     { text: 'Apagar', style: 'destructive', onPress: () => remove.mutate(n.id) },
                   ])
                 }
-                style={{ flexDirection: 'row', gap: 12, paddingVertical: 13, borderTopWidth: i ? 1 : 0, borderTopColor: theme.colors.border }}
+                style={{
+                  flexDirection: 'row',
+                  gap: 12,
+                  paddingVertical: 13,
+                  borderTopWidth: i ? 1 : 0,
+                  borderTopColor: theme.colors.border,
+                }}
               >
-                <View style={{ width: 36, height: 36, borderRadius: 10, backgroundColor: look.bg, alignItems: 'center', justifyContent: 'center' }}>
+                <View
+                  style={{
+                    width: 36,
+                    height: 36,
+                    borderRadius: 10,
+                    backgroundColor: look.bg,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
                   <Icon name={look.icon} size={17} color={look.fg} />
                 </View>
                 <View style={{ flex: 1 }}>
@@ -126,11 +151,23 @@ export default function Notifications() {
         </Card>
       )}
       {tab === 'all' && history.hasNextPage && (
-        <Button title="Carregar mais" variant="ghost" loading={history.isFetchingNextPage} onPress={() => void history.fetchNextPage()} style={{ marginTop: 8 }} />
+        <Button
+          title="Carregar mais"
+          variant="ghost"
+          loading={history.isFetchingNextPage}
+          onPress={() => void history.fetchNextPage()}
+          style={{ marginTop: 8 }}
+        />
       )}
       <View style={{ flexDirection: 'row', gap: 8, marginTop: 14 }}>
         {tab === 'new' && !!unread.data?.unread && (
-          <Button title="Marcar todas como lidas" icon="check" variant="secondary" onPress={() => markRead.mutate({ all: true })} style={{ flex: 1 }} />
+          <Button
+            title="Marcar todas como lidas"
+            icon="check"
+            variant="secondary"
+            onPress={() => markRead.mutate({ all: true })}
+            style={{ flex: 1 }}
+          />
         )}
         {tab === 'all' && items.length > 0 && (
           <Button
@@ -147,7 +184,13 @@ export default function Notifications() {
           />
         )}
       </View>
-      <Button title="Meus alertas de proximidade" icon="target" variant="ghost" onPress={() => router.push('/alerts')} style={{ marginTop: 4 }} />
+      <Button
+        title="Meus alertas de proximidade"
+        icon="target"
+        variant="ghost"
+        onPress={() => router.push('/alerts')}
+        style={{ marginTop: 4 }}
+      />
       <T v="caption" center style={{ marginTop: 6 }}>
         Toque para abrir · segure para apagar
       </T>

@@ -133,4 +133,3 @@ export function useGlobalApi<T>(path: string | null, opts: ApiOptions<T> = {}) {
 export function cached<T>(path: string): T | undefined {
   return queryClient.getQueryData<T>(keyFor(path));
 }
-

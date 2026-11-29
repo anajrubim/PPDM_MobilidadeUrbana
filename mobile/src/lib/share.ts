@@ -20,7 +20,9 @@ export function shareMessage(s: LocationShare, name: string): string {
 export async function openShareSheet(s: LocationShare, name: string): Promise<'shared' | 'copied' | 'dismissed'> {
   const message = shareMessage(s, name);
   if (Platform.OS === 'web') {
-    const nav = (globalThis as { navigator?: { share?: (d: object) => Promise<void>; clipboard?: { writeText: (t: string) => Promise<void> } } }).navigator;
+    const nav = (
+      globalThis as { navigator?: { share?: (d: object) => Promise<void>; clipboard?: { writeText: (t: string) => Promise<void> } } }
+    ).navigator;
     if (nav?.share) {
       try {
         await nav.share({ title: 'Minha localização', text: message, url: s.url });
@@ -58,9 +60,7 @@ export function useShareUpdater(enabled: boolean) {
             if (now - last.current < SHARE_UPDATE_MS - 1000) return;
             last.current = now;
             for (const id of ids.split(',')) {
-              void api
-                .put(`/me/shares/${id}/position`, { lat: p.coords.latitude, lng: p.coords.longitude })
-                .catch(() => undefined);
+              void api.put(`/me/shares/${id}/position`, { lat: p.coords.latitude, lng: p.coords.longitude }).catch(() => undefined);
             }
           },
         );

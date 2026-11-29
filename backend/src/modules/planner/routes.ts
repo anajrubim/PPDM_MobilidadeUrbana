@@ -68,8 +68,14 @@ export function plannerRoutes(deps: Deps, cache: NetworkCache, services: Service
     trackUsage(deps.db, deps.logger, { userId: req.user?.id, kind: 'plan' });
     res.json({
       data: {
-        from: from.kind === 'stop' ? { stopId: from.stop.id, name: from.stop.name, lat: from.stop.lat, lng: from.stop.lng } : { name: from.label, lat: from.pos[0], lng: from.pos[1] },
-        to: to.kind === 'stop' ? { stopId: to.stop.id, name: to.stop.name, lat: to.stop.lat, lng: to.stop.lng } : { name: to.label, lat: to.pos[0], lng: to.pos[1] },
+        from:
+          from.kind === 'stop'
+            ? { stopId: from.stop.id, name: from.stop.name, lat: from.stop.lat, lng: from.stop.lng }
+            : { name: from.label, lat: from.pos[0], lng: from.pos[1] },
+        to:
+          to.kind === 'stop'
+            ? { stopId: to.stop.id, name: to.stop.name, lat: to.stop.lat, lng: to.stop.lng }
+            : { name: to.label, lat: to.pos[0], lng: to.pos[1] },
         at: at.toISOString(),
         options,
       },

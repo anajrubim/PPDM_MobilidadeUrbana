@@ -10,7 +10,10 @@ import { insertServiceAlert, type ServiceAlerts } from '../realtime/service-aler
 import type { NetworkCache } from '../transit/network.js';
 import { adminAudit } from './common.js';
 
-const text = (max: number, what: string) => cleanText(max).refine((v): v is string => !!v, `Informe ${what}`).pipe(z.string().regex(/^[^<>]*$/, 'Sem HTML, por favor'));
+const text = (max: number, what: string) =>
+  cleanText(max)
+    .refine((v): v is string => !!v, `Informe ${what}`)
+    .pipe(z.string().regex(/^[^<>]*$/, 'Sem HTML, por favor'));
 
 /** US38 — manutenções (service_alerts kind='maintenance') e US37 — comunicados em massa. */
 export function adminOperationRoutes(deps: Deps, cache: NetworkCache, alerts: ServiceAlerts): Router {
@@ -44,7 +47,9 @@ export function adminOperationRoutes(deps: Deps, cache: NetworkCache, alerts: Se
     const now = clock();
     return {
       id: m.id,
-      line: line ? { id: line.id, code: line.code, name: line.name, color: line.color } : { id: m.line_id, code: '?', name: '', color: '#888888' },
+      line: line
+        ? { id: line.id, code: line.code, name: line.name, color: line.color }
+        : { id: m.line_id, code: '?', name: '', color: '#888888' },
       title: m.title,
       message: m.message,
       startsAt: m.starts_at.toISOString(),
@@ -87,7 +92,9 @@ export function adminOperationRoutes(deps: Deps, cache: NetworkCache, alerts: Se
     });
     alerts.invalidate();
     await adminAudit(deps, req, 'maintenance.created', 'service_alert', a.id, { lineId: b.lineId, startsAt: b.startsAt, endsAt: b.endsAt });
-    res.status(201).json({ data: { id: a.id, warnings: conflicts.length ? [`Sobrepõe outra manutenção desta linha (${conflicts.join(', ')})`] : [] } });
+    res
+      .status(201)
+      .json({ data: { id: a.id, warnings: conflicts.length ? [`Sobrepõe outra manutenção desta linha (${conflicts.join(', ')})`] : [] } });
   });
 
   r.put('/maintenance/:id', async (req, res) => {
@@ -125,7 +132,10 @@ export function adminOperationRoutes(deps: Deps, cache: NetworkCache, alerts: Se
 
   r.post('/announcements/preview', async (req, res) => {
     const a = parse(audienceSchema, req.body);
-    const { rows } = await db.query<{ n: number }>(`SELECT count(*)::int AS n FROM (${recipientsSql(a.audience)}) x`, a.audience === 'all' ? [] : [a.lineId]);
+    const { rows } = await db.query<{ n: number }>(
+      `SELECT count(*)::int AS n FROM (${recipientsSql(a.audience)}) x`,
+      a.audience === 'all' ? [] : [a.lineId],
+    );
     res.json({ data: { recipients: rows[0]!.n } });
   });
 
@@ -172,7 +182,10 @@ export function adminOperationRoutes(deps: Deps, cache: NetworkCache, alerts: Se
           [`ann:${id}`],
         );
         for (let i = 0; i < rows.length; i += 100) {
-          await push.send(rows.slice(i, i + 100).map((x) => x.token), { title: b.title, body: b.message, data: { type: 'system', announcementId: id } });
+          await push.send(
+            rows.slice(i, i + 100).map((x) => x.token),
+            { title: b.title, body: b.message, data: { type: 'system', announcementId: id } },
+          );
         }
       })().catch((err: unknown) => deps.logger.error({ err }, 'falha no push do comunicado'));
     }
@@ -181,9 +194,16 @@ export function adminOperationRoutes(deps: Deps, cache: NetworkCache, alerts: Se
   });
 
   r.get('/announcements', async (_req, res) => {
-    const { rows } = await db.query<{ id: number; title: string; message: string; audience: string; line_id: number | null; recipients: number; created_at: Date; author: string | null }>(
-      `SELECT a.*, u.name AS author FROM announcements a LEFT JOIN users u ON u.id = a.author_id ORDER BY a.created_at DESC LIMIT 100`,
-    );
+    const { rows } = await db.query<{
+      id: number;
+      title: string;
+      message: string;
+      audience: string;
+      line_id: number | null;
+      recipients: number;
+      created_at: Date;
+      author: string | null;
+    }>(`SELECT a.*, u.name AS author FROM announcements a LEFT JOIN users u ON u.id = a.author_id ORDER BY a.created_at DESC LIMIT 100`);
     const net = await cache.get();
     res.json({
       data: rows.map((a) => {
@@ -211,7 +231,12 @@ export function adminOperationRoutes(deps: Deps, cache: NetworkCache, alerts: Se
   });
 
   const zoneSchema = z.object({
-    code: z.string().trim().min(1).max(10).regex(/^[\p{L}\p{N}-]+$/u, 'Código inválido'),
+    code: z
+      .string()
+      .trim()
+      .min(1)
+      .max(10)
+      .regex(/^[\p{L}\p{N}-]+$/u, 'Código inválido'),
     name: z.string().trim().min(2, 'Informe o nome').max(60),
     fareCents: z.number().int().min(1, 'Tarifa precisa ser maior que zero').max(100_000),
   });
@@ -219,7 +244,11 @@ export function adminOperationRoutes(deps: Deps, cache: NetworkCache, alerts: Se
   r.post('/fares', async (req, res) => {
     const b = parse(zoneSchema, req.body);
     const { rows } = await db
-      .query<{ id: number }>('INSERT INTO fare_zones (code, name, fare_cents) VALUES ($1, $2, $3) RETURNING id', [b.code, b.name, b.fareCents])
+      .query<{ id: number }>('INSERT INTO fare_zones (code, name, fare_cents) VALUES ($1, $2, $3) RETURNING id', [
+        b.code,
+        b.name,
+        b.fareCents,
+      ])
       .catch((err: { code?: string }) => {
         if (err.code === '23505') throw new AppError(409, 'zone_code_taken', 'Já existe uma zona com esse código');
         throw err;
@@ -231,10 +260,12 @@ export function adminOperationRoutes(deps: Deps, cache: NetworkCache, alerts: Se
   r.put('/fares/:id', async (req, res) => {
     const id = parse(idParam, req.params.id);
     const b = parse(zoneSchema, req.body);
-    const { rowCount } = await db.query('UPDATE fare_zones SET code = $2, name = $3, fare_cents = $4 WHERE id = $1', [id, b.code, b.name, b.fareCents]).catch((err: { code?: string }) => {
-      if (err.code === '23505') throw new AppError(409, 'zone_code_taken', 'Já existe uma zona com esse código');
-      throw err;
-    });
+    const { rowCount } = await db
+      .query('UPDATE fare_zones SET code = $2, name = $3, fare_cents = $4 WHERE id = $1', [id, b.code, b.name, b.fareCents])
+      .catch((err: { code?: string }) => {
+        if (err.code === '23505') throw new AppError(409, 'zone_code_taken', 'Já existe uma zona com esse código');
+        throw err;
+      });
     if (!rowCount) throw notFound('Zona');
     await adminAudit(deps, req, 'fare_zone.updated', 'fare_zone', id, b);
     res.json({ data: { id } });

@@ -25,9 +25,13 @@ export function OfflineBanner() {
   }, [online]);
 
   // Voltou a conexão: busca de novo o que estava sendo mostrado do cache
-  useEffect(() => network.subscribe(() => {
-    if (network.isOnline()) void queryClient.invalidateQueries();
-  }), []);
+  useEffect(
+    () =>
+      network.subscribe(() => {
+        if (network.isOnline()) void queryClient.invalidateQueries();
+      }),
+    [],
+  );
 
   if (online) return null;
   return (
@@ -55,7 +59,12 @@ export function OfflineBanner() {
       <T v="small" color="#fff" style={{ flex: 1 }}>
         Sem conexão — mostrando os dados salvos no aparelho
       </T>
-      <Pressable accessibilityRole="button" accessibilityLabel="Tentar reconectar" hitSlop={8} onPress={() => void api.get('/health').catch(() => undefined)}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Tentar reconectar"
+        hitSlop={8}
+        onPress={() => void api.get('/health').catch(() => undefined)}
+      >
         <T v="label" color="#9FD0EE">
           Tentar
         </T>

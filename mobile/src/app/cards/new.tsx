@@ -56,7 +56,10 @@ export default function NewCard() {
                 setScanning(false);
               }}
             />
-            <View pointerEvents="none" style={{ position: 'absolute', top: '40%', left: 20, right: 20, height: 2, backgroundColor: theme.colors.red }} />
+            <View
+              pointerEvents="none"
+              style={{ position: 'absolute', top: '40%', left: 20, right: 20, height: 2, backgroundColor: theme.colors.red }}
+            />
           </View>
         ) : (
           <Button
@@ -86,7 +89,9 @@ export default function NewCard() {
           error={number && !valid ? 'O número tem de 8 a 20 dígitos' : null}
         />
         <Field label="Apelido (opcional)" value={label} onChangeText={setLabel} placeholder="Ex.: Cartão do trabalho" maxLength={40} />
-        <T v="caption">Guardamos só os 4 últimos dígitos e uma assinatura do número para evitar duplicidade. O número completo não fica salvo.</T>
+        <T v="caption">
+          Guardamos só os 4 últimos dígitos e uma assinatura do número para evitar duplicidade. O número completo não fica salvo.
+        </T>
       </Card>
       {error && <ErrorNote message={error} />}
       <Button title="Salvar cartão" icon="check" onPress={() => void save()} loading={busy} disabled={!valid} style={{ marginTop: 14 }} />

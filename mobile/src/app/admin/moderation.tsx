@@ -20,7 +20,16 @@ const SUG_NEXT: { status: Suggestion['status']; label: string }[] = [
   { status: 'done', label: 'Implementada' },
   { status: 'dismissed', label: 'Recusar' },
 ];
-const TONE: Record<string, 'blue' | 'amber' | 'green' | 'red' | 'purple'> = { received: 'blue', in_review: 'amber', resolved: 'green', done: 'green', dismissed: 'purple', pending: 'amber', approved: 'green', rejected: 'red' };
+const TONE: Record<string, 'blue' | 'amber' | 'green' | 'red' | 'purple'> = {
+  received: 'blue',
+  in_review: 'amber',
+  resolved: 'green',
+  done: 'green',
+  dismissed: 'purple',
+  pending: 'amber',
+  approved: 'green',
+  rejected: 'red',
+};
 
 /** C-06 — moderação de denúncias, fotos e sugestões. Mudar o status avisa o autor e credita pontos (US57). */
 export default function AdminModeration() {
@@ -29,7 +38,9 @@ export default function AdminModeration() {
   const [filter, setFilter] = useState<string | null>(tab === 'photos' ? 'pending' : null);
   const reports = useApi<ModReport[]>(tab === 'reports' ? `/admin/moderation/reports${filter ? `?status=${filter}` : ''}` : null);
   const photos = useApi<ModPhoto[]>(tab === 'photos' ? `/admin/moderation/photos${filter ? `?status=${filter}` : ''}` : null);
-  const suggestions = useApi<Suggestion[]>(tab === 'suggestions' ? `/admin/moderation/suggestions${filter ? `?status=${filter}` : ''}` : null);
+  const suggestions = useApi<Suggestion[]>(
+    tab === 'suggestions' ? `/admin/moderation/suggestions${filter ? `?status=${filter}` : ''}` : null,
+  );
   const [zoom, setZoom] = useState<ModPhoto | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [ok, setOk] = useState<string | null>(null);
@@ -46,9 +57,26 @@ export default function AdminModeration() {
   };
 
   const filters: Record<Tab, { key: string | null; label: string }[]> = {
-    reports: [{ key: null, label: 'Todas' }, { key: 'received', label: 'Recebidas' }, { key: 'in_review', label: 'Em análise' }, { key: 'resolved', label: 'Resolvidas' }, { key: 'dismissed', label: 'Arquivadas' }],
-    photos: [{ key: 'pending', label: 'Aguardando' }, { key: 'approved', label: 'Aprovadas' }, { key: 'rejected', label: 'Recusadas' }, { key: null, label: 'Todas' }],
-    suggestions: [{ key: null, label: 'Todas' }, { key: 'received', label: 'Recebidas' }, { key: 'in_review', label: 'Em análise' }, { key: 'done', label: 'Implementadas' }, { key: 'dismissed', label: 'Recusadas' }],
+    reports: [
+      { key: null, label: 'Todas' },
+      { key: 'received', label: 'Recebidas' },
+      { key: 'in_review', label: 'Em análise' },
+      { key: 'resolved', label: 'Resolvidas' },
+      { key: 'dismissed', label: 'Arquivadas' },
+    ],
+    photos: [
+      { key: 'pending', label: 'Aguardando' },
+      { key: 'approved', label: 'Aprovadas' },
+      { key: 'rejected', label: 'Recusadas' },
+      { key: null, label: 'Todas' },
+    ],
+    suggestions: [
+      { key: null, label: 'Todas' },
+      { key: 'received', label: 'Recebidas' },
+      { key: 'in_review', label: 'Em análise' },
+      { key: 'done', label: 'Implementadas' },
+      { key: 'dismissed', label: 'Recusadas' },
+    ],
   };
   const q = tab === 'reports' ? reports : tab === 'photos' ? photos : suggestions;
 
@@ -97,7 +125,12 @@ export default function AdminModeration() {
               {r.description ? <T v="small">{r.description}</T> : null}
               <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}>
                 {REPORT_NEXT.filter((n) => n.status !== r.status).map((n) => (
-                  <Button key={n.status} title={n.label} variant={n.status === 'resolved' ? 'success' : 'secondary'} onPress={() => void change('reports', r.id, n.status)} />
+                  <Button
+                    key={n.status}
+                    title={n.label}
+                    variant={n.status === 'resolved' ? 'success' : 'secondary'}
+                    onPress={() => void change('reports', r.id, n.status)}
+                  />
                 ))}
               </View>
             </Card>
@@ -112,7 +145,11 @@ export default function AdminModeration() {
             {photos.data?.map((p) => (
               <Card key={p.id} style={{ width: 300, maxWidth: '100%', flexGrow: 1, gap: 6 }}>
                 <Pressable accessibilityRole="imagebutton" accessibilityLabel="Ampliar foto" onPress={() => setZoom(p)}>
-                  {p.imageDataUrl ? <Image source={{ uri: p.imageDataUrl }} style={{ width: '100%', height: 180, borderRadius: 8 }} resizeMode="cover" /> : <T v="small">Imagem indisponível</T>}
+                  {p.imageDataUrl ? (
+                    <Image source={{ uri: p.imageDataUrl }} style={{ width: '100%', height: 180, borderRadius: 8 }} resizeMode="cover" />
+                  ) : (
+                    <T v="small">Imagem indisponível</T>
+                  )}
                 </Pressable>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                   <T v="h3" style={{ flex: 1 }} numberOfLines={1}>
@@ -127,8 +164,19 @@ export default function AdminModeration() {
                 {p.description ? <T v="small">{p.description}</T> : null}
                 {p.status === 'pending' ? (
                   <View style={{ flexDirection: 'row', gap: 6 }}>
-                    <Button title="Aprovar" icon="check" variant="success" onPress={() => void change('photos', p.id, 'approved')} style={{ flex: 1 }} />
-                    <Button title="Recusar" variant="secondary" onPress={() => void change('photos', p.id, 'rejected')} style={{ flex: 1 }} />
+                    <Button
+                      title="Aprovar"
+                      icon="check"
+                      variant="success"
+                      onPress={() => void change('photos', p.id, 'approved')}
+                      style={{ flex: 1 }}
+                    />
+                    <Button
+                      title="Recusar"
+                      variant="secondary"
+                      onPress={() => void change('photos', p.id, 'rejected')}
+                      style={{ flex: 1 }}
+                    />
                   </View>
                 ) : (
                   <Pill label={p.status === 'approved' ? 'Aprovada' : 'Recusada'} tone={TONE[p.status] ?? 'blue'} />
@@ -157,7 +205,12 @@ export default function AdminModeration() {
               <T v="small">{s.message}</T>
               <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}>
                 {SUG_NEXT.filter((n) => n.status !== s.status).map((n) => (
-                  <Button key={n.status} title={n.label} variant={n.status === 'done' ? 'success' : 'secondary'} onPress={() => void change('suggestions', s.id, n.status)} />
+                  <Button
+                    key={n.status}
+                    title={n.label}
+                    variant={n.status === 'done' ? 'success' : 'secondary'}
+                    onPress={() => void change('suggestions', s.id, n.status)}
+                  />
                 ))}
               </View>
             </Card>
@@ -165,8 +218,15 @@ export default function AdminModeration() {
         ))}
 
       <Modal visible={!!zoom} transparent animationType="fade" onRequestClose={() => setZoom(null)}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Fechar" onPress={() => setZoom(null)} style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.9)', justifyContent: 'center', padding: 16 }}>
-          {zoom?.imageDataUrl && <Image source={{ uri: zoom.imageDataUrl }} style={{ width: '100%', height: '80%' }} resizeMode="contain" />}
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Fechar"
+          onPress={() => setZoom(null)}
+          style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.9)', justifyContent: 'center', padding: 16 }}
+        >
+          {zoom?.imageDataUrl && (
+            <Image source={{ uri: zoom.imageDataUrl }} style={{ width: '100%', height: '80%' }} resizeMode="contain" />
+          )}
         </Pressable>
       </Modal>
     </AdminShell>

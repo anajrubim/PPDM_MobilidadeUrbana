@@ -53,7 +53,10 @@ export default function ShareLocation() {
     onSettled: () => queryClient.invalidateQueries({ queryKey: ['me', 'shares'] }),
   });
 
-  const points = useMemo(() => (dest ? [{ id: 'dest', coord: { latitude: dest.lat, longitude: dest.lng }, kind: 'highlight' as const, label: dest.name }] : []), [dest]);
+  const points = useMemo(
+    () => (dest ? [{ id: 'dest', coord: { latitude: dest.lat, longitude: dest.lng }, kind: 'highlight' as const, label: dest.name }] : []),
+    [dest],
+  );
 
   if (!user) return <Redirect href="/login" />;
 
@@ -76,7 +79,11 @@ export default function ShareLocation() {
         setUrls(next);
         await queryClient.invalidateQueries({ queryKey: ['me', 'shares'] });
         const r = await openShareSheet(s, user.name);
-        setInfo(r === 'copied' ? 'Link copiado. Cole na conversa com seu contato.' : 'Compartilhamento ativo. Seu contato vê sua posição pelo link.');
+        setInfo(
+          r === 'copied'
+            ? 'Link copiado. Cole na conversa com seu contato.'
+            : 'Compartilhamento ativo. Seu contato vê sua posição pelo link.',
+        );
       } catch (e) {
         setError(errorText(e));
       } finally {
@@ -92,7 +99,9 @@ export default function ShareLocation() {
       {!position && (
         <View style={{ marginTop: 12 }}>
           <ErrorNote
-            message={status === 'denied' ? 'Permita o acesso à localização para compartilhar onde você está.' : 'Procurando sua localização…'}
+            message={
+              status === 'denied' ? 'Permita o acesso à localização para compartilhar onde você está.' : 'Procurando sua localização…'
+            }
             onRetry={status === 'denied' || status === 'unavailable' ? retry : undefined}
           />
         </View>
@@ -133,14 +142,22 @@ export default function ShareLocation() {
           </T>
           {active.map((s) => (
             <Card key={s.id} style={{ marginBottom: 8 }}>
-              <T v="h3">{s.route ? `Rota da linha ${s.route.line.code}${s.route.dest ? ` até ${s.route.dest.name}` : ''}` : 'Minha localização'}</T>
+              <T v="h3">
+                {s.route ? `Rota da linha ${s.route.line.code}${s.route.dest ? ` até ${s.route.dest.name}` : ''}` : 'Minha localização'}
+              </T>
               <T v="small">
                 Até {new Date(s.expiresAt).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}
                 {s.route?.eta ? ` · chegada prevista ${s.route.eta}` : ''}
               </T>
               <View style={{ flexDirection: 'row', gap: 8, marginTop: 10 }}>
                 {urls[s.id] && (
-                  <Button title="Enviar de novo" icon="share" variant="secondary" onPress={() => void openShareSheet({ ...s, url: urls[s.id] }, user.name)} style={{ flex: 1 }} />
+                  <Button
+                    title="Enviar de novo"
+                    icon="share"
+                    variant="secondary"
+                    onPress={() => void openShareSheet({ ...s, url: urls[s.id] }, user.name)}
+                    style={{ flex: 1 }}
+                  />
                 )}
                 <Button
                   title="Parar"

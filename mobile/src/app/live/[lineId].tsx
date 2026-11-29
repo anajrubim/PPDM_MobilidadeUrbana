@@ -77,7 +77,12 @@ export default function LiveBus() {
     return [...stops, ...buses];
   }, [l, v, stopId, theme.colors.amberDeep, theme.colors.green, theme.colors.red]);
 
-  if (!l) return <Screen title="Ao vivo">{line.isLoading ? <Loading /> : <ErrorNote message="Linha não encontrada ou sem conexão." onRetry={() => void line.refetch()} />}</Screen>;
+  if (!l)
+    return (
+      <Screen title="Ao vivo">
+        {line.isLoading ? <Loading /> : <ErrorNote message="Linha não encontrada ou sem conexão." onRetry={() => void line.refetch()} />}
+      </Screen>
+    );
 
   const stop = l.stops.find((s) => s.id === stopId);
   // Próximo ônibus que ainda vai passar no ponto escolhido
@@ -89,7 +94,14 @@ export default function LiveBus() {
 
   return (
     <Screen title={`${l.code} · ${l.name}`} subtitle="Acompanhar ônibus">
-      <TransitMap height={300} paths={paths} points={points} user={position} showLocateButton onPointPress={(id) => id.startsWith('s') && setStopId(Number(id.slice(1)))} />
+      <TransitMap
+        height={300}
+        paths={paths}
+        points={points}
+        user={position}
+        showLocateButton
+        onPointPress={(id) => id.startsWith('s') && setStopId(Number(id.slice(1)))}
+      />
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 12 }}>
         <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center' }}>
           {online && v ? (
@@ -108,7 +120,11 @@ export default function LiveBus() {
         </Pressable>
       </View>
 
-      {uniqueAlerts(v?.alerts).map((a) => <View key={a.id} style={{ marginTop: 10 }}><AlertBanner kind={a.kind} title={a.kind === 'detour' ? `Rota alterada: ${a.title}` : a.title} message={a.message} /></View>)}
+      {uniqueAlerts(v?.alerts).map((a) => (
+        <View key={a.id} style={{ marginTop: 10 }}>
+          <AlertBanner kind={a.kind} title={a.kind === 'detour' ? `Rota alterada: ${a.title}` : a.title} message={a.message} />
+        </View>
+      ))}
 
       <Card style={{ marginTop: 12 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -130,7 +146,11 @@ export default function LiveBus() {
         </T>
         {v?.stop?.arrivals.slice(1).length ? (
           <T v="caption" style={{ marginTop: 6 }}>
-            Depois: {v.stop.arrivals.slice(1).map((a) => a.at).join(' · ')}
+            Depois:{' '}
+            {v.stop.arrivals
+              .slice(1)
+              .map((a) => a.at)
+              .join(' · ')}
           </T>
         ) : null}
         {stop && (
@@ -183,7 +203,8 @@ export default function LiveBus() {
       <View style={{ flexDirection: 'row', gap: 8, marginTop: 14, alignItems: 'center' }}>
         <LineBadge code={l.code} color={l.color} size="sm" />
         <T v="caption" style={{ flex: 1 }}>
-          Posição simulada a partir da programação e atualizada a cada {(saver ? SAVER_LIVE_MS : LIVE_REFRESH_MS) / 1000} s{saver ? ' (economia de dados)' : ''}.
+          Posição simulada a partir da programação e atualizada a cada {(saver ? SAVER_LIVE_MS : LIVE_REFRESH_MS) / 1000} s
+          {saver ? ' (economia de dados)' : ''}.
         </T>
       </View>
     </Screen>

@@ -1,6 +1,7 @@
 # Notificações (US17, US18, US20, US25)
 
 ## Como funciona hoje
+
 - A API grava cada notificação no histórico (`notifications`) e evita repetidas (chave de deduplicação).
 - **Monitor** (`backend/src/modules/realtime/monitor.ts`, a cada `MONITOR_INTERVAL_S`, padrão 30 s):
   - avisos de serviço (desvio, atraso anunciado, suspensão) → quem tem a linha nos favoritos, até 12 h antes;
@@ -11,11 +12,13 @@
   No Android 13+ o app pede a permissão na primeira vez.
 
 ## Demonstrar
+
 Com a API rodando: **http://localhost:3333/dev/simular** → escolha a linha (ex.: 175, favorita da Marina), o tipo e
 "Criar aviso e notificar". Em segundos o sininho do Início mostra a notificação e o celular/emulador exibe o aviso.
 (Ferramenta só de desenvolvimento: não existe em produção e só responde ao próprio computador.)
 
 ## Ligar o push remoto (app fechado)
+
 1. Crie um projeto no [Firebase](https://console.firebase.google.com), adicione um app Android com o pacote
    `app.mobilidade.urbana` e baixe o `google-services.json` para `mobile/`.
 2. Em `mobile/app.config.ts`, descomente `googleServicesFile: './google-services.json'` e coloque o
@@ -26,6 +29,7 @@ Com a API rodando: **http://localhost:3333/dev/simular** → escolha a linha (ex
 O app passa a registrar o token do aparelho (`PUT /me/devices`) e a API envia o push a cada notificação criada.
 
 ## Sprint 3
+
 - **Comunicados (US37):** o admin escolhe o público (todos, quem usa uma linha ou quem está numa região), vê antes
   quantas pessoas vão receber (`/admin/announcements/preview`) e envia; cada pessoa recebe uma notificação só.
 - **Manutenções programadas (US38):** ao criar ou alterar, quem tem a linha nos favoritos, alertas ou rotas

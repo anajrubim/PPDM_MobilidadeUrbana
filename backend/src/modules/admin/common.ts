@@ -8,8 +8,19 @@ import { notify } from '../notifications/service.js';
 import type { Network } from '../transit/network.js';
 
 /** RF63 — toda ação administrativa vai para a auditoria (aguardada: a resposta só sai depois do registro). */
-export function adminAudit(deps: Deps, req: Request, action: string, entity: string, entityId?: string | number | null, details?: Record<string, unknown>) {
-  return audit(deps.db, { actorId: req.user?.id ?? null, action: `admin.${action}`, entity, entityId, details, ip: clientIp(req) }, deps.logger);
+export function adminAudit(
+  deps: Deps,
+  req: Request,
+  action: string,
+  entity: string,
+  entityId?: string | number | null,
+  details?: Record<string, unknown>,
+) {
+  return audit(
+    deps.db,
+    { actorId: req.user?.id ?? null, action: `admin.${action}`, entity, entityId, details, ip: clientIp(req) },
+    deps.logger,
+  );
 }
 
 export const hhmm = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Use o formato HH:MM');

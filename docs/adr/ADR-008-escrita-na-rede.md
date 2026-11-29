@@ -3,10 +3,12 @@
 **Status:** aceito (Sprint 3, US33, US34, US38)
 
 ## Contexto
+
 Até a Sprint 2 a rede (linhas, paradas, horários) era só leitura, carregada uma vez num cache em memória
 (`NetworkCache`). Com o painel, ela passa a mudar em produção.
 
 ## Decisão
+
 - **Recarga:** toda escrita (CRUD, importação CSV) chama `cache.reload()`, que incrementa `version`. A versão vai em
   `/health` e no cabeçalho `X-Network-Version`; o app compara e, se mudou, invalida linhas/paradas/planos e marca o
   download offline como desatualizado (A-04).
@@ -21,6 +23,7 @@ Até a Sprint 2 a rede (linhas, paradas, horários) era só leitura, carregada u
 - Paradas usadas por alguma linha não podem ser excluídas (409).
 
 ## Consequências
+
 - Recarga custa uma leitura completa da rede (centenas de linhas: milissegundos) — aceitável para a frequência de
   escrita do admin.
 - Arquivadas não voltam pela interface (reativar = criar de novo); registrado como evolução.

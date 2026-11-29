@@ -37,7 +37,10 @@ const config: ExpoConfig = {
     'expo-router',
     'expo-font',
     'expo-secure-store',
-    ['expo-location', { locationWhenInUsePermission: 'Usamos sua localização para mostrar onde você está no mapa e os pontos mais próximos.' }],
+    [
+      'expo-location',
+      { locationWhenInUsePermission: 'Usamos sua localização para mostrar onde você está no mapa e os pontos mais próximos.' },
+    ],
     ['expo-splash-screen', { backgroundColor: '#1B4F72', image: './assets/icon.png', imageWidth: 120 }],
     // US17/US18 — notificações do sistema (atrasos, itinerário, ônibus chegando). Push remoto: ver docs/NOTIFICACOES.md
     ['expo-notifications', { color: '#1B4F72', defaultChannel: 'alertas' }],

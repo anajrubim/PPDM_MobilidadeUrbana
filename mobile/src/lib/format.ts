@@ -84,7 +84,12 @@ export const REPORT_CATEGORIES = [
   { key: 'other', label: 'Outro', icon: 'dots' },
 ] as const;
 
-export const REPORT_STATUS_LABEL = { received: 'Recebida', in_review: 'Em análise', resolved: 'Resolvida', dismissed: 'Arquivada' } as const;
+export const REPORT_STATUS_LABEL = {
+  received: 'Recebida',
+  in_review: 'Em análise',
+  resolved: 'Resolvida',
+  dismissed: 'Arquivada',
+} as const;
 
 /** Atraso para mostrar ao lado da previsão: "+6 min" / "no horário". */
 export function delayLabel(delayMin: number | undefined): string {
@@ -131,4 +136,3 @@ export function parseMoney(s: string): number | null {
   if (!m) return null;
   return Number(m[1]) * 100 + Number((m[2] ?? '0').padEnd(2, '0'));
 }
-

@@ -97,7 +97,9 @@ describe('DataList — tabela/cartões do painel', () => {
       { id: 1, name: 'Centro', code: '101' },
       { id: 2, name: 'Aeroporto', code: 'E50' },
     ];
-    await render(<DataList rows={rows} columns={columns} keyOf={(r) => r.id} onPress={onPress} rowActions={(r) => <Text>Editar {r.code}</Text>} />);
+    await render(
+      <DataList rows={rows} columns={columns} keyOf={(r) => r.id} onPress={onPress} rowActions={(r) => <Text>Editar {r.code}</Text>} />,
+    );
     expect(screen.getByText('Centro')).toBeTruthy();
     expect(screen.getByText('E50')).toBeTruthy();
     expect(screen.getByText('Editar 101')).toBeTruthy();

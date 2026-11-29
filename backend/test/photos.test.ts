@@ -31,7 +31,9 @@ async function stopId(): Promise<number> {
 }
 
 async function upload(token: string, buf: Buffer, fields: Record<string, string> = {}, filename = 'foto.png') {
-  const req = api().post(`/api/v1/stops/${await stopId()}/photos`).set(auth(token));
+  const req = api()
+    .post(`/api/v1/stops/${await stopId()}/photos`)
+    .set(auth(token));
   for (const [k, v] of Object.entries(fields)) req.field(k, v);
   return req.attach('photo', buf, filename);
 }
@@ -76,7 +78,10 @@ describe('US48 — envio de foto do ponto', () => {
     const bad = await upload(token, broken);
     expect(bad.status).toBe(415);
     expect(bad.body.error.message).toMatch(/ler a imagem/);
-    const none = await api().post(`/api/v1/stops/${await stopId()}/photos`).set(auth(token)).field('kind', 'photo');
+    const none = await api()
+      .post(`/api/v1/stops/${await stopId()}/photos`)
+      .set(auth(token))
+      .field('kind', 'photo');
     expect(none.status).toBe(400);
     expect(readdirSync(UPLOAD_DIR).length).toBe(before);
   });
@@ -87,15 +92,23 @@ describe('US48 — envio de foto do ponto', () => {
     const res = await upload(token, huge);
     expect(res.status).toBe(413);
     expect(res.body.error.code).toBe('payload_too_large');
-    const wrongField = await api().post(`/api/v1/stops/${await stopId()}/photos`).set(auth(token)).attach('arquivo', await png(), 'f.png');
+    const wrongField = await api()
+      .post(`/api/v1/stops/${await stopId()}/photos`)
+      .set(auth(token))
+      .attach('arquivo', await png(), 'f.png');
     expect(wrongField.status).toBe(400);
   });
 
   it('ponto inexistente → 404; sem login → 401; tipo inválido → 422', async () => {
     const { token } = await registerAndLogin(ctx);
-    const missing = await api().post('/api/v1/stops/999999/photos').set(auth(token)).attach('photo', await png(), 'f.png');
+    const missing = await api()
+      .post('/api/v1/stops/999999/photos')
+      .set(auth(token))
+      .attach('photo', await png(), 'f.png');
     expect(missing.status).toBe(404);
-    const anon = await api().post(`/api/v1/stops/${await stopId()}/photos`).attach('photo', await png(), 'f.png');
+    const anon = await api()
+      .post(`/api/v1/stops/${await stopId()}/photos`)
+      .attach('photo', await png(), 'f.png');
     expect(anon.status).toBe(401);
     expect((await upload(token, await png(), { kind: 'selfie' })).status).toBe(422);
   });
@@ -162,7 +175,9 @@ describe('US48 — quem vê as fotos', () => {
     await ctx.deps.db.query("UPDATE stop_photos SET status = 'approved' WHERE id = $1", [photo.id]);
     const pub = await api().get(photo.url).expect(200);
     expect(pub.headers['cache-control']).toBe('public, max-age=86400');
-    const gallery = await api().get(`/api/v1/stops/${await stopId()}/photos`).expect(200);
+    const gallery = await api()
+      .get(`/api/v1/stops/${await stopId()}/photos`)
+      .expect(200);
     expect(gallery.body.data).toEqual([expect.objectContaining({ id: photo.id, mine: false, status: 'approved' })]);
   });
 

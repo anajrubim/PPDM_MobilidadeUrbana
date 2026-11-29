@@ -140,7 +140,16 @@ export default function Home() {
         <View style={{ padding: 20, gap: 8 }}>
           {saver && (
             <Pressable accessibilityRole="button" onPress={() => router.push('/preferences')}>
-              <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center', backgroundColor: theme.colors.tint, borderRadius: 10, padding: 10 }}>
+              <View
+                style={{
+                  flexDirection: 'row',
+                  gap: 8,
+                  alignItems: 'center',
+                  backgroundColor: theme.colors.tint,
+                  borderRadius: 10,
+                  padding: 10,
+                }}
+              >
                 <Icon name="download" size={16} color={theme.colors.primary} />
                 <T v="small" color={theme.colors.primary} style={{ flex: 1 }}>
                   Economia de dados ativa: atualizações menos frequentes e mapa mais leve.
@@ -270,7 +279,8 @@ export default function Home() {
                     {d.savings.minutes > 0 ? ` e ${minutesLabel(d.savings.minutes)}` : ''}
                   </T>
                   <T v="caption" color={theme.colors.greenDeep}>
-                    Estimativa vs. carro em {d.savings.trips} {d.savings.trips === 1 ? 'viagem' : 'viagens'} (R$ 0,90/km, 25 km/h no pico, estacionamento).
+                    Estimativa vs. carro em {d.savings.trips} {d.savings.trips === 1 ? 'viagem' : 'viagens'} (R$ 0,90/km, 25 km/h no pico,
+                    estacionamento).
                   </T>
                 </View>
               </View>

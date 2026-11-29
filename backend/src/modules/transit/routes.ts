@@ -247,7 +247,13 @@ export function transitRoutes(deps: Deps, cache: NetworkCache, services: Service
       const st = net.stops.get(q.stopId);
       const idx = line.stops.findIndex((ls) => ls.stopId === q.stopId);
       if (!st || idx < 0) throw notFound('Ponto de parada desta linha');
-      stop = { id: st.id, name: st.name, lat: st.lat, lng: st.lng, arrivals: maint.has(line.id) ? [] : predictedArrivals(line, st.id, c, 3, extra) };
+      stop = {
+        id: st.id,
+        name: st.name,
+        lat: st.lat,
+        lng: st.lng,
+        arrivals: maint.has(line.id) ? [] : predictedArrivals(line, st.id, c, 3, extra),
+      };
     }
     res.set('Cache-Control', 'no-store').json({
       data: {

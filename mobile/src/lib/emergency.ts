@@ -34,7 +34,9 @@ export async function triggerEmergency(opts: {
   ]);
   const message = emergencyMessage(opts.name, share.url ?? '', contact, opts.context);
   if (Platform.OS === 'web') {
-    const nav = (globalThis as { navigator?: { share?: (d: object) => Promise<void>; clipboard?: { writeText: (t: string) => Promise<void> } } }).navigator;
+    const nav = (
+      globalThis as { navigator?: { share?: (d: object) => Promise<void>; clipboard?: { writeText: (t: string) => Promise<void> } } }
+    ).navigator;
     if (nav?.share) {
       try {
         await nav.share({ title: 'Emergência', text: message });

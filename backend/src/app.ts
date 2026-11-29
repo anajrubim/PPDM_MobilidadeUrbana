@@ -148,7 +148,8 @@ export function createApp(deps: Deps): App {
       legacyHeaders: false,
       skip: (req) => config.NODE_ENV === 'test' || req.method === 'GET' || !req.user,
       keyGenerator: (req) => `w:${req.user!.id}`,
-      handler: (_req, res) => res.status(429).json({ error: { code: 'rate_limited', message: 'Muitas ações seguidas. Tente de novo em instantes.' } }),
+      handler: (_req, res) =>
+        res.status(429).json({ error: { code: 'rate_limited', message: 'Muitas ações seguidas. Tente de novo em instantes.' } }),
     }),
   );
   api.use('/me', requireAuth, me);
@@ -156,7 +157,10 @@ export function createApp(deps: Deps): App {
   api.use('/admin', requireAuth, adminRoutes(deps, cache, services));
   // US35 — eventos de uso que só o app conhece (leitura de QR, busca por voz)
   api.post('/usage', (req, res) => {
-    const b = parse(z.object({ kind: z.enum(['qr_scan', 'voice_search']), stopId: z.number().int().positive().max(2_147_483_647).optional() }), req.body);
+    const b = parse(
+      z.object({ kind: z.enum(['qr_scan', 'voice_search']), stopId: z.number().int().positive().max(2_147_483_647).optional() }),
+      req.body,
+    );
     trackUsage(db, logger, { userId: req.user?.id, kind: b.kind, stopId: b.stopId ?? null });
     res.status(202).json({ data: { ok: true } });
   });

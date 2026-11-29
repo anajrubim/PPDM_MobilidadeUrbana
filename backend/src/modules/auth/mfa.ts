@@ -50,10 +50,10 @@ export async function checkSecondFactor(
     const step = verifyTotp(decryptSecret(user.mfa_secret_enc, config.MFA_ENC_KEY), input.code, clock(), user.mfa_last_step);
     if (step !== null) {
       // Atualização condicional: duas requisições com o mesmo código não passam as duas
-      const { rowCount } = await db.query('UPDATE users SET mfa_last_step = $1 WHERE id = $2 AND (mfa_last_step IS NULL OR mfa_last_step < $1)', [
-        step,
-        user.id,
-      ]);
+      const { rowCount } = await db.query(
+        'UPDATE users SET mfa_last_step = $1 WHERE id = $2 AND (mfa_last_step IS NULL OR mfa_last_step < $1)',
+        [step, user.id],
+      );
       ok = rowCount === 1;
     }
   } else if (input.recoveryCode) {
@@ -132,17 +132,20 @@ export function mfaRoutes(deps: Deps): Router {
     }
     const codes = newRecoveryCodes();
     const updated = await withTransaction(db, async (tx) => {
-      const { rows } = await tx.query<UserRow>(
-        'UPDATE users SET mfa_enabled_at = now(), mfa_last_step = $2 WHERE id = $1 RETURNING *',
-        [user.id, step],
-      );
+      const { rows } = await tx.query<UserRow>('UPDATE users SET mfa_enabled_at = now(), mfa_last_step = $2 WHERE id = $1 RETURNING *', [
+        user.id,
+        step,
+      ]);
       await tx.query('DELETE FROM mfa_recovery_codes WHERE user_id = $1', [user.id]);
-      for (const c of codes) await tx.query('INSERT INTO mfa_recovery_codes (user_id, code_hash) VALUES ($1, $2)', [user.id, sha(normalizeRecovery(c))]);
+      for (const c of codes)
+        await tx.query('INSERT INTO mfa_recovery_codes (user_id, code_hash) VALUES ($1, $2)', [user.id, sha(normalizeRecovery(c))]);
       return rows[0]!;
     });
     await audit(db, { actorId: user.id, action: 'mfa.enabled', entity: 'user', entityId: user.id, ip }, logger);
     // Admin que veio do login com o token de setup recebe a sessão completa agora
-    const session = (req as Request & { setupOnly?: boolean }).setupOnly ? await issueSession(db, config.JWT_SECRET, updated, req) : undefined;
+    const session = (req as Request & { setupOnly?: boolean }).setupOnly
+      ? await issueSession(db, config.JWT_SECRET, updated, req)
+      : undefined;
     res.json({ data: { recoveryCodes: codes, user: toPublicUser(updated), ...(session ? { session } : {}) } });
   });
 
@@ -153,8 +156,10 @@ export function mfaRoutes(deps: Deps): Router {
     const user = await load(req.user!.id);
     if (!user.mfa_enabled_at) throw new AppError(409, 'mfa_not_enabled', 'A verificação em duas etapas não está ativa');
     if (user.role === 'admin') throw new AppError(403, 'forbidden', 'Administradores não podem desativar o 2FA');
-    if (!(await verifyPassword(body.password, user.password_hash))) throw new AppError(400, 'wrong_password', 'Senha incorreta', [{ field: 'password', message: 'Senha incorreta' }]);
-    if (!(await checkSecondFactor(deps, user, { code: body.code }, clientIp(req)))) throw new AppError(400, 'invalid_code', 'Código incorreto', [{ field: 'code', message: 'Código incorreto' }]);
+    if (!(await verifyPassword(body.password, user.password_hash)))
+      throw new AppError(400, 'wrong_password', 'Senha incorreta', [{ field: 'password', message: 'Senha incorreta' }]);
+    if (!(await checkSecondFactor(deps, user, { code: body.code }, clientIp(req))))
+      throw new AppError(400, 'invalid_code', 'Código incorreto', [{ field: 'code', message: 'Código incorreto' }]);
     await db.query('UPDATE users SET mfa_enabled_at = NULL, mfa_secret_enc = NULL, mfa_last_step = NULL WHERE id = $1', [user.id]);
     await db.query('DELETE FROM mfa_recovery_codes WHERE user_id = $1', [user.id]);
     await audit(db, { actorId: user.id, action: 'mfa.disabled', entity: 'user', entityId: user.id, ip: clientIp(req) }, logger);
@@ -165,12 +170,15 @@ export function mfaRoutes(deps: Deps): Router {
     const body = parse(confirm, req.body);
     const user = await load(req.user!.id);
     if (!user.mfa_enabled_at) throw new AppError(409, 'mfa_not_enabled', 'A verificação em duas etapas não está ativa');
-    if (!(await verifyPassword(body.password, user.password_hash))) throw new AppError(400, 'wrong_password', 'Senha incorreta', [{ field: 'password', message: 'Senha incorreta' }]);
-    if (!(await checkSecondFactor(deps, user, { code: body.code }, clientIp(req)))) throw new AppError(400, 'invalid_code', 'Código incorreto', [{ field: 'code', message: 'Código incorreto' }]);
+    if (!(await verifyPassword(body.password, user.password_hash)))
+      throw new AppError(400, 'wrong_password', 'Senha incorreta', [{ field: 'password', message: 'Senha incorreta' }]);
+    if (!(await checkSecondFactor(deps, user, { code: body.code }, clientIp(req))))
+      throw new AppError(400, 'invalid_code', 'Código incorreto', [{ field: 'code', message: 'Código incorreto' }]);
     const codes = newRecoveryCodes();
     await withTransaction(db, async (tx) => {
       await tx.query('DELETE FROM mfa_recovery_codes WHERE user_id = $1', [user.id]);
-      for (const c of codes) await tx.query('INSERT INTO mfa_recovery_codes (user_id, code_hash) VALUES ($1, $2)', [user.id, sha(normalizeRecovery(c))]);
+      for (const c of codes)
+        await tx.query('INSERT INTO mfa_recovery_codes (user_id, code_hash) VALUES ($1, $2)', [user.id, sha(normalizeRecovery(c))]);
     });
     await audit(db, { actorId: user.id, action: 'mfa.recovery_regenerated', entity: 'user', entityId: user.id, ip: clientIp(req) }, logger);
     res.json({ data: { recoveryCodes: codes } });
@@ -178,7 +186,10 @@ export function mfaRoutes(deps: Deps): Router {
 
   r.get('/status', who(false), async (req, res) => {
     const u = await load(req.user!.id);
-    const { rows } = await db.query<{ n: number }>('SELECT count(*)::int AS n FROM mfa_recovery_codes WHERE user_id = $1 AND used_at IS NULL', [u.id]);
+    const { rows } = await db.query<{ n: number }>(
+      'SELECT count(*)::int AS n FROM mfa_recovery_codes WHERE user_id = $1 AND used_at IS NULL',
+      [u.id],
+    );
     res.json({ data: { enabled: u.mfa_enabled_at !== null, required: u.role === 'admin', recoveryCodesLeft: rows[0]?.n ?? 0 } });
   });
 

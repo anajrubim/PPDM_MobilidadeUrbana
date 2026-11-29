@@ -17,5 +17,9 @@ export default function PublicStopLink() {
       })
       .catch(() => setMissing(true));
   }, [code]);
-  return <Screen title="Ponto de parada">{missing ? <ErrorNote message="Ponto não encontrado." /> : <Loading label="Abrindo o ponto…" />}</Screen>;
+  return (
+    <Screen title="Ponto de parada">
+      {missing ? <ErrorNote message="Ponto não encontrado." /> : <Loading label="Abrindo o ponto…" />}
+    </Screen>
+  );
 }

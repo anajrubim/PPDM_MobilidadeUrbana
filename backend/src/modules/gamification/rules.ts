@@ -79,7 +79,14 @@ export async function award(
 }
 
 /** Regra da avaliação: comentário ≥ 20 caracteres, 1 vez por linha a cada 30 dias. */
-export async function awardRating(db: Queryable, push: PushSender | null, userId: string, lineId: number, comment: string | null, at: Date) {
+export async function awardRating(
+  db: Queryable,
+  push: PushSender | null,
+  userId: string,
+  lineId: number,
+  comment: string | null,
+  at: Date,
+) {
   if (!comment || comment.trim().length < RATING_MIN_CHARS) return 0;
   // A referência inclui o "período de 30 dias" desde a época: dentro do mesmo período não repete
   const period = Math.floor(at.getTime() / (30 * 86_400_000));
@@ -124,7 +131,12 @@ export function gamificationRoutes(deps: Deps) {
         ...levelFor(points),
         levels: LEVELS,
         rules: Object.entries(POINTS).map(([reason, pts]) => ({ reason, label: REASON_LABEL[reason as PointsReason], points: pts })),
-        history: history.map((h) => ({ reason: h.reason, label: REASON_LABEL[h.reason], points: h.points, createdAt: h.created_at.toISOString() })),
+        history: history.map((h) => ({
+          reason: h.reason,
+          label: REASON_LABEL[h.reason],
+          points: h.points,
+          createdAt: h.created_at.toISOString(),
+        })),
       },
     });
   });
@@ -140,7 +152,13 @@ export function gamificationRoutes(deps: Deps) {
       q.period === 'all' ? [] : [clock()],
     );
     res.json({
-      data: rows.map((r, i) => ({ position: i + 1, name: publicAuthor(r.name), points: r.points, ...levelFor(r.points), isMe: r.id === req.user?.id })),
+      data: rows.map((r, i) => ({
+        position: i + 1,
+        name: publicAuthor(r.name),
+        points: r.points,
+        ...levelFor(r.points),
+        isMe: r.id === req.user?.id,
+      })),
     });
   });
 

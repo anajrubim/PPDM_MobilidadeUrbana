@@ -40,7 +40,15 @@ export interface TransitMapProps {
 /** Estado enviado para dentro do mapa (WebView no celular, iframe no navegador). */
 export interface MapState {
   paths: { id: string; color: string; coords: [number, number][] }[];
-  points: { id: string; kind: MapPoint['kind']; label?: string; color?: string; badge?: string; heading?: number; coord: [number, number] }[];
+  points: {
+    id: string;
+    kind: MapPoint['kind'];
+    label?: string;
+    color?: string;
+    badge?: string;
+    heading?: number;
+    coord: [number, number];
+  }[];
   user: [number, number] | null;
   fit: [number, number][];
   /** Muda quando o conteúdo muda de verdade — só então o mapa reenquadra. */

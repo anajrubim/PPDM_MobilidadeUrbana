@@ -98,7 +98,13 @@ describe('US13 — senhas hasheadas', () => {
 describe('configuração', () => {
   it('produção exige JWT_SECRET e liga FORCE_HTTPS por padrão', () => {
     expect(() => loadConfig({ NODE_ENV: 'production' })).toThrow(/JWT_SECRET/);
-    const c = loadConfig({ NODE_ENV: 'production', MFA_ENC_KEY: Buffer.alloc(32, 7).toString('base64'), CARD_HASH_KEY: 'k'.repeat(32), JWT_SECRET: 'x'.repeat(40), PUBLIC_SHARE_URL: 'https://mobilidade.app/s' });
+    const c = loadConfig({
+      NODE_ENV: 'production',
+      MFA_ENC_KEY: Buffer.alloc(32, 7).toString('base64'),
+      CARD_HASH_KEY: 'k'.repeat(32),
+      JWT_SECRET: 'x'.repeat(40),
+      PUBLIC_SHARE_URL: 'https://mobilidade.app/s',
+    });
     expect(c.FORCE_HTTPS).toBe(true);
   });
 

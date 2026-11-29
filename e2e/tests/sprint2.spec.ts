@@ -41,7 +41,9 @@ test('US15/US26 — planejar viagem com baldeação, ver o tempo estimado e salv
   await expect(visible(page.getByText('1 baldeação')).first()).toBeVisible();
   await expect(visible(page.getByText(/Sair às/)).first()).toBeVisible();
 
-  await visible(page.getByRole('button', { name: 'Ver detalhes da opção' })).first().click();
+  await visible(page.getByRole('button', { name: 'Ver detalhes da opção' }))
+    .first()
+    .click();
   await expect(visible(page.getByRole('button', { name: 'Acompanhar ônibus' }))).toBeVisible();
   await visible(page.getByRole('button', { name: 'Salvar no histórico' })).click();
   await expect(visible(page.getByText('Viagem guardada no seu histórico como planejada.'))).toBeVisible();
@@ -91,7 +93,9 @@ test('US17/US20 — aviso de itinerário numa favorita vira notificação; hist�
   await visible(page.getByRole('button', { name: 'Preferências de notificação' })).click();
   await expect(visible(page.getByLabel('Atrasos nas favoritas'))).toBeVisible();
   await visible(page.getByLabel('Atrasos nas favoritas')).click();
-  await expect.poll(async () => (await (await request.get(`${API}/api/v1/me/notification-settings`, { headers: auth(u.token) })).json()).data.delays).toBe(false);
+  await expect
+    .poll(async () => (await (await request.get(`${API}/api/v1/me/notification-settings`, { headers: auth(u.token) })).json()).data.delays)
+    .toBe(false);
 });
 
 test('US18 — criar alerta de proximidade a partir do ponto', async ({ page, request }) => {
@@ -107,7 +111,9 @@ test('US18 — criar alerta de proximidade a partir do ponto', async ({ page, re
   await visible(page.getByRole('button', { name: 'Ver meus alertas' })).click();
   await expect(visible(page.getByText(/Avisa 10 min antes · 06:00–10:00/))).toBeVisible();
   await visible(page.getByLabel(/^Desativar alerta/)).click();
-  await expect.poll(async () => (await (await request.get(`${API}/api/v1/me/alerts`, { headers: auth(u.token) })).json()).data[0].active).toBe(false);
+  await expect
+    .poll(async () => (await (await request.get(`${API}/api/v1/me/alerts`, { headers: auth(u.token) })).json()).data[0].active)
+    .toBe(false);
 });
 
 test('US21/US22 — avaliar a linha com nota e comentário e ver a média', async ({ page, request }) => {
@@ -144,7 +150,12 @@ test('US23/US25 — denunciar com protocolo; US24 — ver e apoiar denúncias de
 
   // Outra pessoa vê (sem saber quem foi) e confirma
   const other = await createUser(request, 'Olga Outra');
-  await page.getByRole('button', { name: 'Voltar' }).filter({ visible: true }).first().click().catch(() => undefined);
+  await page
+    .getByRole('button', { name: 'Voltar' })
+    .filter({ visible: true })
+    .first()
+    .click()
+    .catch(() => undefined);
   // Limpa a sessão do aparelho, mantendo só a marca do tutorial já visto (US56)
   await page.evaluate(() => {
     localStorage.clear();
@@ -154,7 +165,9 @@ test('US23/US25 — denunciar com protocolo; US24 — ver e apoiar denúncias de
   await page.goto(`/lines/${id}/reports`);
   const card = visible(page.getByText(text));
   await expect(card).toBeVisible();
-  await visible(page.getByRole('button', { name: 'Também passei por isso' })).first().click();
+  await visible(page.getByRole('button', { name: 'Também passei por isso' }))
+    .first()
+    .click();
   await expect(visible(page.getByText('Você também relatou')).first()).toBeVisible();
 });
 
@@ -193,7 +206,9 @@ test('US27 — baixar a rede e consultar linhas e horários sem internet', async
 
   await context.setOffline(true);
   // Navegação dentro do app (sem recarregar a página, que precisaria da rede)
-  await visible(page.getByRole('button', { name: 'Voltar' })).first().click();
+  await visible(page.getByRole('button', { name: 'Voltar' }))
+    .first()
+    .click();
   await visible(page.getByRole('tab', { name: 'Linhas' })).click();
   // Busca sem acento, feita no aparelho sobre a lista salva
   await visible(page.getByLabel('Buscar linha')).fill('satelite');

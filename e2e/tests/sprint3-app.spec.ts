@@ -24,7 +24,8 @@ async function stopId(request: APIRequestContext, name: string): Promise<number>
   const res = await request.get(`${API}/api/v1/stops?q=${encodeURIComponent(name)}&sort=name`);
   return (await res.json()).data.find((s: { name: string }) => s.name === name).id;
 }
-const me = async (request: APIRequestContext, token: string, path: string) => (await (await request.get(`${API}/api/v1${path}`, { headers: auth(token) })).json()).data;
+const me = async (request: APIRequestContext, token: string, path: string) =>
+  (await (await request.get(`${API}/api/v1${path}`, { headers: auth(token) })).json()).data;
 
 // ---------------------------------------------------------------------------------------------
 // US56 — tutorial de primeira abertura (armazenamento do navegador vazio)
@@ -130,15 +131,21 @@ test('US41/US50 — planejar mostra custo pela zona e "Iniciar viagem" abre a vi
   await expect(visible(page.getByText(/opç(ão|ões) encontrada/))).toBeVisible();
   // Custo da passagem no resumo da opção
   await expect(visible(page.getByText(/· R\$ \d+,\d\d$/)).first()).toBeVisible();
-  await visible(page.getByRole('button', { name: 'Ver detalhes da opção' })).first().click();
-  await expect(visible(page.getByText(/^Tarifa estimada R\$ \d+,\d\d \(maior zona da viagem; baldeação em até 2 h sem custo extra\)\.$/))).toBeVisible();
+  await visible(page.getByRole('button', { name: 'Ver detalhes da opção' }))
+    .first()
+    .click();
+  await expect(
+    visible(page.getByText(/^Tarifa estimada R\$ \d+,\d\d \(maior zona da viagem; baldeação em até 2 h sem custo extra\)\.$/)),
+  ).toBeVisible();
   await visible(page.getByRole('button', { name: 'Iniciar viagem' })).click();
   await expect(page).toHaveURL(/\/trip\/active$/);
   await expect(visible(page.getByText('Viagem ativa', { exact: true }))).toBeVisible();
   await expect(visible(page.getByText('Até Shopping Colinas'))).toBeVisible();
   await expect(visible(page.getByText(/^Etapa 1 de \d+$/))).toBeVisible();
   await expect(visible(page.getByText('Próximas paradas'))).toBeVisible();
-  await expect(visible(page.getByText('No navegador, a viagem ativa funciona no modo demonstração. Use o APK para acompanhar pelo GPS.'))).toBeVisible();
+  await expect(
+    visible(page.getByText('No navegador, a viagem ativa funciona no modo demonstração. Use o APK para acompanhar pelo GPS.')),
+  ).toBeVisible();
   await expect(visible(page.getByRole('button', { name: 'Emergência' }))).toBeVisible();
 
   // Encerrar: pergunta como foi o embarque
@@ -196,7 +203,9 @@ test('US49 — adicionar cartão pelo número do código de barras e fazer recar
 test('US49 — o mesmo cartão não entra duas vezes na conta', async ({ page, request }) => {
   const u = await createUser(request, 'Davi Duplicado');
   const digits = `7${String(Date.now()).slice(-10)}`;
-  expect((await request.post(`${API}/api/v1/me/cards`, { headers: auth(u.token), data: { number: digits, label: null } })).status()).toBe(201);
+  expect((await request.post(`${API}/api/v1/me/cards`, { headers: auth(u.token), data: { number: digits, label: null } })).status()).toBe(
+    201,
+  );
   await login(page, u.email, u.password);
   await page.goto('/cards');
   await visible(page.getByRole('button', { name: 'Adicionar cartão' })).click();
@@ -240,7 +249,11 @@ test('US52 — montar uma rota com paradas em ordem e ver o tempo estimado', asy
 
 test('US52 — editar rota: renomear, remover parada e excluir', async ({ page, request }) => {
   const u = await createUser(request, 'Edu Edita');
-  const ids = [await stopId(request, 'Terminal Central'), await stopId(request, 'Praça da Matriz'), await stopId(request, 'Vila Industrial')];
+  const ids = [
+    await stopId(request, 'Terminal Central'),
+    await stopId(request, 'Praça da Matriz'),
+    await stopId(request, 'Vila Industrial'),
+  ];
   const created = await request.post(`${API}/api/v1/me/routes`, { headers: auth(u.token), data: { name: 'Ida à escola', stopIds: ids } });
   expect(created.status()).toBe(201);
   await login(page, u.email, u.password);
@@ -257,7 +270,8 @@ test('US52 — editar rota: renomear, remover parada e excluir', async ({ page, 
   await expect(visible(page.getByRole('button', { name: 'Rota Ida ao colégio' }))).toBeVisible();
 
   // O cartão pode continuar aberto da visita anterior: só abre se o "Editar" não estiver à vista
-  if (!(await visible(page.getByRole('button', { name: 'Editar' })).count())) await visible(page.getByRole('button', { name: 'Rota Ida ao colégio' })).click();
+  if (!(await visible(page.getByRole('button', { name: 'Editar' })).count()))
+    await visible(page.getByRole('button', { name: 'Rota Ida ao colégio' })).click();
   await visible(page.getByRole('button', { name: 'Editar' })).click();
   await visible(page.getByRole('button', { name: 'Excluir rota' })).click();
   await expect(page).toHaveURL(/\/routes$/);
@@ -281,7 +295,9 @@ test('RF42/RF43 — enviar sugestão: validação, protocolo de confirmação e 
   await expect(visible(page.getByText('Escreva pelo menos 10 caracteres'))).toBeVisible();
   await visible(page.getByLabel('Sua sugestão')).fill('Mais horários da linha 232 aos sábados de manhã, por favor.');
   await visible(page.getByRole('button', { name: 'Enviar sugestão' })).click();
-  await expect(visible(page.getByText(/^Recebemos sua sugestão\. Protocolo SUG-\d{4}-\d{5}\. Você será avisado quando houver resposta\.$/))).toBeVisible();
+  await expect(
+    visible(page.getByText(/^Recebemos sua sugestão\. Protocolo SUG-\d{4}-\d{5}\. Você será avisado quando houver resposta\.$/)),
+  ).toBeVisible();
   const [s] = await me(request, u.token, '/me/suggestions');
   await expect(visible(page.getByText(s.protocol, { exact: true }))).toBeVisible();
   await expect(visible(page.getByText(s.statusLabel, { exact: true })).first()).toBeVisible();
@@ -295,8 +311,18 @@ test('US57 — meus pontos: sugestão implementada soma 20 pontos, nível e rank
   await expect(visible(page.getByText('0 pontos', { exact: true }))).toBeVisible();
   await expect(visible(page.getByText('Como ganhar'))).toBeVisible();
 
-  const s = (await (await request.post(`${API}/api/v1/me/suggestions`, { headers: auth(u.token), data: { category: 'app', message: 'Modo escuro automático à noite seria ótimo.' } })).json()).data;
-  const ok = await request.patch(`${API}/api/v1/admin/moderation/suggestions/${s.id}`, { headers: auth(await adminToken(request)), data: { status: 'done' } });
+  const s = (
+    await (
+      await request.post(`${API}/api/v1/me/suggestions`, {
+        headers: auth(u.token),
+        data: { category: 'app', message: 'Modo escuro automático à noite seria ótimo.' },
+      })
+    ).json()
+  ).data;
+  const ok = await request.patch(`${API}/api/v1/admin/moderation/suggestions/${s.id}`, {
+    headers: auth(await adminToken(request)),
+    data: { status: 'done' },
+  });
   expect(ok.status()).toBe(200);
   await page.reload();
   await expect(visible(page.getByText('20 pontos', { exact: true }))).toBeVisible();
@@ -337,7 +363,9 @@ test('RF25 — lugares perto de mim por categoria e "Como chegar"', async ({ pag
   await visible(page.getByRole('button', { name: 'Compras' })).click();
   await expect(visible(page.getByText('Shopping Centro', { exact: true }))).toBeVisible();
   await expect(visible(page.getByText('Terminal Central', { exact: true }))).toHaveCount(0);
-  await visible(page.getByRole('button', { name: 'Como chegar' })).first().click();
+  await visible(page.getByRole('button', { name: 'Como chegar' }))
+    .first()
+    .click();
   await expect(page).toHaveURL(/\/plan\?/);
   await expect(visible(page.getByText('Planejar viagem')).first()).toBeVisible();
 });
@@ -451,7 +479,9 @@ test('US55 — ativar a verificação em duas etapas pela tela de Segurança', a
 test('US55 — conta com 2FA entra pelo código do app autenticador', async ({ page, request }) => {
   const u = await createUser(request, 'Otávio Código');
   const setup = (await (await request.post(`${API}/api/v1/me/mfa/setup`, { headers: auth(u.token) })).json()).data;
-  expect((await request.post(`${API}/api/v1/me/mfa/enable`, { headers: auth(u.token), data: { code: await freshTotp(setup.secret) } })).status()).toBe(200);
+  expect(
+    (await request.post(`${API}/api/v1/me/mfa/enable`, { headers: auth(u.token), data: { code: await freshTotp(setup.secret) } })).status(),
+  ).toBe(200);
   await page.goto('/login');
   await visible(page.getByLabel('E-mail')).fill(u.email);
   await visible(page.getByLabel('Senha')).fill(u.password);
@@ -468,7 +498,9 @@ test('A-08 — aparelhos conectados: lista as sessões e desconecta outro aparel
   await login(page, u.email, u.password);
   await page.goto('/security');
   await expect(visible(page.getByText('Aparelhos conectados', { exact: true }))).toBeVisible();
-  await expect(visible(page.getByRole('button', { name: /\(este aparelho\)$/ }).or(page.getByText(/\(este aparelho\)$/))).first()).toBeVisible();
+  await expect(
+    visible(page.getByRole('button', { name: /\(este aparelho\)$/ }).or(page.getByText(/\(este aparelho\)$/))).first(),
+  ).toBeVisible();
   const sessions = await me(request, u.token, '/me/sessions');
   expect(sessions.length).toBe(2);
   await expect(visible(page.getByRole('button', { name: 'Sair', exact: true }))).toHaveCount(1);

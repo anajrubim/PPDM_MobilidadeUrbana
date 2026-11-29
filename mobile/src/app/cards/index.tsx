@@ -65,7 +65,9 @@ export default function Cards() {
       {cards.error && !cards.data && <ErrorNote message={errorText(cards.error)} onRetry={() => void cards.refetch()} />}
       {error && <ErrorNote message={error} />}
       {ok && <SuccessNote message={ok} />}
-      {cards.data && list.length === 0 && <Empty icon="card" title="Nenhum cartão" text="Adicione seu cartão escaneando o código de barras ou digitando o número." />}
+      {cards.data && list.length === 0 && (
+        <Empty icon="card" title="Nenhum cartão" text="Adicione seu cartão escaneando o código de barras ou digitando o número." />
+      )}
       {list.map((c) => (
         <Card key={c.id} style={{ marginBottom: 10, gap: 8 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
@@ -89,7 +91,13 @@ export default function Cards() {
                 ))}
               </View>
               <View style={{ flexDirection: 'row', gap: 8 }}>
-                <Button title={`Recarregar ${formatMoney(amount)}`} icon="card" onPress={() => void recharge(c)} loading={busy} style={{ flex: 1 }} />
+                <Button
+                  title={`Recarregar ${formatMoney(amount)}`}
+                  icon="card"
+                  onPress={() => void recharge(c)}
+                  loading={busy}
+                  style={{ flex: 1 }}
+                />
                 <Button title="Cancelar" variant="ghost" onPress={() => setOpen(null)} />
               </View>
             </View>
@@ -101,7 +109,13 @@ export default function Cards() {
           )}
         </Card>
       ))}
-      <Button title="Adicionar cartão" icon="plus" onPress={() => router.push('/cards/new')} disabled={list.length >= 5} style={{ marginTop: 8 }} />
+      <Button
+        title="Adicionar cartão"
+        icon="plus"
+        onPress={() => router.push('/cards/new')}
+        disabled={list.length >= 5}
+        style={{ marginTop: 8 }}
+      />
       {list.length >= 5 && (
         <T v="caption" center style={{ marginTop: 6 }}>
           Máximo de 5 cartões por conta.

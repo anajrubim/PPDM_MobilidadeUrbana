@@ -17,7 +17,13 @@ function defaults(): Draft {
   const now = Date.now();
   const start = new Date(now + 24 * 3600_000).toISOString();
   const end = new Date(now + 28 * 3600_000).toISOString();
-  return { lineId: null, title: 'Manutenção programada', message: 'A linha não circula neste período.', start: isoToBr(start), end: isoToBr(end) };
+  return {
+    lineId: null,
+    title: 'Manutenção programada',
+    message: 'A linha não circula neste período.',
+    start: isoToBr(start),
+    end: isoToBr(end),
+  };
 }
 
 /** US38 — manutenções: a linha some do planejador e da simulação no período; quem favorita é avisado. */
@@ -41,7 +47,9 @@ export default function AdminMaintenance() {
     setError(null);
     try {
       const body = { lineId: draft.lineId, title: draft.title.trim(), message: draft.message.trim(), startsAt, endsAt };
-      const r = draft.id ? await api.put<{ warnings: string[] }>(`/admin/maintenance/${draft.id}`, body) : await api.post<{ warnings: string[] }>('/admin/maintenance', body);
+      const r = draft.id
+        ? await api.put<{ warnings: string[] }>(`/admin/maintenance/${draft.id}`, body)
+        : await api.post<{ warnings: string[] }>('/admin/maintenance', body);
       setOk(r.warnings.length ? `Salva. Atenção: ${r.warnings.join(' ')}` : 'Manutenção salva. Quem favorita a linha será avisado.');
       setDraft(null);
       await queryClient.invalidateQueries({ queryKey: ['admin'] });
@@ -68,7 +76,11 @@ export default function AdminMaintenance() {
   };
 
   return (
-    <AdminShell title="Manutenções" subtitle="Períodos em que a linha não circula" actions={<Button title="Nova" icon="plus" onPress={() => setDraft(defaults())} />}>
+    <AdminShell
+      title="Manutenções"
+      subtitle="Períodos em que a linha não circula"
+      actions={<Button title="Nova" icon="plus" onPress={() => setDraft(defaults())} />}
+    >
       {error && <ErrorNote message={error} />}
       {ok && <SuccessNote message={ok} />}
       {draft && (
@@ -80,10 +92,22 @@ export default function AdminMaintenance() {
           <TextArea label="Mensagem" value={draft.message} onChangeText={(t) => setDraft({ ...draft, message: t })} max={600} />
           <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
             <View style={{ flex: 1, minWidth: 200 }}>
-              <Field label="Início (dd/mm/aaaa hh:mm)" value={draft.start} onChangeText={(t) => setDraft({ ...draft, start: t })} keyboardType="numbers-and-punctuation" maxLength={16} />
+              <Field
+                label="Início (dd/mm/aaaa hh:mm)"
+                value={draft.start}
+                onChangeText={(t) => setDraft({ ...draft, start: t })}
+                keyboardType="numbers-and-punctuation"
+                maxLength={16}
+              />
             </View>
             <View style={{ flex: 1, minWidth: 200 }}>
-              <Field label="Fim (dd/mm/aaaa hh:mm)" value={draft.end} onChangeText={(t) => setDraft({ ...draft, end: t })} keyboardType="numbers-and-punctuation" maxLength={16} />
+              <Field
+                label="Fim (dd/mm/aaaa hh:mm)"
+                value={draft.end}
+                onChangeText={(t) => setDraft({ ...draft, end: t })}
+                keyboardType="numbers-and-punctuation"
+                maxLength={16}
+              />
             </View>
           </View>
           <T v="caption">Horário de Brasília. Durante o período a linha não aparece no planejador nem no “ao vivo”.</T>
@@ -103,7 +127,9 @@ export default function AdminMaintenance() {
         onChange={setState}
       />
       {list.isLoading && <Loading />}
-      {list.data?.length === 0 && <T v="small">Nenhuma manutenção {state === 'upcoming' ? 'programada' : state === 'active' ? 'em andamento' : 'encerrada'}.</T>}
+      {list.data?.length === 0 && (
+        <T v="small">Nenhuma manutenção {state === 'upcoming' ? 'programada' : state === 'active' ? 'em andamento' : 'encerrada'}.</T>
+      )}
       {list.data?.map((m) => (
         <Card key={m.id} style={{ marginBottom: 8, gap: 6 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
@@ -120,13 +146,36 @@ export default function AdminMaintenance() {
           <T v="small">{m.message}</T>
           {m.state !== 'ended' && (
             <View style={{ flexDirection: 'row', gap: 8 }}>
-              <Button title="Editar" icon="pencil" variant="secondary" onPress={() => setDraft({ id: m.id, lineId: m.line.id, title: m.title, message: m.message, start: isoToBr(m.startsAt), end: isoToBr(m.endsAt) })} />
+              <Button
+                title="Editar"
+                icon="pencil"
+                variant="secondary"
+                onPress={() =>
+                  setDraft({
+                    id: m.id,
+                    lineId: m.line.id,
+                    title: m.title,
+                    message: m.message,
+                    start: isoToBr(m.startsAt),
+                    end: isoToBr(m.endsAt),
+                  })
+                }
+              />
               <Button title="Remover" icon="trash" variant="ghost" onPress={() => setDel(m)} />
             </View>
           )}
         </Card>
       ))}
-      <Confirm visible={!!del} title="Remover manutenção?" message={del ? `${del.title} — linha ${del.line.code}` : ''} confirmLabel="Remover" destructive busy={busy} onCancel={() => setDel(null)} onConfirm={() => void remove()} />
+      <Confirm
+        visible={!!del}
+        title="Remover manutenção?"
+        message={del ? `${del.title} — linha ${del.line.code}` : ''}
+        confirmLabel="Remover"
+        destructive
+        busy={busy}
+        onCancel={() => setDel(null)}
+        onConfirm={() => void remove()}
+      />
     </AdminShell>
   );
 }

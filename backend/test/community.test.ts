@@ -18,7 +18,7 @@ describe('textos de usuário', () => {
   it('nome público: primeiro nome + inicial', () => {
     expect(publicAuthor('Marina Alves')).toBe('Marina A.');
     expect(publicAuthor('Marina de Souza Alves')).toBe('Marina A.');
-    expect(publicAuthor('Lucas')).toBe('Lucas');
+    expect(publicAuthor('Wendy')).toBe('Wendy');
     expect(publicAuthor('  ')).toBe('Usuário');
   });
 });
@@ -29,7 +29,11 @@ describe('US21/US22 — avaliação de linhas e média', () => {
     const a = await registerAndLogin(ctx);
     const b = await registerAndLogin(ctx, { name: 'Pedro Santos', email: 'pedro@email.com' });
 
-    const r1 = await api().put(`/api/v1/lines/${id}/rating`).set(auth(a.token)).send({ score: 4, comment: 'Pontual, mas cheio no pico' }).expect(201);
+    const r1 = await api()
+      .put(`/api/v1/lines/${id}/rating`)
+      .set(auth(a.token))
+      .send({ score: 4, comment: 'Pontual, mas cheio no pico' })
+      .expect(201);
     expect(r1.body.data.rating).toMatchObject({ score: 4, comment: 'Pontual, mas cheio no pico', author: 'Marina A.', mine: true });
     expect(r1.body.data.summary).toMatchObject({ average: 4, count: 1 });
 
@@ -65,9 +69,17 @@ describe('US21/US22 — avaliação de linhas e média', () => {
     const { token } = await registerAndLogin(ctx);
     await api().put(`/api/v1/lines/${id}/rating`).send({ score: 4 }).expect(401);
     for (const score of [0, 6, 3.5, '5']) await api().put(`/api/v1/lines/${id}/rating`).set(auth(token)).send({ score }).expect(422);
-    await api().put(`/api/v1/lines/${id}/rating`).set(auth(token)).send({ score: 3, comment: 'x'.repeat(501) }).expect(422);
+    await api()
+      .put(`/api/v1/lines/${id}/rating`)
+      .set(auth(token))
+      .send({ score: 3, comment: 'x'.repeat(501) })
+      .expect(422);
     await api().put('/api/v1/lines/99999/rating').set(auth(token)).send({ score: 3 }).expect(404);
-    await api().put(`/api/v1/lines/${await lineId(ctx, '014')}/rating`).set(auth(token)).send({ score: 3 }).expect(409);
+    await api()
+      .put(`/api/v1/lines/${await lineId(ctx, '014')}/rating`)
+      .set(auth(token))
+      .send({ score: 3 })
+      .expect(409);
     // Comentário só com espaços vira "sem comentário"
     const r = await api().put(`/api/v1/lines/${id}/rating`).set(auth(token)).send({ score: 3, comment: '   ' }).expect(201);
     expect(r.body.data.rating.comment).toBeNull();
@@ -76,7 +88,11 @@ describe('US21/US22 — avaliação de linhas e média', () => {
 
 describe('US23–US25 — denúncias', () => {
   async function stopOf(code: string, i = 2) {
-    return (await api().get(`/api/v1/lines/${await lineId(ctx, code)}`).expect(200)).body.data.stops[i];
+    return (
+      await api()
+        .get(`/api/v1/lines/${await lineId(ctx, code)}`)
+        .expect(200)
+    ).body.data.stops[i];
   }
 
   it('denuncia, recebe protocolo e notificação de confirmação (US25)', async () => {
@@ -111,7 +127,11 @@ describe('US23–US25 — denúncias', () => {
     const a = await registerAndLogin(ctx);
     const b = await registerAndLogin(ctx, { email: 'b@email.com' });
     const c = await registerAndLogin(ctx, { email: 'c@email.com' });
-    const vehicle = await api().post('/api/v1/reports').set(auth(a.token)).send({ lineId: id, category: 'vehicle', description: 'Ar quebrado' }).expect(201);
+    const vehicle = await api()
+      .post('/api/v1/reports')
+      .set(auth(a.token))
+      .send({ lineId: id, category: 'vehicle', description: 'Ar quebrado' })
+      .expect(201);
     ctx.now.value = minutes(1);
     await api().post('/api/v1/reports').set(auth(b.token)).send({ lineId: id, category: 'delay' }).expect(201);
     ctx.now.value = minutes(2);
@@ -163,7 +183,11 @@ describe('US23–US25 — denúncias', () => {
         created++;
       }
     }
-    const tooMany = await api().post('/api/v1/reports').set(auth(token)).send({ lineId: await lineId(ctx, '875'), category: 'other', description: 'x' }).expect(429);
+    const tooMany = await api()
+      .post('/api/v1/reports')
+      .set(auth(token))
+      .send({ lineId: await lineId(ctx, '875'), category: 'other', description: 'x' })
+      .expect(429);
     expect(tooMany.body.error.code).toBe('rate_limited');
   });
 
@@ -178,7 +202,11 @@ describe('US23–US25 — denúncias', () => {
     // "Outro" precisa de descrição
     const other = await api().post('/api/v1/reports').set(auth(token)).send({ lineId: id, category: 'other' }).expect(422);
     expect(other.body.error.details[0].field).toBe('description');
-    await api().post('/api/v1/reports').set(auth(token)).send({ lineId: id, category: 'delay', description: 'x'.repeat(1001) }).expect(422);
+    await api()
+      .post('/api/v1/reports')
+      .set(auth(token))
+      .send({ lineId: id, category: 'delay', description: 'x'.repeat(1001) })
+      .expect(422);
     await api().put('/api/v1/reports/00000000-0000-0000-0000-000000000000/support').set(auth(token)).expect(404);
     await api().get('/api/v1/lines/99999/reports').expect(404);
   });

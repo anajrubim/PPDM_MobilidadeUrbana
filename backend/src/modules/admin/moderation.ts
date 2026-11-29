@@ -23,12 +23,28 @@ export function adminModerationRoutes(deps: Deps, cache: NetworkCache): Router {
   const r = Router();
   const uuid = z.uuid('Id inválido');
   const listQuery = (statuses: readonly [string, ...string[]]) =>
-    z.object({ status: z.enum(statuses).optional(), limit: z.coerce.number().int().min(1).max(200).default(50), before: z.iso.datetime({ offset: true }).optional() });
+    z.object({
+      status: z.enum(statuses).optional(),
+      limit: z.coerce.number().int().min(1).max(200).default(50),
+      before: z.iso.datetime({ offset: true }).optional(),
+    });
 
   // ---------- Denúncias ----------
   r.get('/moderation/reports', async (req, res) => {
     const q = parse(listQuery(REPORT_STATUS).extend({ category: z.string().max(20).optional() }), req.query);
-    const { rows } = await db.query<{ id: string; protocol: string; line_id: number; stop_id: number | null; category: ReportCategory; description: string | null; status: (typeof REPORT_STATUS)[number]; created_at: Date; author: string | null; supporters: number; photo_id: string | null }>(
+    const { rows } = await db.query<{
+      id: string;
+      protocol: string;
+      line_id: number;
+      stop_id: number | null;
+      category: ReportCategory;
+      description: string | null;
+      status: (typeof REPORT_STATUS)[number];
+      created_at: Date;
+      author: string | null;
+      supporters: number;
+      photo_id: string | null;
+    }>(
       `SELECT r.*, u.name AS author, (SELECT count(*)::int FROM report_supports s WHERE s.report_id = r.id) AS supporters
          FROM reports r LEFT JOIN users u ON u.id = r.user_id
         WHERE ($1::text IS NULL OR r.status = $1) AND ($2::text IS NULL OR r.category = $2) AND ($3::timestamptz IS NULL OR r.created_at < $3)
@@ -82,7 +98,8 @@ export function adminModerationRoutes(deps: Deps, cache: NetworkCache): Router {
         at: now,
       });
     }
-    const points = status === 'resolved' ? await award(db, push, { userId: row.user_id, reason: 'report_resolved', refId: id, at: now }) : 0;
+    const points =
+      status === 'resolved' ? await award(db, push, { userId: row.user_id, reason: 'report_resolved', refId: id, at: now }) : 0;
     await adminAudit(deps, req, 'report.status_changed', 'report', id, { from: row.prev, to: status });
     res.json({ data: { id, status, pointsAwarded: points } });
   });
@@ -90,7 +107,18 @@ export function adminModerationRoutes(deps: Deps, cache: NetworkCache): Router {
   // ---------- Fotos ----------
   r.get('/moderation/photos', async (req, res) => {
     const q = parse(listQuery(PHOTO_STATUS), req.query);
-    const { rows } = await db.query<{ id: string; stop_id: number; file_name: string; kind: string; description: string | null; status: string; created_at: Date; author: string | null; lat: number | null; lng: number | null }>(
+    const { rows } = await db.query<{
+      id: string;
+      stop_id: number;
+      file_name: string;
+      kind: string;
+      description: string | null;
+      status: string;
+      created_at: Date;
+      author: string | null;
+      lat: number | null;
+      lng: number | null;
+    }>(
       `SELECT p.*, u.name AS author FROM stop_photos p LEFT JOIN users u ON u.id = p.user_id
         WHERE ($1::text IS NULL OR p.status = $1) AND ($2::timestamptz IS NULL OR p.created_at < $2)
         ORDER BY p.created_at DESC LIMIT $3`,
@@ -102,7 +130,13 @@ export function adminModerationRoutes(deps: Deps, cache: NetworkCache): Router {
     const items = await Promise.all(
       rows.map(async (p) => {
         const buf = await readFile(path.join(dir, p.file_name)).catch(() => null);
-        const thumb = buf ? await sharp(buf).resize({ width: 480, height: 480, fit: 'inside' }).jpeg({ quality: 70 }).toBuffer().catch(() => null) : null;
+        const thumb = buf
+          ? await sharp(buf)
+              .resize({ width: 480, height: 480, fit: 'inside' })
+              .jpeg({ quality: 70 })
+              .toBuffer()
+              .catch(() => null)
+          : null;
         const stop = net.stops.get(p.stop_id);
         return {
           id: p.id,
@@ -139,7 +173,10 @@ export function adminModerationRoutes(deps: Deps, cache: NetworkCache): Router {
         userId: row.user_id,
         type: 'system',
         title: status === 'approved' ? 'Foto aprovada' : 'Foto não aprovada',
-        body: status === 'approved' ? `Sua foto de ${stop?.name ?? 'um ponto'} já aparece para todos.` : `Sua foto de ${stop?.name ?? 'um ponto'} não foi aprovada.`,
+        body:
+          status === 'approved'
+            ? `Sua foto de ${stop?.name ?? 'um ponto'} já aparece para todos.`
+            : `Sua foto de ${stop?.name ?? 'um ponto'} não foi aprovada.`,
         stopId: row.stop_id,
         data: { photoId: id, status },
         dedupeKey: `photo-status:${id}:${status}`,
@@ -213,7 +250,17 @@ export function adminModerationRoutes(deps: Deps, cache: NetworkCache): Router {
     if (q.from) where.push(`a.created_at >= ($${params.push(q.from)}::date)::timestamp AT TIME ZONE 'America/Sao_Paulo'`);
     if (q.to) where.push(`a.created_at < ($${params.push(q.to)}::date + 1)::timestamp AT TIME ZONE 'America/Sao_Paulo'`);
     if (q.before) where.push(`a.id < $${params.push(q.before)}`);
-    const { rows } = await db.query<{ id: number; action: string; entity: string; entity_id: string | null; details: unknown; ip: string | null; created_at: Date; name: string | null; email: string | null }>(
+    const { rows } = await db.query<{
+      id: number;
+      action: string;
+      entity: string;
+      entity_id: string | null;
+      details: unknown;
+      ip: string | null;
+      created_at: Date;
+      name: string | null;
+      email: string | null;
+    }>(
       `SELECT a.*, u.name, u.email FROM audit_log a LEFT JOIN users u ON u.id = a.actor_id
         ${where.length ? `WHERE ${where.join(' AND ')}` : ''} ORDER BY a.id DESC LIMIT $${params.push(q.limit + 1)}`,
       params,

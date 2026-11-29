@@ -65,18 +65,25 @@ describe('US27 — o que fica salvo no aparelho', () => {
   });
 });
 
-const L = (code: string, name: string, serviceType: LineSummary['serviceType'] = 'normal') => ({ code, name, origin: 'A', destination: 'B', serviceType }) as LineSummary;
+const L = (code: string, name: string, serviceType: LineSummary['serviceType'] = 'normal') =>
+  ({ code, name, origin: 'A', destination: 'B', serviceType }) as LineSummary;
 
 describe('US27 — busca offline', () => {
   it('linhas: sem acento, número exato primeiro, filtro por tipo', () => {
-    const all = [L('175B', 'Volta'), L('175', 'Terminal → Vila Ema'), L('232', 'Centro → Jd. Satélite'), L('E50', 'Executivo', 'executivo')];
+    const all = [
+      L('175B', 'Volta'),
+      L('175', 'Terminal → Vila Ema'),
+      L('232', 'Centro → Jd. Satélite'),
+      L('E50', 'Executivo', 'executivo'),
+    ];
     expect(searchLinesOffline(all, '175')!.map((l) => l.code)).toEqual(['175', '175B']);
     expect(searchLinesOffline(all, 'satelite')!.map((l) => l.code)).toEqual(['232']);
     expect(searchLinesOffline(all, '', 'executivo')!.map((l) => l.code)).toEqual(['E50']);
     expect(searchLinesOffline(undefined, 'x')).toBeUndefined();
   });
   it('paradas: filtro e ordenação por distância, nome e nº de linhas', () => {
-    const s = (id: number, name: string, lat: number, lines: string[]) => ({ id, code: `P${id}`, name, lat, lng: -45.89, lines, distanceM: null }) as StopSummary;
+    const s = (id: number, name: string, lat: number, lines: string[]) =>
+      ({ id, code: `P${id}`, name, lat, lng: -45.89, lines, distanceM: null }) as StopSummary;
     const all = [s(1, 'Zeta', -23.3, ['1']), s(2, 'Alfa', -23.19, ['1', '2', '3']), s(3, 'Beta', -23.2, [])];
     expect(searchStopsOffline(all, '', 'name')!.map((x) => x.name)).toEqual(['Alfa', 'Beta', 'Zeta']);
     expect(searchStopsOffline(all, '', 'lines')![0]!.name).toBe('Alfa');
@@ -120,10 +127,17 @@ describe('US17 — notificações no aparelho', () => {
     Object.defineProperty(Platform, 'OS', { get: () => 'android', configurable: true });
     try {
       expect(await setupNotifications()).toBe(true);
-      expect(N.setNotificationChannelAsync).toHaveBeenCalledWith('alertas', expect.objectContaining({ name: 'Atrasos e alertas de ônibus' }));
+      expect(N.setNotificationChannelAsync).toHaveBeenCalledWith(
+        'alertas',
+        expect.objectContaining({ name: 'Atrasos e alertas de ônibus' }),
+      );
       await presentLocal({ id: 'n1', title: 'Linha 175 atrasada', body: 'x', lineId: 1, stopId: null, type: 'delay' });
       expect(N.scheduleNotificationAsync).toHaveBeenCalledWith(
-        expect.objectContaining({ identifier: 'n1', content: expect.objectContaining({ title: 'Linha 175 atrasada' }), trigger: { channelId: 'alertas' } }),
+        expect.objectContaining({
+          identifier: 'n1',
+          content: expect.objectContaining({ title: 'Linha 175 atrasada' }),
+          trigger: { channelId: 'alertas' },
+        }),
       );
       // Sem projectId do EAS (sem push remoto configurado) não registra token
       expect(await registerPushToken()).toBeNull();
@@ -144,7 +158,7 @@ describe('US29 — mensagem de compartilhamento', () => {
     expect(shareMessage(s, 'Marina Alves')).toBe(
       'Marina está compartilhando a localização com você pelo Mobilidade Urbana. Estou no ônibus 175 indo para Vila Ema, chegada prevista às 08:42. Acompanhe: https://mobilidade.app/s/abc',
     );
-    expect(shareMessage({ ...s, route: null }, 'Lucas')).toContain('Lucas está compartilhando');
+    expect(shareMessage({ ...s, route: null }, 'Wendy')).toContain('Wendy está compartilhando');
   });
   it('abre a folha de compartilhamento do sistema', async () => {
     const spy = jest.spyOn(Share, 'share').mockResolvedValue({ action: Share.sharedAction } as never);
@@ -164,7 +178,13 @@ describe('US16/US28 — mapa', () => {
   const a = { latitude: -23.18, longitude: -45.88 };
   it('ônibus andando não mudam o enquadramento do mapa', () => {
     const stop = { id: 's1', coord: a, kind: 'stop' as const };
-    const bus = (lat: number) => ({ id: 'v1', coord: { latitude: lat, longitude: -45.88 }, kind: 'vehicle' as const, badge: '175', heading: 90 });
+    const bus = (lat: number) => ({
+      id: 'v1',
+      coord: { latitude: lat, longitude: -45.88 },
+      kind: 'vehicle' as const,
+      badge: '175',
+      heading: 90,
+    });
     const s1 = toMapState({ points: [stop, bus(-23.19)] });
     const s2 = toMapState({ points: [stop, bus(-23.2)] });
     expect(s1.fitKey).toBe(s2.fitKey);
@@ -176,7 +196,7 @@ describe('US16/US28 — mapa', () => {
     expect(html).toContain(JSON.stringify(TILE_CACHE_NAME));
     expect(html).toContain(`MAX_TILES = ${MAX_CACHED_TILES}`);
     expect(html).toContain('cache.put(url');
-    expect(html).toContain("esc(p.badge)");
+    expect(html).toContain('esc(p.badge)');
     expect(html).toContain("type === 'clearTiles'");
     // Cor só entra no HTML se for #RRGGBB
     expect(html).toContain('/^#[0-9a-fA-F]{6}$/');

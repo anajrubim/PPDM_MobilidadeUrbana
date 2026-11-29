@@ -42,14 +42,24 @@ export default function Scan() {
 
   return (
     <Screen title="Ler QR Code do ponto" subtitle="Aponte a câmera para o adesivo no ponto">
-      {camera ? <CameraBox onScan={(t) => void open(t)} /> : (
+      {camera ? (
+        <CameraBox onScan={(t) => void open(t)} />
+      ) : (
         <Card>
           <T v="small">{Platform.OS === 'web' ? 'No navegador, digite o código impresso no ponto.' : UNAVAILABLE_REASON.camera}</T>
         </Card>
       )}
       {error && <ErrorNote message={error} />}
       <View style={{ marginTop: 16, gap: 8 }}>
-        <Field label="Ou digite o código do ponto" placeholder="Ex.: P001" value={code} onChangeText={setCode} autoCapitalize="characters" icon="qr" maxLength={20} />
+        <Field
+          label="Ou digite o código do ponto"
+          placeholder="Ex.: P001"
+          value={code}
+          onChangeText={setCode}
+          autoCapitalize="characters"
+          icon="qr"
+          maxLength={20}
+        />
         <Button title="Abrir ponto" icon="pin" onPress={() => void open(code)} loading={busy} disabled={code.trim().length < 2} />
       </View>
       <T v="caption" style={{ marginTop: 12, color: theme.colors.textFaint }}>
@@ -81,7 +91,16 @@ function CameraBox({ onScan }: { onScan: (text: string) => void }) {
       />
       <View
         pointerEvents="none"
-        style={{ position: 'absolute', top: 60, left: '20%', right: '20%', bottom: 60, borderWidth: 3, borderColor: theme.colors.amber, borderRadius: 16 }}
+        style={{
+          position: 'absolute',
+          top: 60,
+          left: '20%',
+          right: '20%',
+          bottom: 60,
+          borderWidth: 3,
+          borderColor: theme.colors.amber,
+          borderRadius: 16,
+        }}
       />
     </View>
   );

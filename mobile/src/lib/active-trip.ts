@@ -35,7 +35,14 @@ export interface TripStop {
 }
 export type TripLeg =
   | { type: 'walk'; from: { name: string; lat: number; lng: number }; to: { name: string; lat: number; lng: number }; distanceM?: number }
-  | { type: 'bus'; line: { id: number; code: string; color?: string }; from: TripStop; to: TripStop; path: [number, number][]; stops?: TripStop[] };
+  | {
+      type: 'bus';
+      line: { id: number; code: string; color?: string };
+      from: TripStop;
+      to: TripStop;
+      path: [number, number][];
+      stops?: TripStop[];
+    };
 
 export interface TripPlan {
   legs: TripLeg[];
@@ -345,7 +352,12 @@ export function simulateReadings(plan: TripPlan, startT: number, everyS = 5): Re
       const n = Math.max(1, Math.ceil(d / stepM));
       for (let k = 1; k <= n; k++) {
         const f = k / n;
-        out.push({ lat: a.latitude + (b.latitude - a.latitude) * f, lng: a.longitude + (b.longitude - a.longitude) * f, t: (t += everyS * 1000), speedKmh: kmh });
+        out.push({
+          lat: a.latitude + (b.latitude - a.latitude) * f,
+          lng: a.longitude + (b.longitude - a.longitude) * f,
+          t: (t += everyS * 1000),
+          speedKmh: kmh,
+        });
       }
     }
   }

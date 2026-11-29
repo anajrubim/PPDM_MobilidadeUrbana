@@ -20,7 +20,12 @@ export function Distribution({ data, label }: { data: { score: number; count: nu
         {total > 0 &&
           data.map((d) =>
             d.count ? (
-              <Pressable key={d.score} accessibilityLabel={`${d.score} estrelas: ${d.count}`} onPress={() => setSel(sel === d.score ? null : d.score)} style={{ flex: d.count, backgroundColor: COLORS[d.score - 1] }} />
+              <Pressable
+                key={d.score}
+                accessibilityLabel={`${d.score} estrelas: ${d.count}`}
+                onPress={() => setSel(sel === d.score ? null : d.score)}
+                style={{ flex: d.count, backgroundColor: COLORS[d.score - 1] }}
+              />
             ) : null,
           )}
       </View>

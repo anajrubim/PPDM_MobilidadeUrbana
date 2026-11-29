@@ -12,7 +12,18 @@ import { RouteEditor } from './RouteEditor';
 const COLORS = [palette.blue, palette.green, palette.amber, palette.red, palette.purple, palette.gold, '#16A085', '#2C3E50'];
 
 export function emptyLine(): LineFormValues {
-  return { code: '', name: '', origin: '', destination: '', serviceType: 'normal', color: palette.blue, status: 'active', headwayMin: '15', firstDeparture: '05:00', lastDeparture: '23:00' };
+  return {
+    code: '',
+    name: '',
+    origin: '',
+    destination: '',
+    serviceType: 'normal',
+    color: palette.blue,
+    status: 'active',
+    headwayMin: '15',
+    firstDeparture: '05:00',
+    lastDeparture: '23:00',
+  };
 }
 export function valuesOf(l: AdminLineDetail): LineFormValues {
   return {
@@ -117,12 +128,24 @@ export function LineForm({
         <T v="label">Cor</T>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
           {COLORS.map((c) => (
-            <Chip key={c} label={v.color.toUpperCase() === c.toUpperCase() ? '●' : ' '} active={v.color.toUpperCase() === c.toUpperCase()} onPress={() => setV({ ...v, color: c })} />
+            <Chip
+              key={c}
+              label={v.color.toUpperCase() === c.toUpperCase() ? '●' : ' '}
+              active={v.color.toUpperCase() === c.toUpperCase()}
+              onPress={() => setV({ ...v, color: c })}
+            />
           ))}
           <View style={{ width: 130 }}>
             <Field label="Hex" value={v.color} onChangeText={set('color')} autoCapitalize="characters" maxLength={7} error={errs.color} />
           </View>
-          <View style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: /^#[0-9A-Fa-f]{6}$/.test(v.color) ? v.color : 'transparent' }} />
+          <View
+            style={{
+              width: 28,
+              height: 28,
+              borderRadius: 14,
+              backgroundColor: /^#[0-9A-Fa-f]{6}$/.test(v.color) ? v.color : 'transparent',
+            }}
+          />
         </View>
         <Segment
           options={[
@@ -137,14 +160,45 @@ export function LineForm({
       <SectionTitle>Horários</SectionTitle>
       <Card style={{ gap: 10 }}>
         {row(
-          <Field label="Primeira saída (HH:MM)" value={v.firstDeparture} onChangeText={set('firstDeparture')} keyboardType="numbers-and-punctuation" maxLength={5} error={errs.firstDeparture} />,
-          <Field label="Última saída (HH:MM)" value={v.lastDeparture} onChangeText={set('lastDeparture')} keyboardType="numbers-and-punctuation" maxLength={5} error={errs.lastDeparture} />,
+          <Field
+            label="Primeira saída (HH:MM)"
+            value={v.firstDeparture}
+            onChangeText={set('firstDeparture')}
+            keyboardType="numbers-and-punctuation"
+            maxLength={5}
+            error={errs.firstDeparture}
+          />,
+          <Field
+            label="Última saída (HH:MM)"
+            value={v.lastDeparture}
+            onChangeText={set('lastDeparture')}
+            keyboardType="numbers-and-punctuation"
+            maxLength={5}
+            error={errs.lastDeparture}
+          />,
         )}
-        <Field label="Intervalo (min)" value={v.headwayMin} onChangeText={set('headwayMin')} keyboardType="number-pad" inputMode="numeric" maxLength={3} error={errs.headwayMin} />
+        <Field
+          label="Intervalo (min)"
+          value={v.headwayMin}
+          onChangeText={set('headwayMin')}
+          keyboardType="number-pad"
+          inputMode="numeric"
+          maxLength={3}
+          error={errs.headwayMin}
+        />
       </Card>
 
       <SectionTitle>Trajeto ({route.length} paradas)</SectionTitle>
-      {allStops.data ? <RouteEditor value={route} onChange={setRoute} stops={allStops.data} color={/^#[0-9A-Fa-f]{6}$/.test(v.color) ? v.color : palette.blue} /> : <T v="small">Carregando paradas…</T>}
+      {allStops.data ? (
+        <RouteEditor
+          value={route}
+          onChange={setRoute}
+          stops={allStops.data}
+          color={/^#[0-9A-Fa-f]{6}$/.test(v.color) ? v.color : palette.blue}
+        />
+      ) : (
+        <T v="small">Carregando paradas…</T>
+      )}
 
       {error && <ErrorNote message={error} />}
       <Button title={submitLabel} icon="check" onPress={() => void submit()} loading={busy} style={{ marginTop: 8 }} />

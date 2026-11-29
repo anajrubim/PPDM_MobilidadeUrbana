@@ -37,7 +37,12 @@ export function capture(cmd, args, opts = {}) {
 /** Processo de longa duração com prefixo colorido em cada linha. */
 export function start(name, colorFn, cmd, args, opts = {}) {
   // Linux/macOS: grupo de processos próprio, para encerrar a árvore inteira depois (killTree)
-  const child = spawn(cmd, args, { cwd: opts.cwd ?? ROOT, shell: isWin, detached: !isWin, env: { ...process.env, FORCE_COLOR: '1', ...opts.env } });
+  const child = spawn(cmd, args, {
+    cwd: opts.cwd ?? ROOT,
+    shell: isWin,
+    detached: !isWin,
+    env: { ...process.env, FORCE_COLOR: '1', ...opts.env },
+  });
   const prefix = colorFn(`[${name}]`);
   const pipe = (stream, out) => {
     let buf = '';

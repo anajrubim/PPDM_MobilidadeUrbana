@@ -20,7 +20,15 @@ export function adminQrRoutes(deps: Deps, cache: NetworkCache): Router {
   const r = Router();
 
   r.get('/stops/qr-sheet', async (req, res) => {
-    const q = parse(z.object({ ids: z.string().regex(/^\d+(,\d+)*$/, 'Informe os ids separados por vírgula').max(2000) }), req.query);
+    const q = parse(
+      z.object({
+        ids: z
+          .string()
+          .regex(/^\d+(,\d+)*$/, 'Informe os ids separados por vírgula')
+          .max(2000),
+      }),
+      req.query,
+    );
     const net = await cache.get();
     const ids = [...new Set(q.ids.split(',').map(Number))].slice(0, 60);
     const stops = ids.flatMap((id) => (net.stops.get(id) ? [net.stops.get(id)!] : []));
@@ -32,9 +40,10 @@ export function adminQrRoutes(deps: Deps, cache: NetworkCache): Router {
       }),
     );
     await adminAudit(deps, req, 'qr.sheet', 'stop', null, { count: stops.length });
-    res
-      .set({ 'Content-Type': 'text/html; charset=utf-8', 'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:" })
-      .send(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>QR dos pontos</title><style>
+    res.set({
+      'Content-Type': 'text/html; charset=utf-8',
+      'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:",
+    }).send(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>QR dos pontos</title><style>
 @page{size:A4;margin:12mm}body{font-family:system-ui,sans-serif;margin:0}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8mm}
 .card{border:1px dashed #999;border-radius:8px;padding:6mm;display:flex;flex-direction:column;align-items:center;text-align:center;break-inside:avoid}
 .card svg{width:45mm;height:45mm}strong{font-size:16pt;margin-top:2mm}span{font-size:10pt}small{font-size:7pt;color:#555;margin-top:1mm}
@@ -53,7 +62,10 @@ export function adminQrRoutes(deps: Deps, cache: NetworkCache): Router {
     } else if (q.format === 'json') {
       res.json({ data: { url, code: stop.code, name: stop.name, pngDataUrl: await QRCode.toDataURL(url, { margin: 2, width: 512 }) } });
     } else {
-      res.set('Content-Disposition', `inline; filename="qr-${stop.code}.png"`).type('image/png').send(await QRCode.toBuffer(url, { margin: 2, width: 512 }));
+      res
+        .set('Content-Disposition', `inline; filename="qr-${stop.code}.png"`)
+        .type('image/png')
+        .send(await QRCode.toBuffer(url, { margin: 2, width: 512 }));
     }
   });
 
@@ -75,9 +87,7 @@ export function publicStopLink(deps: Deps, cache: NetworkCache): Router {
     const ua = String(req.headers['user-agent'] ?? '');
     if (/Android|iPhone|iPad/i.test(ua) && req.query.web !== '1') {
       // Tenta abrir o app; se não estiver instalado, a página oferece o app web
-      res
-        .set('Content-Security-Policy', "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'")
-        .type('html')
+      res.set('Content-Security-Policy', "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'").type('html')
         .send(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(stop.name)}</title>
 <style>body{font-family:system-ui,sans-serif;padding:24px;text-align:center}a{display:block;margin:12px auto;padding:14px;border-radius:10px;background:#1B4F72;color:#fff;text-decoration:none;max-width:320px}</style></head>
 <body><h1>${esc(stop.name)}</h1><p>Ponto ${esc(stop.code)}</p><a href="${esc(deep)}">Abrir no app</a><a href="${esc(web)}" style="background:#555">Abrir no navegador</a>

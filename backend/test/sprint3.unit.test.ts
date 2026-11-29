@@ -4,16 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { Queryable } from '../src/db/pool.js';
 import { audit, clientIp } from '../src/lib/audit.js';
 import { decryptSecret, encryptSecret } from '../src/lib/secret-box.js';
-import {
-  base32Decode,
-  base32Encode,
-  generateSecret,
-  hotp,
-  otpauthUrl,
-  stepOf,
-  TOTP_STEP_S,
-  verifyTotp,
-} from '../src/lib/totp.js';
+import { base32Decode, base32Encode, generateSecret, hotp, otpauthUrl, stepOf, TOTP_STEP_S, verifyTotp } from '../src/lib/totp.js';
 import { deviceLabel } from '../src/modules/auth/sessions.js';
 import { cardNumber, hashCard, maskCard } from '../src/modules/cards/routes.js';
 import {

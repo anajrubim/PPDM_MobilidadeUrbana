@@ -26,7 +26,9 @@ export default function Points() {
           <Icon name="trophy" size={32} color={theme.colors.gold} />
           <T v="h1">{p.points} pontos</T>
           <Pill label={p.level} tone="amber" />
-          <View style={{ width: '100%', height: 10, borderRadius: 5, backgroundColor: theme.colors.border, marginTop: 8, overflow: 'hidden' }}>
+          <View
+            style={{ width: '100%', height: 10, borderRadius: 5, backgroundColor: theme.colors.border, marginTop: 8, overflow: 'hidden' }}
+          >
             <View style={{ width: `${Math.round(levelProgress(p) * 100)}%`, height: '100%', backgroundColor: theme.colors.gold }} />
           </View>
           <T v="small">{p.nextLevel ? `Faltam ${p.pointsToNext} pontos para ${p.nextLevel}` : 'Você chegou ao nível máximo!'}</T>
@@ -66,7 +68,13 @@ export default function Points() {
         {ranking.data?.map((r) => (
           <View
             key={`${r.position}-${r.name}`}
-            style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 4, ...(r.isMe ? { backgroundColor: theme.colors.tint, borderRadius: 8, paddingHorizontal: 6 } : null) }}
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 10,
+              paddingVertical: 4,
+              ...(r.isMe ? { backgroundColor: theme.colors.tint, borderRadius: 8, paddingHorizontal: 6 } : null),
+            }}
           >
             <T v="h3" style={{ width: 28 }} color={r.position <= 3 ? theme.colors.gold : theme.colors.textSoft}>
               {r.position}º

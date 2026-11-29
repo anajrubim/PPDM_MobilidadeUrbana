@@ -279,7 +279,9 @@ function search(net: Network, from: Place, to: Place, clock: Clock, extra: Extra
     const better =
       !cur ||
       r.at < cur.at ||
-      (r.at === cur.at && (r.access.walkM < cur.access.walkM || (r.access.walkM === cur.access.walkM && r.b.at - r.access.walkMin > cur.b.at - cur.access.walkMin)));
+      (r.at === cur.at &&
+        (r.access.walkM < cur.access.walkM ||
+          (r.access.walkM === cur.access.walkM && r.b.at - r.access.walkMin > cur.b.at - cur.access.walkMin)));
     if (better) bestReach.set(key, r);
   }
   const stopsList = [...net.stops.values()];
@@ -324,7 +326,8 @@ function search(net: Network, from: Place, to: Place, clock: Clock, extra: Extra
                 const toStop = net.stops.get(lineB.stops[j2]!.stopId)!;
                 if (acc.walkM > 0) legs.push(walkLeg(origin, { name: acc.stop.name, pos: [acc.stop.lat, acc.stop.lng] }, acc.walkM));
                 legs.push(busLeg(net, r.line, r.i, r.j, r.b, r.b.at));
-                if (y.walkM > 0) legs.push(walkLeg({ name: x.name, pos: [x.lat, x.lng] }, { name: y.stop.name, pos: [y.stop.lat, y.stop.lng] }, y.walkM));
+                if (y.walkM > 0)
+                  legs.push(walkLeg({ name: x.name, pos: [x.lat, x.lng] }, { name: y.stop.name, pos: [y.stop.lat, y.stop.lng] }, y.walkM));
                 legs.push(busLeg(net, lineB, m, j2, b2, readyAt - MIN_TRANSFER_MIN));
                 if (d.walkM > 0) legs.push(walkLeg({ name: toStop.name, pos: [toStop.lat, toStop.lng] }, dest, d.walkM));
                 return legs;
@@ -342,7 +345,11 @@ function search(net: Network, from: Place, to: Place, clock: Clock, extra: Extra
   const bySig = new Map<string, Candidate>();
   for (const c of candidates) {
     const cur = bySig.get(c.sig);
-    if (!cur || c.arrive < cur.arrive || (c.arrive === cur.arrive && (c.walkM < cur.walkM || (c.walkM === cur.walkM && c.depart > cur.depart)))) {
+    if (
+      !cur ||
+      c.arrive < cur.arrive ||
+      (c.arrive === cur.arrive && (c.walkM < cur.walkM || (c.walkM === cur.walkM && c.depart > cur.depart)))
+    ) {
       bySig.set(c.sig, c);
     }
   }

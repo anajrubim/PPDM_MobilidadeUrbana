@@ -85,17 +85,42 @@ export default function Profile() {
             onPress={() => router.push('/notifications')}
           />
           <Divider />
-          <Row icon="target" title="Alertas de proximidade" subtitle="Aviso quando o ônibus estiver chegando" onPress={() => router.push('/alerts')} />
+          <Row
+            icon="target"
+            title="Alertas de proximidade"
+            subtitle="Aviso quando o ônibus estiver chegando"
+            onPress={() => router.push('/alerts')}
+          />
           <Divider />
-          <Row icon="share" title="Compartilhar localização" subtitle="Envie sua posição ou rota para um contato" onPress={() => router.push('/share')} />
+          <Row
+            icon="share"
+            title="Compartilhar localização"
+            subtitle="Envie sua posição ou rota para um contato"
+            onPress={() => router.push('/share')}
+          />
           <Divider />
-          <Row icon="wifioff" title="Usar sem internet" subtitle="Baixar linhas e horários · mapa salvo" onPress={() => router.push('/offline')} />
+          <Row
+            icon="wifioff"
+            title="Usar sem internet"
+            subtitle="Baixar linhas e horários · mapa salvo"
+            onPress={() => router.push('/offline')}
+          />
           <Divider />
-          <Row icon="route" title="Minhas rotas" subtitle="Monte trajetos com as paradas que você usa" onPress={() => router.push('/routes')} />
+          <Row
+            icon="route"
+            title="Minhas rotas"
+            subtitle="Monte trajetos com as paradas que você usa"
+            onPress={() => router.push('/routes')}
+          />
           <Divider />
           <Row icon="qr" title="Ler QR Code do ponto" subtitle="Abre o ponto direto pela câmera" onPress={() => router.push('/scan')} />
           <Divider />
-          <Row icon="building" title="Lugares perto de mim" subtitle="Hospitais, escolas, parques e mais" onPress={() => router.push('/places')} />
+          <Row
+            icon="building"
+            title="Lugares perto de mim"
+            subtitle="Hospitais, escolas, parques e mais"
+            onPress={() => router.push('/places')}
+          />
         </Card>
 
         <SectionTitle>Carteira e comunidade</SectionTitle>
@@ -109,7 +134,12 @@ export default function Profile() {
             onPress={() => router.push('/points')}
           />
           <Divider />
-          <Row icon="lightbulb" title="Sugestões" subtitle="Envie ideias e acompanhe o protocolo" onPress={() => router.push('/suggestions')} />
+          <Row
+            icon="lightbulb"
+            title="Sugestões"
+            subtitle="Envie ideias e acompanhe o protocolo"
+            onPress={() => router.push('/suggestions')}
+          />
         </Card>
 
         <SectionTitle>Conta</SectionTitle>
@@ -125,7 +155,12 @@ export default function Profile() {
           <Divider />
           <Row icon="clock" title="Conta criada em" subtitle={user ? new Date(user.createdAt).toLocaleDateString('pt-BR') : ''} />
           <Divider />
-          <Row icon="sliders" title="Preferências" subtitle="Tema, unidades, mapa, economia de dados" onPress={() => router.push('/preferences')} />
+          <Row
+            icon="sliders"
+            title="Preferências"
+            subtitle="Tema, unidades, mapa, economia de dados"
+            onPress={() => router.push('/preferences')}
+          />
           <Divider />
           <Row
             icon="lock"
@@ -134,11 +169,21 @@ export default function Profile() {
             onPress={() => router.push('/security')}
           />
           <Divider />
-          <Row icon="phone" title="Contato de emergência" subtitle="Para o botão de emergência na viagem" onPress={() => router.push('/emergency')} />
+          <Row
+            icon="phone"
+            title="Contato de emergência"
+            subtitle="Para o botão de emergência na viagem"
+            onPress={() => router.push('/emergency')}
+          />
           {user?.role === 'admin' && (
             <>
               <Divider />
-              <Row icon="bars" title="Painel administrativo" subtitle="Linhas, importação, relatórios e moderação" onPress={() => router.push('/admin')} />
+              <Row
+                icon="bars"
+                title="Painel administrativo"
+                subtitle="Linhas, importação, relatórios e moderação"
+                onPress={() => router.push('/admin')}
+              />
             </>
           )}
         </Card>

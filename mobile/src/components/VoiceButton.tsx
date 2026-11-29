@@ -27,7 +27,9 @@ export function VoiceButton({ onText, context }: { onText: (text: string) => voi
       void api.post('/usage', { kind: 'voice_search' }).catch(() => undefined);
       const cmd = parseVoiceCommand(said);
       if (cmd.kind === 'line') {
-        const all = cached<LineSummary[]>(OFFLINE_PATHS.lines) ?? (await api.get<LineSummary[]>(`/lines?q=${encodeURIComponent(cmd.code)}`).catch(() => []));
+        const all =
+          cached<LineSummary[]>(OFFLINE_PATHS.lines) ??
+          (await api.get<LineSummary[]>(`/lines?q=${encodeURIComponent(cmd.code)}`).catch(() => []));
         const line = all.find((l) => l.code.toUpperCase() === cmd.code);
         if (line && context !== 'place') router.push(`/lines/${line.id}`);
         else onText(cmd.code);

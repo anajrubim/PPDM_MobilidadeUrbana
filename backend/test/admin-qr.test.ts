@@ -10,7 +10,8 @@ const ctx = useTestApp({ withNetwork: true });
 const api = () => request(ctx.app);
 let admin: AdminSession;
 const A = () => auth(admin.token);
-const stopIdOf = async (code: string) => (await ctx.deps.db.query<{ id: number }>('SELECT id FROM stops WHERE code = $1', [code])).rows[0]!.id;
+const stopIdOf = async (code: string) =>
+  (await ctx.deps.db.query<{ id: number }>('SELECT id FROM stops WHERE code = $1', [code])).rows[0]!.id;
 const binary = (res: request.Response, cb: (err: Error | null, body: Buffer) => void) => {
   const chunks: Buffer[] = [];
   res.on('data', (c: Buffer) => chunks.push(c));
@@ -31,21 +32,36 @@ describe('C-07 — QR de uma parada', () => {
   });
 
   it('SVG', async () => {
-    const res = await api().get(`/api/v1/admin/stops/${await stopIdOf('P001')}/qr?format=svg`).set(A()).buffer(true).parse(binary).expect(200);
+    const res = await api()
+      .get(`/api/v1/admin/stops/${await stopIdOf('P001')}/qr?format=svg`)
+      .set(A())
+      .buffer(true)
+      .parse(binary)
+      .expect(200);
     expect(res.headers['content-type']).toMatch(/^image\/svg\+xml/);
     expect((res.body as Buffer).toString()).toMatch(/^<svg[\s\S]*<\/svg>\s*$/);
   });
 
   it('JSON traz o endereço público /p/<código> e o PNG em data URL', async () => {
-    const res = await api().get(`/api/v1/admin/stops/${await stopIdOf('P002')}/qr?format=json`).set(A()).expect(200);
-    expect(res.body.data).toMatchObject({ code: 'P002', name: expect.any(String), pngDataUrl: expect.stringMatching(/^data:image\/png;base64,/) });
+    const res = await api()
+      .get(`/api/v1/admin/stops/${await stopIdOf('P002')}/qr?format=json`)
+      .set(A())
+      .expect(200);
+    expect(res.body.data).toMatchObject({
+      code: 'P002',
+      name: expect.any(String),
+      pngDataUrl: expect.stringMatching(/^data:image\/png;base64,/),
+    });
     expect(res.body.data.url).toMatch(/^http:\/\/127\.0\.0\.1:\d+\/p\/P002$/);
   });
 
   it('parada inexistente → 404; id ou formato inválidos → 422', async () => {
     await api().get('/api/v1/admin/stops/999999/qr').set(A()).expect(404);
     await api().get('/api/v1/admin/stops/abc/qr').set(A()).expect(422);
-    await api().get(`/api/v1/admin/stops/${await stopIdOf('P001')}/qr?format=gif`).set(A()).expect(422);
+    await api()
+      .get(`/api/v1/admin/stops/${await stopIdOf('P001')}/qr?format=gif`)
+      .set(A())
+      .expect(422);
   });
 
   it('stopQrUrl usa PUBLIC_SHARE_URL (sem o /s) quando configurado, e codifica o código', () => {
@@ -81,7 +97,10 @@ describe('C-07 — folha A4 de QR', () => {
 
   it('limita a 60 paradas por folha', async () => {
     const { rows } = await ctx.deps.db.query<{ id: number }>('SELECT id FROM stops ORDER BY id LIMIT 70');
-    const res = await api().get(`/api/v1/admin/stops/qr-sheet?ids=${rows.map((r) => r.id).join(',')}`).set(A()).expect(200);
+    const res = await api()
+      .get(`/api/v1/admin/stops/qr-sheet?ids=${rows.map((r) => r.id).join(',')}`)
+      .set(A())
+      .expect(200);
     expect(res.text.match(/class="card"/g)!.length).toBe(Math.min(60, rows.length));
   });
 

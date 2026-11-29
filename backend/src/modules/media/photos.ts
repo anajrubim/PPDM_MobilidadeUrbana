@@ -173,7 +173,12 @@ export function photoRoutes(deps: Deps, cache: NetworkCache, requireAuth: Reques
     const buf = await readFile(path.join(dir, file)).catch(() => null);
     if (!buf) throw notFound('Arquivo');
     res
-      .set({ 'Content-Type': 'image/jpeg', 'X-Content-Type-Options': 'nosniff', 'Cache-Control': p.status === 'approved' ? 'public, max-age=86400' : 'private, no-store', 'Content-Disposition': 'inline' })
+      .set({
+        'Content-Type': 'image/jpeg',
+        'X-Content-Type-Options': 'nosniff',
+        'Cache-Control': p.status === 'approved' ? 'public, max-age=86400' : 'private, no-store',
+        'Content-Disposition': 'inline',
+      })
       .send(buf);
   });
 

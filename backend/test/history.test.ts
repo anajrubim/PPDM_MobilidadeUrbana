@@ -7,7 +7,11 @@ const api = () => request(ctx.app);
 const days = (n: number) => new Date(FIXED_NOW.getTime() - n * 86_400_000);
 
 async function stops(code: string) {
-  return (await api().get(`/api/v1/lines/${await lineId(ctx, code)}`).expect(200)).body.data.stops as { id: number; name: string }[];
+  return (
+    await api()
+      .get(`/api/v1/lines/${await lineId(ctx, code)}`)
+      .expect(200)
+  ).body.data.stops as { id: number; name: string }[];
 }
 
 describe('US19 — histórico de viagens planejadas e realizadas', () => {
@@ -63,7 +67,11 @@ describe('US19 — histórico de viagens planejadas e realizadas', () => {
       [10, l175, s175],
     ] as const) {
       ctx.now.value = days(i);
-      await api().post('/api/v1/me/trips').set(auth(token)).send({ lineId: line, originStopId: st[0]!.id, destStopId: st[3]!.id }).expect(201);
+      await api()
+        .post('/api/v1/me/trips')
+        .set(auth(token))
+        .send({ lineId: line, originStopId: st[0]!.id, destStopId: st[3]!.id })
+        .expect(201);
     }
     ctx.now.value = FIXED_NOW;
     await api()
@@ -90,9 +98,15 @@ describe('US19 — histórico de viagens planejadas e realizadas', () => {
     // Paginação: 2 por página até acabar; o resumo não muda entre as páginas
     const p1 = await api().get('/api/v1/me/trips?limit=2').set(auth(token)).expect(200);
     expect(p1.body.data).toHaveLength(2);
-    const p2 = await api().get(`/api/v1/me/trips?limit=2&before=${encodeURIComponent(p1.body.meta.nextBefore)}`).set(auth(token)).expect(200);
+    const p2 = await api()
+      .get(`/api/v1/me/trips?limit=2&before=${encodeURIComponent(p1.body.meta.nextBefore)}`)
+      .set(auth(token))
+      .expect(200);
     expect(p2.body.meta.summary).toEqual(p1.body.meta.summary);
-    const p3 = await api().get(`/api/v1/me/trips?limit=2&before=${encodeURIComponent(p2.body.meta.nextBefore)}`).set(auth(token)).expect(200);
+    const p3 = await api()
+      .get(`/api/v1/me/trips?limit=2&before=${encodeURIComponent(p2.body.meta.nextBefore)}`)
+      .set(auth(token))
+      .expect(200);
     expect(p3.body.data).toHaveLength(1);
     expect(p3.body.meta.nextBefore).toBeNull();
     const ids = [...p1.body.data, ...p2.body.data, ...p3.body.data].map((t: { id: string }) => t.id);
@@ -105,7 +119,11 @@ describe('US19 — histórico de viagens planejadas e realizadas', () => {
     const b = await registerAndLogin(ctx, { email: 'b@email.com' });
     const s175 = await stops('175');
     const l175 = await lineId(ctx, '175');
-    const t = await api().post('/api/v1/me/trips').set(auth(a.token)).send({ lineId: l175, originStopId: s175[0]!.id, destStopId: s175[2]!.id }).expect(201);
+    const t = await api()
+      .post('/api/v1/me/trips')
+      .set(auth(a.token))
+      .send({ lineId: l175, originStopId: s175[0]!.id, destStopId: s175[2]!.id })
+      .expect(201);
     await api().delete(`/api/v1/me/trips/${t.body.data.id}`).set(auth(b.token)).expect(404);
     await api().post(`/api/v1/me/trips/${t.body.data.id}/complete`).set(auth(b.token)).expect(404);
     await api().delete(`/api/v1/me/trips/${t.body.data.id}`).set(auth(a.token)).expect(204);

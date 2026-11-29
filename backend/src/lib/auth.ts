@@ -37,7 +37,12 @@ const MFA_TTL = '5m';
 const ACCESS_TTL = '30d';
 
 export function signAccessToken(secret: string, user: { id: string; role: Role; tokenVersion: number }, sessionId?: string): string {
-  const claims: Omit<AccessClaims, 'sub'> = { role: user.role, tv: user.tokenVersion, purpose: 'access', ...(sessionId ? { sid: sessionId } : {}) };
+  const claims: Omit<AccessClaims, 'sub'> = {
+    role: user.role,
+    tv: user.tokenVersion,
+    purpose: 'access',
+    ...(sessionId ? { sid: sessionId } : {}),
+  };
   return jwt.sign(claims, secret, { subject: user.id, expiresIn: ACCESS_TTL, algorithm: 'HS256' });
 }
 

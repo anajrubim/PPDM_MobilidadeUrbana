@@ -71,18 +71,41 @@ export default function Emergency() {
     }
   };
 
-  if (contact.isLoading) return <Screen title="Contato de emergência"><Loading /></Screen>;
+  if (contact.isLoading)
+    return (
+      <Screen title="Contato de emergência">
+        <Loading />
+      </Screen>
+    );
   return (
     <Screen title="Contato de emergência" subtitle="Usado pelo botão Emergência na viagem">
       <Card style={{ gap: 10 }}>
         <Field label="Nome" value={name} onChangeText={setName} icon="user" maxLength={80} />
         <Field label="Telefone (opcional)" value={phone} onChangeText={setPhone} keyboardType="phone-pad" icon="phone" maxLength={20} />
-        <Field label="E-mail (opcional)" value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" icon="mail" maxLength={120} />
-        <T v="caption">Nada é enviado automaticamente: o botão cria um link com sua localização por 2 horas e abre o compartilhamento com a mensagem pronta.</T>
+        <Field
+          label="E-mail (opcional)"
+          value={email}
+          onChangeText={setEmail}
+          keyboardType="email-address"
+          autoCapitalize="none"
+          icon="mail"
+          maxLength={120}
+        />
+        <T v="caption">
+          Nada é enviado automaticamente: o botão cria um link com sua localização por 2 horas e abre o compartilhamento com a mensagem
+          pronta.
+        </T>
       </Card>
       {error && <ErrorNote message={error} />}
       {ok && <SuccessNote message={ok} />}
-      <Button title="Salvar contato" icon="check" onPress={() => void save()} loading={busy} disabled={name.trim().length < 2} style={{ marginTop: 12 }} />
+      <Button
+        title="Salvar contato"
+        icon="check"
+        onPress={() => void save()}
+        loading={busy}
+        disabled={name.trim().length < 2}
+        style={{ marginTop: 12 }}
+      />
       {contact.data && <Button title="Remover contato" variant="ghost" onPress={remove} style={{ marginTop: 6 }} />}
       <Button title="Enviar emergência agora" icon="phone" variant="danger" onPress={() => void test()} style={{ marginTop: 16 }} />
     </Screen>

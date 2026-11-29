@@ -15,7 +15,11 @@ export const TILE_CACHE_NAME = 'mu-tiles-v1';
 export const MAX_CACHED_TILES = 1500;
 
 /** Provedores padrão (OSM e, se falhar, Esri) — mantido para compatibilidade. */
-export const TILE_PROVIDERS = MAP_PROVIDERS.filter((p) => p.id === 'osm' || p.id === 'esri').map(({ url, attribution, maxZoom }) => ({ url, attribution, maxZoom }));
+export const TILE_PROVIDERS = MAP_PROVIDERS.filter((p) => p.id === 'osm' || p.id === 'esri').map(({ url, attribution, maxZoom }) => ({
+  url,
+  attribution,
+  maxZoom,
+}));
 
 export interface MapHtmlOptions {
   /** US44 — provedor escolhido (ou "auto"). */
@@ -213,7 +217,11 @@ export function buildMapHtml(opts: MapHtmlOptions = {}): string {
   // Cache de tiles separado por provedor (US28 + US44)
   const cacheName = chosen.id === 'osm' ? TILE_CACHE_NAME : `${TILE_CACHE_NAME}-${chosen.id}`;
   const MAP_SCRIPT = mapScript(providerChain(chosen), cacheName, !!opts.dataSaver);
-  const MAP_CSS = mapCss(!!opts.dark) + (opts.dark ? '.leaflet-container .leaflet-control-attribution{background:rgba(23,33,43,.85);color:#A9B6C2}.leaflet-control-attribution a{color:#6FB1DE}.leaflet-bar a{background:#1E2A36;color:#E8EEF2;border-color:#2A3846}' : '');
+  const MAP_CSS =
+    mapCss(!!opts.dark) +
+    (opts.dark
+      ? '.leaflet-container .leaflet-control-attribution{background:rgba(23,33,43,.85);color:#A9B6C2}.leaflet-control-attribution a{color:#6FB1DE}.leaflet-bar a{background:#1E2A36;color:#E8EEF2;border-color:#2A3846}'
+      : '');
   return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <base target="_blank">
