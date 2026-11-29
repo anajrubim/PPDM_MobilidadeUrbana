@@ -9,13 +9,14 @@ import { useApp } from '../../../lib/app-state';
 import { notify } from '../../../lib/dialog';
 import { REPORT_CATEGORIES, timeAgo } from '../../../lib/format';
 import { queryClient, useApi } from '../../../lib/query';
-import { theme } from '../../../lib/theme';
+import { useTheme } from '../../../lib/theme';
 import type { LineReports, Report } from '../../../lib/types';
 
 const iconOf = (c: Report['category']) => REPORT_CATEGORIES.find((x) => x.key === c)?.icon ?? 'dots';
 
 /** US24 — denúncias feitas por outros usuários na linha (anônimas), com "também passei por isso". */
 export default function LineReportsScreen() {
+  const theme = useTheme();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { user } = useApp();
   const [days, setDays] = useState(7);

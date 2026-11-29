@@ -1,7 +1,7 @@
 {
   "name": "mobilidade-urbana",
-  "version": "0.2.0",
-  "description": "Mobilidade Urbana — Sprint 2 (API Node.js + app React Native/Expo para Android)",
+  "version": "1.0.0",
+  "description": "Mobilidade Urbana — Sprint 3 (API Node.js + app React Native/Expo para Android)",
   "private": true,
   "type": "module",
   "engines": {

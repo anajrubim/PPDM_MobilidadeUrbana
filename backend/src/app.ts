@@ -26,6 +26,20 @@ import type { Services } from './modules/realtime/services.js';
 import { shareRoutes } from './modules/share/routes.js';
 import { NetworkCache } from './modules/transit/network.js';
 import { transitRoutes } from './modules/transit/routes.js';
+import { adminRoutes } from './modules/admin/index.js';
+import { publicStopLink } from './modules/admin/qr.js';
+import { mfaRoutes } from './modules/auth/mfa.js';
+import { cardRoutes } from './modules/cards/routes.js';
+import { fareRoutes } from './modules/fares/fares.js';
+import { gamificationRoutes } from './modules/gamification/rules.js';
+import { photoRoutes } from './modules/media/photos.js';
+import { accountRoutes } from './modules/me/account.js';
+import { placeRoutes } from './modules/places/routes.js';
+import { customRouteRoutes } from './modules/routes/custom-routes.js';
+import { suggestionRoutes } from './modules/suggestions/routes.js';
+import { trackUsage } from './lib/usage.js';
+import { parse } from './lib/http.js';
+import { z } from 'zod';
 
 /** Tokens em URL (link de compartilhamento, US29; link de redefinição, US03) nunca vão para o log. */
 export const redactUrl = (url: string) =>
@@ -90,13 +104,41 @@ export function createApp(deps: Deps): App {
 
   api.get('/health', async (req, res) => {
     await db.query('SELECT 1');
-    res.json({ data: { status: 'ok', app: 'mobilidade-urbana-sprint-02', time: deps.clock().toISOString(), version: process.env.APP_VERSION ?? 'dev', https: req.secure } });
+    res.json({
+      data: {
+        status: 'ok',
+        app: 'mobilidade-urbana-sprint-03',
+        time: deps.clock().toISOString(),
+        version: process.env.APP_VERSION ?? 'dev',
+        https: req.secure,
+        // A-04 — o app compara e invalida o cache offline quando a rede muda
+        networkVersion: cache.version,
+      },
+    });
+  });
+  api.use((_req, res, next) => {
+    res.set('X-Network-Version', String(cache.version));
+    next();
   });
   api.use('/auth', authRoutes(deps));
+  // US55 — 2FA (setup/enable aceitam também o token de configuração do admin, que o optionalAuth abaixo recusaria
+  // com 401 — por isso antes dele; cada rota autentica por conta própria)
+  api.use('/me/mfa', mfaRoutes(deps));
   // Sessão conferida uma vez por requisição: as rotas públicas só usam o usuário para marcar "meus" itens
   api.use(optionalAuth);
   const me = express.Router();
-  me.use(meRoutes(deps, cache, services), notificationRoutes(deps), proximityRoutes(deps, cache, services), share.me);
+  const gamification = gamificationRoutes(deps);
+  me.use(
+    meRoutes(deps, cache, services),
+    accountRoutes(deps, cache),
+    cardRoutes(deps),
+    suggestionRoutes(deps),
+    customRouteRoutes(deps, cache, services),
+    gamification.me,
+    notificationRoutes(deps),
+    proximityRoutes(deps, cache, services),
+    share.me,
+  );
   // Escritas de quem está logado: limite por usuário (antiabuso; as rotas sensíveis têm limites próprios)
   api.use(
     rateLimit({
@@ -110,12 +152,26 @@ export function createApp(deps: Deps): App {
     }),
   );
   api.use('/me', requireAuth, me);
+  // B-01 — painel administrativo
+  api.use('/admin', requireAuth, adminRoutes(deps, cache, services));
+  // US35 — eventos de uso que só o app conhece (leitura de QR, busca por voz)
+  api.post('/usage', (req, res) => {
+    const b = parse(z.object({ kind: z.enum(['qr_scan', 'voice_search']), stopId: z.number().int().positive().max(2_147_483_647).optional() }), req.body);
+    trackUsage(db, logger, { userId: req.user?.id, kind: b.kind, stopId: b.stopId ?? null });
+    res.status(202).json({ data: { ok: true } });
+  });
+  api.use(fareRoutes(deps));
+  api.use(placeRoutes(deps));
+  api.use(gamification.pub);
+  api.use(photoRoutes(deps, cache, requireAuth));
   api.use(transitRoutes(deps, cache, services));
   api.use(plannerRoutes(deps, cache, services));
   api.use(ratingRoutes(deps, cache, requireAuth));
   api.use(reportRoutes(deps, cache, requireAuth));
   // /s/:token e /api/v1/shares/:token são públicos: quem recebe o link não tem conta (US29)
   app.use(share.pub);
+  // US45 — QR do ponto: /p/<codigo>
+  app.use(publicStopLink(deps, cache));
   app.use('/api/v1', api);
 
   // Ferramentas de desenvolvimento: caixa de e-mails (US03 sem SMTP) e simulação de avisos/atrasos (US17).

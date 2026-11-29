@@ -59,6 +59,7 @@ describe('US12 — dashboard com resumo de viagens e favoritos', () => {
       nextDepartures: [],
       trips: { last30Days: { trips: 0, minutes: 0, distance: 0 }, total: 0, mostUsedLine: null, recent: [] },
       unreadNotifications: 0,
+      savings: expect.objectContaining({ trips: 0 }),
       alerts: [],
     });
   });

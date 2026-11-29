@@ -7,13 +7,14 @@ import { ask, notify } from '../../../lib/dialog';
 import { ratingLabel, timeAgo } from '../../../lib/format';
 import { queryClient, useApi } from '../../../lib/query';
 import { useSingleFlight } from '../../../lib/single-flight';
-import { theme } from '../../../lib/theme';
+import { useTheme } from '../../../lib/theme';
 import type { LineRatings } from '../../../lib/types';
 
 const SCORE_TEXT = ['', 'Muito ruim', 'Ruim', 'Regular', 'Boa', 'Excelente'];
 
 /** US21 — avaliar a linha (nota + comentário); US22 — média, distribuição e comentários de outros passageiros. */
 export default function RateLine() {
+  const theme = useTheme();
   const { id } = useLocalSearchParams<{ id: string }>();
   const data = useApi<LineRatings>(`/lines/${id}/ratings`);
   // Já avaliou: começa com a avaliação anterior (avaliar de novo substitui)

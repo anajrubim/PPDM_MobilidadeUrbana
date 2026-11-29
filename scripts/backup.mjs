@@ -3,6 +3,7 @@
 //   npm run backup                 backup agora, em backups/dmr-AAAAMMDD-HHMMSS.dump (formato custom do pg_dump)
 //   npm run backup:list            lista os backups
 //   npm run restore -- <arquivo>   restaura um backup no banco (APAGA os dados atuais; pede --sim para confirmar)
+//   As fotos dos pontos (backend/uploads/) vão junto, em backups/dmr-AAAAMMDD-HHMMSS-uploads/.
 //
 // Usa o container "db" do docker-compose. Sem Docker: --no-docker usa pg_dump/pg_restore do computador
 // (DATABASE_URL do backend/.env). Em produção os backups automáticos a cada 24 h ficam no serviço "backup"
@@ -15,6 +16,9 @@ import { capture, fail, isWin, ok, ROOT, step, warn } from './lib.mjs';
 const [cmd = 'backup', ...rest] = process.argv.slice(2);
 const noDocker = rest.includes('--no-docker');
 const DIR = path.join(ROOT, 'backups');
+// US48 — fotos dos pontos (UPLOAD_DIR do backend) entram no backup, numa pasta ao lado do .dump
+const UPLOADS = path.join(ROOT, 'backend', 'uploads');
+const uploadsOf = (dump) => dump.replace(/\.dump$/, '-uploads');
 
 function databaseUrl() {
   const env = path.join(ROOT, 'backend', '.env');
@@ -57,6 +61,10 @@ if (cmd === 'backup') {
     fail('pg_dump falhou.');
   }
   ok(`backups/${path.basename(file)} (${(fs.statSync(file).size / 1024).toFixed(0)} KB)`);
+  if (fs.existsSync(UPLOADS)) {
+    fs.cpSync(UPLOADS, uploadsOf(file), { recursive: true });
+    ok(`backups/${path.basename(uploadsOf(file))}/ (fotos dos pontos: ${fs.readdirSync(UPLOADS).length} arquivos)`);
+  }
   process.exit(0);
 }
 
@@ -70,6 +78,11 @@ if (cmd === 'restore') {
   const [c, a] = tool('pg_restore', ['--clean', '--if-exists', '--no-owner', '--no-privileges', '--single-transaction']);
   if ((await pipe(c, a, { input: file })) !== 0) fail('pg_restore falhou (o banco não foi alterado: a restauração é numa transação só).');
   ok('Banco restaurado.');
+  if (fs.existsSync(uploadsOf(file))) {
+    fs.mkdirSync(UPLOADS, { recursive: true });
+    fs.cpSync(uploadsOf(file), UPLOADS, { recursive: true });
+    ok('Fotos dos pontos restauradas em backend/uploads/.');
+  }
   process.exit(0);
 }
 

@@ -16,10 +16,11 @@ import {
   type ViewStyle,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { cardShadow, theme } from '../lib/theme';
+import { cardShadow, useTheme } from '../lib/theme';
 import { Icon, type IconName } from './Icon';
+import { isAvailable } from '../lib/capabilities';
+import { speak } from '../lib/tts';
 
-const useTheme = () => theme;
 
 // ---------- Texto ----------
 type Variant = 'h1' | 'h2' | 'h3' | 'body' | 'small' | 'label' | 'caption' | 'mono';
@@ -475,6 +476,8 @@ export function Segment<K extends string>({ options, value, onChange }: { option
             key={o.key}
             accessibilityRole="tab"
             accessibilityState={{ selected: active }}
+            // react-native-web 0.21 ignora accessibilityState: sem isto a aba escolhida não é anunciada no navegador
+            aria-selected={active}
             onPress={() => onChange(o.key)}
             style={[{ flex: 1, alignItems: 'center', paddingVertical: 8, borderRadius: 8 }, active && { backgroundColor: t.colors.surface, ...cardShadow }]}
           >
@@ -560,11 +563,15 @@ export function TextArea({
   );
 }
 
-/** Aviso de serviço (atraso, desvio, suspensão) — US17. */
-export function AlertBanner({ kind, title, message }: { kind: 'delay' | 'detour' | 'suspension'; title: string; message?: string }) {
+/** Aviso de serviço (atraso, desvio, suspensão, manutenção — US17/US38), com botão "ouvir" (RF62). */
+export function AlertBanner({ kind, title, message }: { kind: 'delay' | 'detour' | 'suspension' | 'maintenance'; title: string; message?: string }) {
   const t = useTheme();
   const [bg, fg, icon] =
-    kind === 'suspension' ? [t.colors.redTint, t.colors.redDeep, 'wrench' as const] : kind === 'detour' ? [t.colors.amberTint, t.colors.amberDeep, 'refresh' as const] : [t.colors.amberTint, t.colors.amberDeep, 'clock' as const];
+    kind === 'suspension' || kind === 'maintenance'
+      ? [t.colors.redTint, t.colors.redDeep, 'wrench' as const]
+      : kind === 'detour'
+        ? [t.colors.amberTint, t.colors.amberDeep, 'refresh' as const]
+        : [t.colors.amberTint, t.colors.amberDeep, 'clock' as const];
   return (
     <View accessibilityRole="alert" style={[styles.note, { backgroundColor: bg, alignItems: 'flex-start' }]}>
       <Icon name={icon} size={16} color={fg} />
@@ -578,6 +585,71 @@ export function AlertBanner({ kind, title, message }: { kind: 'delay' | 'detour'
           </T>
         ) : null}
       </View>
+      <SpeakButton text={`${title}. ${message ?? ''}`} color={fg} />
+    </View>
+  );
+}
+
+/** RF62 — botão "ouvir" (some quando não há voz disponível). */
+export function SpeakButton({ text, color, size = 18 }: { text: string; color?: string; size?: number }) {
+  const t = useTheme();
+  if (!isAvailable('tts')) return null;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel="Ouvir em voz alta"
+      hitSlop={12}
+      onPress={() => speak(text)}
+      style={{ minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center', marginVertical: -12, marginRight: -8 }}
+    >
+      <Icon name="speaker" size={size} color={color ?? t.colors.primary} />
+    </Pressable>
+  );
+}
+
+/** Contêiner com largura máxima centralizado (telas largas no navegador do PC). */
+export function MaxWidth({ children, width = 720, style }: { children: ReactNode; width?: number; style?: StyleProp<ViewStyle> }) {
+  return <View style={[{ width: '100%', maxWidth: width, alignSelf: 'center' }, style]}>{children}</View>;
+}
+
+/** Interruptor com rótulo e descrição (Preferências). */
+export function SwitchRow({
+  title,
+  subtitle,
+  value,
+  onChange,
+  disabled,
+  icon,
+}: {
+  title: string;
+  subtitle?: string;
+  value: boolean;
+  onChange: (v: boolean) => void;
+  disabled?: boolean;
+  icon?: IconName;
+}) {
+  const t = useTheme();
+  return (
+    <View style={[styles.row, disabled && { opacity: 0.55 }]}>
+      {icon && (
+        <View style={[styles.rowIcon, { backgroundColor: t.colors.tint }]}>
+          <Icon name={icon} size={18} color={t.colors.primary} />
+        </View>
+      )}
+      <View style={{ flex: 1 }}>
+        <T v="h3" style={{ fontSize: 14 }}>
+          {title}
+        </T>
+        {subtitle ? <T v="small">{subtitle}</T> : null}
+      </View>
+      <Switch
+        accessibilityLabel={title}
+        value={value}
+        disabled={disabled}
+        onValueChange={onChange}
+        trackColor={{ true: t.colors.primary, false: t.colors.border }}
+        thumbColor="#fff"
+      />
     </View>
   );
 }

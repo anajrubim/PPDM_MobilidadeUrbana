@@ -1,7 +1,7 @@
 import type { Queryable } from '../../db/pool.js';
 import type { ExtraDelay } from './simulation.js';
 
-export type AlertKind = 'delay' | 'detour' | 'suspension';
+export type AlertKind = 'delay' | 'detour' | 'suspension' | 'maintenance';
 
 export interface ServiceAlert {
   id: number;
@@ -12,6 +12,7 @@ export interface ServiceAlert {
   extraDelayMin: number;
   startsAt: Date;
   endsAt: Date;
+  createdBy?: string | null;
 }
 
 interface Row {
@@ -23,6 +24,7 @@ interface Row {
   extra_delay_min: number;
   starts_at: Date;
   ends_at: Date;
+  created_by: string | null;
 }
 
 const toAlert = (r: Row): ServiceAlert => ({
@@ -34,6 +36,7 @@ const toAlert = (r: Row): ServiceAlert => ({
   extraDelayMin: r.extra_delay_min,
   startsAt: r.starts_at,
   endsAt: r.ends_at,
+  createdBy: r.created_by,
 });
 
 export const alertDto = (a: ServiceAlert, now: Date) => ({
@@ -80,6 +83,11 @@ export class ServiceAlerts {
     return (await this.upcoming(now)).filter((a) => a.startsAt <= now && now < a.endsAt);
   }
 
+  /** US38 — linhas em manutenção neste instante (sem ônibus, fora do planejador). */
+  async maintenanceLines(now: Date): Promise<Set<number>> {
+    return new Set((await this.active(now)).filter((a) => a.kind === 'maintenance').map((a) => a.lineId));
+  }
+
   /** Atraso extra (maior aviso de atraso ativo) por linha, usado nas previsões. */
   async extraDelay(now: Date): Promise<ExtraDelay> {
     const map: ExtraDelay = new Map();
@@ -96,12 +104,12 @@ export class ServiceAlerts {
 
 export async function insertServiceAlert(
   db: Queryable,
-  a: { lineId: number; kind: AlertKind; title: string; message: string; extraDelayMin?: number; startsAt: Date; endsAt: Date },
+  a: { lineId: number; kind: AlertKind; title: string; message: string; extraDelayMin?: number; startsAt: Date; endsAt: Date; createdBy?: string | null },
 ): Promise<ServiceAlert> {
   const { rows } = await db.query<Row>(
-    `INSERT INTO service_alerts (line_id, kind, title, message, extra_delay_min, starts_at, ends_at)
-     VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING *`,
-    [a.lineId, a.kind, a.title, a.message, a.extraDelayMin ?? 0, a.startsAt, a.endsAt],
+    `INSERT INTO service_alerts (line_id, kind, title, message, extra_delay_min, starts_at, ends_at, created_by)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING *`,
+    [a.lineId, a.kind, a.title, a.message, a.extraDelayMin ?? 0, a.startsAt, a.endsAt, a.createdBy ?? null],
   );
   return toAlert(rows[0]!);
 }

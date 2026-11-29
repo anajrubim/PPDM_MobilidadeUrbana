@@ -4,11 +4,15 @@ import rateLimit from 'express-rate-limit';
 import { z } from 'zod';
 import type { Deps } from '../../app.js';
 import type { Queryable } from '../../db/pool.js';
-import { signAccessToken } from '../../lib/auth.js';
+import { audit, clientIp } from '../../lib/audit.js';
+import { decodeMfaToken, signAccessToken, signMfaToken } from '../../lib/auth.js';
+import { trackUsage } from '../../lib/usage.js';
+import { checkSecondFactor } from './mfa.js';
+import { issueSession } from './sessions.js';
 import { AppError, badRequest, unauthorized } from '../../lib/errors.js';
 import { parse, personName } from '../../lib/http.js';
 import { DUMMY_HASH, hashPassword, passwordSchema, verifyPassword } from '../../lib/password.js';
-import { findUserByEmail, toPublicUser, type UserRow } from './user-repo.js';
+import { findUserByEmail, findUserById, toPublicUser, type UserRow } from './user-repo.js';
 
 const RESET_TTL_MS = 60 * 60 * 1000;
 // Espaços nas pontas (comuns no autocompletar do celular) e maiúsculas não impedem o login
@@ -72,7 +76,7 @@ export function authRoutes(deps: Deps): Router {
     res
       .status(201)
       .location('/api/v1/me')
-      .json({ data: sessionFor(config.JWT_SECRET, rows[0]!) });
+      .json({ data: await issueSession(db, config.JWT_SECRET, rows[0]!, req) });
   });
 
   r.post('/login', async (req, res) => {
@@ -80,8 +84,52 @@ export function authRoutes(deps: Deps): Router {
     const user = await findUserByEmail(db, body.email);
     // Compara com um hash falso quando o e-mail não existe: o tempo de resposta não denuncia contas
     const ok = await verifyPassword(body.password, user?.password_hash ?? DUMMY_HASH);
-    if (!user || !ok) throw unauthorized('E-mail ou senha incorretos');
-    res.json({ data: sessionFor(config.JWT_SECRET, user) });
+    const ip = clientIp(req);
+    if (!user || !ok) {
+      void audit(db, { actorId: user?.id ?? null, action: 'auth.login_failed', entity: 'user', entityId: user?.id ?? null, ip }, logger);
+      throw unauthorized('E-mail ou senha incorretos');
+    }
+    // US55 — com 2FA ativo, a senha só libera o passo do código
+    if (user.mfa_enabled_at) {
+      res.json({ data: { mfaRequired: true, mfaToken: signMfaToken(config.JWT_SECRET, { id: user.id, tokenVersion: user.token_version }, 'mfa') } });
+      return;
+    }
+    // Admin sem 2FA: só pode configurar o 2FA (D4)
+    if (user.role === 'admin') {
+      res.json({
+        data: { mfaSetupRequired: true, mfaToken: signMfaToken(config.JWT_SECRET, { id: user.id, tokenVersion: user.token_version }, 'mfa_setup') },
+      });
+      return;
+    }
+    void audit(db, { actorId: user.id, action: 'auth.login', entity: 'user', entityId: user.id, ip }, logger);
+    trackUsage(db, logger, { userId: user.id, kind: 'login' });
+    res.json({ data: await issueSession(db, config.JWT_SECRET, user, req) });
+  });
+
+  // US55 — segundo passo do login: código do app autenticador ou código de recuperação
+  r.post('/mfa/verify', async (req, res) => {
+    const body = parse(
+      z
+        .object({
+          mfaToken: z.string().min(10).max(2000),
+          code: z.string().regex(/^\d{6}$/, 'O código tem 6 números').optional(),
+          recoveryCode: z.string().min(6).max(32).optional(),
+        })
+        .refine((b) => b.code || b.recoveryCode, { message: 'Informe o código', path: ['code'] }),
+      req.body,
+    );
+    const claims = decodeMfaToken(config.JWT_SECRET, body.mfaToken, 'mfa');
+    const user = claims ? await findUserById(db, claims.sub) : undefined;
+    if (!claims || !user || user.token_version !== claims.tv || !user.mfa_enabled_at) {
+      throw unauthorized('A verificação expirou. Entre de novo com e-mail e senha.');
+    }
+    const ip = clientIp(req);
+    if (!(await checkSecondFactor(deps, user, { code: body.code, recoveryCode: body.recoveryCode }, ip))) {
+      throw new AppError(400, 'invalid_code', 'Código incorreto', [{ field: body.code ? 'code' : 'recoveryCode', message: 'Código incorreto' }]);
+    }
+    void audit(db, { actorId: user.id, action: 'auth.login', entity: 'user', entityId: user.id, ip, details: { mfa: true } }, logger);
+    trackUsage(db, logger, { userId: user.id, kind: 'login' });
+    res.json({ data: await issueSession(db, config.JWT_SECRET, user, req) });
   });
 
   r.post('/forgot-password', async (req, res) => {
@@ -134,6 +182,8 @@ export function authRoutes(deps: Deps): Router {
     ]);
     // Outros links pedidos antes deixam de valer
     await invalidateResetLinks(db, row.user_id, clock());
+    await db.query('UPDATE sessions SET revoked_at = now() WHERE user_id = $1 AND revoked_at IS NULL', [row.user_id]);
+    void audit(db, { actorId: row.user_id, action: 'auth.password_reset', entity: 'user', entityId: row.user_id, ip: clientIp(req) }, logger);
     res.status(204).end();
   });
 

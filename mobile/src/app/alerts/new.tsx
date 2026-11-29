@@ -5,7 +5,7 @@ import { Button, Card, Chip, ErrorNote, LineBadge, Loading, Screen, SuccessNote,
 import { api, errorText } from '../../lib/api';
 import { queryClient, useApi } from '../../lib/query';
 import { useSingleFlight } from '../../lib/single-flight';
-import { theme } from '../../lib/theme';
+import { useTheme } from '../../lib/theme';
 import type { LineDetail, LineSummary, ProximityAlert } from '../../lib/types';
 
 const MINUTES = [2, 5, 10, 15];
@@ -17,6 +17,7 @@ const WINDOWS = [
 
 /** US18 — criar alerta: linha → ponto → minutos de antecedência → horário. */
 export default function NewAlert() {
+  const theme = useTheme();
   const params = useLocalSearchParams<{ lineId?: string; stopId?: string }>();
   const [lineId, setLineId] = useState<number | null>(params.lineId ? Number(params.lineId) : null);
   const [stopId, setStopId] = useState<number | null>(params.stopId ? Number(params.stopId) : null);

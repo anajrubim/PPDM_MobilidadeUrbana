@@ -6,12 +6,13 @@ import { AppState, Platform } from 'react-native';
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
 import type { ReactNode } from 'react';
 import { api } from './api';
+import { saverInterval, SAVER_STALE_MS, useDataSaver } from './data-saver';
 import { network, useOnline } from './network';
 
 /** Dados salvos para uso offline valem por 7 dias (US27). */
 export const PERSIST_MAX_AGE = 7 * 24 * 60 * 60 * 1000;
 /** Muda a cada versão que altera o formato das respostas: descarta o cache salvo da versão anterior. */
-export const CACHE_BUSTER = '0.2.0';
+export const CACHE_BUSTER = '1.0.0';
 
 export const queryClient = new QueryClient({
   defaultOptions: {
@@ -93,12 +94,14 @@ interface ApiOptions<T> {
 
 function useApiCore<T>(path: string | null, opts: ApiOptions<T>, focused: boolean) {
   const online = useOnline();
+  const saver = useDataSaver();
   const q = useQuery({
     queryKey: path ? keyFor(path) : ['disabled'],
     queryFn: () => api.get<T>(path!),
     enabled: !!path,
     // Atualização periódica só com conexão e com a tela visível (telas de baixo da pilha ficam quietas)
-    refetchInterval: online && focused ? opts.refetchInterval : false,
+    refetchInterval: online && focused ? saverInterval(opts.refetchInterval, saver) : false,
+    staleTime: saver ? SAVER_STALE_MS : undefined,
     placeholderData: opts.keepPrevious ? keepPreviousData : undefined,
   });
   const fallbackData = q.data === undefined && !online && opts.fallback ? opts.fallback() : undefined;

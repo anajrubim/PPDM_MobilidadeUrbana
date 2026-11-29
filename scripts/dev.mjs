@@ -15,7 +15,7 @@ let apiRunning = false;
 if (android) {
   try {
     const res = await fetch('http://localhost:3333/api/v1/health', { signal: AbortSignal.timeout(2000) });
-    apiRunning = (await res.json())?.data?.app === 'mobilidade-urbana-sprint-02';
+    apiRunning = (await res.json())?.data?.app === 'mobilidade-urbana-sprint-03';
   } catch {
     /* nada na porta 3333 */
   }
@@ -29,7 +29,11 @@ const app = mobile
 
 if (android) {
   // Celular pelo cabo USB: o "localhost" do aparelho passa a ser este computador (no emulador não precisa)
-  const sdk = [process.env.ANDROID_HOME, isWin && process.env.LOCALAPPDATA && path.join(process.env.LOCALAPPDATA, 'Android', 'Sdk'), path.join(os.homedir(), 'Android', 'Sdk')]
+  const sdk = [
+    process.env.ANDROID_HOME,
+    isWin && process.env.LOCALAPPDATA && path.join(process.env.LOCALAPPDATA, 'Android', 'Sdk'),
+    path.join(os.homedir(), 'Android', 'Sdk'),
+  ]
     .filter(Boolean)
     .find((d) => fs.existsSync(path.join(d, 'platform-tools')));
   const adb = sdk && path.join(sdk, 'platform-tools', isWin ? 'adb.exe' : 'adb');
@@ -51,7 +55,10 @@ const stop = (code = 0) => {
 };
 process.on('SIGINT', () => stop(0));
 process.on('SIGTERM', () => stop(0));
-for (const [name, child] of [['API', api], ['app', app]]) {
+for (const [name, child] of [
+  ['API', api],
+  ['app', app],
+]) {
   child?.on('exit', (code) => {
     if (!stopping) {
       console.error(`\n${name} encerrou (código ${code}). Parando tudo.`);

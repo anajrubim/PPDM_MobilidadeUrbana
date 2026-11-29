@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { api } from '../lib/api';
 import { network, useOnline } from '../lib/network';
 import { queryClient } from '../lib/query';
-import { theme } from '../lib/theme';
+import { useTheme } from '../lib/theme';
 import { Icon } from './Icon';
 import { T } from './ui';
 
@@ -13,6 +13,7 @@ const RECHECK_MS = 15_000;
 
 /** US27 — faixa "sem conexão"; testa a volta da conexão e atualiza tudo quando ela volta. */
 export function OfflineBanner() {
+  const theme = useTheme();
   const online = useOnline();
   const insets = useSafeAreaInsets();
 

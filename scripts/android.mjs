@@ -20,9 +20,14 @@ import { capture, fail, isWin, ok, ROOT, run, sleep, step, warn } from './lib.mj
 
 const MOBILE = path.join(ROOT, 'mobile');
 const PACKAGE = 'app.mobilidade.urbana';
-const APK_OUT = path.join(ROOT, 'apk', 'mobilidade-urbana-sprint02.apk');
+const APK_OUT = path.join(ROOT, 'apk', 'mobilidade-urbana-1.0.0.apk');
 const args = process.argv.slice(2);
-const opt = (name) => args.find((a) => a.startsWith(`--${name}=`))?.split('=').slice(1).join('=');
+const opt = (name) =>
+  args
+    .find((a) => a.startsWith(`--${name}=`))
+    ?.split('=')
+    .slice(1)
+    .join('=');
 
 // --log=arquivo: mostra tudo na tela e grava o mesmo texto no arquivo (usado pelo ANDROID-WINDOWS.bat)
 if (opt('log') && !process.env.MU_ANDROID_CHILD) {
@@ -33,7 +38,10 @@ if (opt('log') && !process.env.MU_ANDROID_CHILD) {
     stdio: ['inherit', 'pipe', 'pipe'],
     env: { ...process.env, MU_ANDROID_CHILD: '1' },
   });
-  for (const [from, to] of [[child.stdout, process.stdout], [child.stderr, process.stderr]]) {
+  for (const [from, to] of [
+    [child.stdout, process.stdout],
+    [child.stderr, process.stderr],
+  ]) {
     from.on('data', (d) => {
       to.write(d);
       log.write(d);
@@ -103,7 +111,8 @@ function lanIp() {
 async function buildApk() {
   const { sdk } = tools();
   const java = javaHome();
-  if (!java && !capture('java', ['-version'])) fail('JDK não encontrado. Instale o Android Studio (traz o JDK) ou defina JAVA_HOME (JDK 17+).');
+  if (!java && !capture('java', ['-version']))
+    fail('JDK não encontrado. Instale o Android Studio (traz o JDK) ou defina JAVA_HOME (JDK 17+).');
   // Dependências do app: instala se faltarem ou se o package-lock mudou desde a última instalação
   const installed = path.join(MOBILE, 'node_modules', '.package-lock.json');
   if (!fs.existsSync(installed) || fs.statSync(installed).mtimeMs < fs.statSync(path.join(MOBILE, 'package-lock.json')).mtimeMs) {
@@ -194,12 +203,12 @@ async function installAndOpen() {
   ok(`app aberto em ${list.join(', ')} — conta de demonstração: marina@email.com / Senha@123`);
 }
 
-/** 'ok' = a API da Sprint 2 responde · 'outra' = outro programa está na porta 3333 · null = nada */
+/** 'ok' = a API da Sprint 3 responde · 'outra' = outro programa está na porta 3333 · null = nada */
 const apiState = async () => {
   try {
     const res = await fetch('http://localhost:3333/api/v1/health', { signal: AbortSignal.timeout(2000) });
     const body = await res.json().catch(() => null);
-    return body?.data?.app === 'mobilidade-urbana-sprint-02' ? 'ok' : 'outra';
+    return body?.data?.app === 'mobilidade-urbana-sprint-03' ? 'ok' : 'outra';
   } catch {
     return null;
   }
@@ -213,23 +222,31 @@ async function ensureApi() {
   if (state === 'ok') return ok('API já está rodando em http://localhost:3333');
   if (state === 'outra') {
     fail(
-      'A porta 3333 está ocupada por outro programa (não é a API desta Sprint 2). Feche-o e rode de novo.' +
+      'A porta 3333 está ocupada por outro programa (não é a API desta Sprint 3). Feche-o e rode de novo.' +
         (isWin ? '\n  Para descobrir quem usa: netstat -ano | findstr :3333' : '\n  Para descobrir quem usa: lsof -i :3333'),
     );
   }
   if (!fs.existsSync(path.join(ROOT, 'backend', 'node_modules')) && run('node', ['scripts/setup.mjs']) !== 0) fail('npm run setup falhou.');
-  if (!args.includes('--no-docker') && run('node', ['scripts/db.mjs', 'up']) !== 0) fail('Não consegui subir o PostgreSQL (Docker aberto?).');
+  if (!args.includes('--no-docker') && run('node', ['scripts/db.mjs', 'up']) !== 0)
+    fail('Não consegui subir o PostgreSQL (Docker aberto?).');
   if (run('npm', ['run', 'seed']) !== 0) fail('npm run seed falhou.');
   const { spawn } = await import('node:child_process');
   if (isWin) {
     // janela própria: fica aberta mostrando a API; feche-a para parar
-    spawn('cmd', ['/c', 'start', '"API - Mobilidade Urbana (porta 3333)"', 'cmd', '/k', 'npm run dev:api'], { cwd: ROOT, detached: true, stdio: 'ignore', shell: false, windowsVerbatimArguments: true }).unref();
+    spawn('cmd', ['/c', 'start', '"API - Mobilidade Urbana (porta 3333)"', 'cmd', '/k', 'npm run dev:api'], {
+      cwd: ROOT,
+      detached: true,
+      stdio: 'ignore',
+      shell: false,
+      windowsVerbatimArguments: true,
+    }).unref();
   } else {
     const out = fs.openSync(path.join(ROOT, 'api-android.log'), 'w');
     spawn('npm', ['run', 'dev:api'], { cwd: ROOT, detached: true, stdio: ['ignore', out, out] }).unref();
   }
   for (let i = 0; i < 60; i++) {
-    if (await apiUp()) return ok('API no ar em http://localhost:3333' + (isWin ? ' (janela "API - Mobilidade Urbana")' : ' (saída em api-android.log)'));
+    if (await apiUp())
+      return ok('API no ar em http://localhost:3333' + (isWin ? ' (janela "API - Mobilidade Urbana")' : ' (saída em api-android.log)'));
     await sleep(1000);
   }
   fail('A API não respondeu em 60 s.');

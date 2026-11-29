@@ -13,7 +13,7 @@ export const DELAY_THRESHOLD_MIN = 5;
 /** Avisos de itinerário são enviados até 12 h antes de começarem. */
 const ALERT_LEAD_MS = 12 * 60 * 60 * 1000;
 
-const KIND_LABEL = { delay: 'Atraso', detour: 'Mudança de itinerário', suspension: 'Linha suspensa' } as const;
+const KIND_LABEL = { delay: 'Atraso', detour: 'Mudança de itinerário', suspension: 'Linha suspensa', maintenance: 'Manutenção programada' } as const;
 
 /** Dentro da janela [início, fim) do alerta? Janela que vira a meia-noite (22:00–02:00) também vale. */
 export function inWindow(nowMin: number, start: string | null, end: string | null): boolean {
@@ -27,7 +27,11 @@ export interface TickResult {
   serviceAlerts: number;
   delays: number;
   proximity: number;
+  dailySummaries: number;
 }
+
+/** RF48 — o resumo sai no horário escolhido ou até 2 h depois (se o servidor estava parado no minuto exato). */
+export const DAILY_SUMMARY_WINDOW_MIN = 120;
 
 /**
  * Verifica a rede e gera notificações: avisos de serviço e atrasos das linhas favoritas (US17) e ônibus chegando
@@ -75,7 +79,8 @@ export class Monitor {
 
   private async run(): Promise<TickResult> {
     const now = this.clock();
-    const result: TickResult = { serviceAlerts: 0, delays: 0, proximity: 0 };
+    const result: TickResult = { serviceAlerts: 0, delays: 0, proximity: 0, dailySummaries: 0 };
+    const maintenance = await this.alerts.maintenanceLines(now);
     const net = await this.cache.get();
     const c = clockFor(now);
     const extra = await this.alerts.extraDelay(now);
@@ -112,7 +117,8 @@ export class Monitor {
     );
     for (const { line_id, users } of favs.rows) {
       const line = net.lineById.get(line_id);
-      if (!line) continue;
+      // Linha em manutenção não tem ônibus circulando (US38)
+      if (!line || maintenance.has(line_id)) continue;
       const worst = vehiclesOfLine(net, line, c, extra)
         .filter((v) => v.delayMin >= DELAY_THRESHOLD_MIN)
         .sort((a, b) => b.delayMin - a.delayMin)[0];
@@ -164,15 +170,68 @@ export class Monitor {
       });
       if (created) result.proximity++;
     }
+    // ---------- Resumo diário (RF48) ----------
+    const summaries = await this.db.query<{ user_id: string; daily_summary_time: string }>(
+      `SELECT p.user_id, p.daily_summary_time FROM user_preferences p WHERE p.daily_summary_time IS NOT NULL`,
+    );
+    for (const { user_id, daily_summary_time } of summaries.rows) {
+      const start = parseHHMM(daily_summary_time);
+      const diff = c.nowMin - start;
+      if (diff < 0 || diff >= DAILY_SUMMARY_WINDOW_MIN) continue;
+      const created = await this.dailySummary(user_id, net, c, extra, now);
+      if (created) result.dailySummaries++;
+    }
+
     // US29 — localização é dado pessoal: some do banco 24 h depois que o compartilhamento termina
     await this.db.query(
       `UPDATE location_shares SET lat = NULL, lng = NULL WHERE lat IS NOT NULL AND (stopped_at IS NOT NULL OR expires_at <= $1)`,
       [now],
     );
     await this.db.query(`DELETE FROM location_shares WHERE COALESCE(stopped_at, expires_at) < $1::timestamptz - interval '24 hours'`, [now]);
-    if (result.serviceAlerts + result.delays + result.proximity > 0) {
+    if (result.serviceAlerts + result.delays + result.proximity + result.dailySummaries > 0) {
       this.logger?.debug({ ...result, at: formatHHMM(c.nowMin) }, 'monitor: notificações geradas');
     }
     return result;
+  }
+
+  /** Uma notificação por dia: avisos das favoritas, próximos horários e viagens de ontem. */
+  private async dailySummary(userId: string, net: Awaited<ReturnType<NetworkCache['get']>>, c: ReturnType<typeof clockFor>, extra: Map<number, number>, now: Date) {
+    const [{ rows: favs }, { rows: yesterday }] = await Promise.all([
+      this.db.query<{ line_id: number }>('SELECT line_id FROM favorites WHERE user_id = $1 ORDER BY created_at LIMIT 5', [userId]),
+      this.db.query<{ n: number; minutes: number }>(
+        `SELECT count(*)::int AS n, COALESCE(sum(duration_min), 0)::int AS minutes FROM trips
+          WHERE user_id = $1 AND kind = 'completed'
+            AND (created_at AT TIME ZONE 'America/Sao_Paulo')::date = ($2::timestamptz AT TIME ZONE 'America/Sao_Paulo')::date - 1`,
+        [userId, now],
+      ),
+    ]);
+    const favIds = new Set(favs.map((f) => f.line_id));
+    const alerts = (await this.alerts.upcoming(now)).filter((a) => favIds.has(a.lineId));
+    const parts: string[] = [];
+    if (alerts.length) {
+      const codes = [...new Set(alerts.map((a) => net.lineById.get(a.lineId)?.code).filter(Boolean))];
+      parts.push(`${alerts.length} aviso(s) nas suas linhas (${codes.join(', ')})`);
+    } else if (favIds.size) parts.push('Nenhum aviso nas suas linhas favoritas');
+    const next = favs.flatMap((f) => {
+      const line = net.lineById.get(f.line_id);
+      const first = line?.stops[0];
+      if (!line || !first || line.status !== 'active') return [];
+      const p = predictedArrivals(line, first.stopId, c, 1, extra)[0];
+      return p ? [`${line.code} às ${p.at}`] : [];
+    });
+    if (next.length) parts.push(`Próximos ônibus: ${next.slice(0, 3).join(', ')}`);
+    const y = yesterday[0]!;
+    if (y.n) parts.push(`Ontem: ${y.n} viagem(ns), ${y.minutes} min`);
+    const created = await notify(this.db, this.push, {
+      userId,
+      type: 'system',
+      title: 'Seu resumo do dia',
+      // Sem favoritas nem viagens: texto padrão em vez de um corpo vazio (".")
+      body: parts.length ? parts.join('. ') + '.' : 'Nenhuma novidade hoje. Favorite linhas para receber avisos e próximos horários.',
+      data: { kind: 'daily_summary', alerts: alerts.length },
+      dedupeKey: `daily:${c.today}`,
+      at: now,
+    });
+    return created !== null;
   }
 }

@@ -117,3 +117,18 @@ export function isTomorrow(hhmm: string, now = new Date()): boolean {
   const cur = now.getHours() * 60 + now.getMinutes();
   return t < cur - 60;
 }
+
+/** Valor em reais a partir de centavos ("R$ 5,90"). */
+export function formatMoney(cents: number): string {
+  const v = (cents / 100).toFixed(2).replace('.', ',');
+  const [int, dec] = v.split(',');
+  return `R$ ${int!.replace(/\B(?=(\d{3})+(?!\d))/g, '.')},${dec}`;
+}
+
+/** US41 — "5,90" → 590 centavos (ou null se inválido). */
+export function parseMoney(s: string): number | null {
+  const m = /^\s*(?:R\$\s*)?(\d{1,4})(?:[,.](\d{1,2}))?\s*$/.exec(s);
+  if (!m) return null;
+  return Number(m[1]) * 100 + Number((m[2] ?? '0').padEnd(2, '0'));
+}
+

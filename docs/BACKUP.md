@@ -34,3 +34,11 @@ A restauração roda numa transação só: se falhar, o banco fica como estava.
 ## Testes
 O CI gera um backup do banco de testes a cada execução e confere com `pg_restore --list`. A restauração foi
 testada num banco novo (todas as tabelas e as migrações voltaram).
+
+## Sprint 3 — fotos dos pontos e chaves
+- **Fotos (US48):** ficam no volume `uploads` (`UPLOAD_DIR=/app/uploads`). O serviço `backup` monta o volume só para
+  leitura e gera, junto com cada dump, `uploads-AAAAMMDD-HHMMSS.tar.gz`; a retenção vale para os dois arquivos.
+  No manual, `npm run backup` copia `backend/uploads` para `backups/<dump>-uploads/` e `npm run restore` devolve.
+- **Chaves:** guarde `MFA_ENC_KEY` e `CARD_HASH_KEY` fora do servidor (cofre de senhas). Sem a `MFA_ENC_KEY` original,
+  um backup restaurado não consegue validar o 2FA (cada pessoa teria de configurar de novo); sem a `CARD_HASH_KEY`,
+  os cartões cadastrados não são mais reconhecidos.

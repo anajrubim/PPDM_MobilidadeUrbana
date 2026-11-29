@@ -1,4 +1,4 @@
-# API — referência (Sprints 1 e 2)
+# API — referência (Sprints 1, 2 e 3)
 
 Base: `http://localhost:3333/api/v1` (HTTPS: `https://localhost:3443/api/v1`).
 Respostas de sucesso: `{ "data": ... }`. Erros: `{ "error": { "code", "message", "details?" } }`.
@@ -32,7 +32,7 @@ Senha: 8 a 128 caracteres, com letras e números. Limite de 30 tentativas a cada
 | GET | `/lines` | `q`, `serviceType`, `includeInactive` | lista/busca (número exato primeiro, sem acentos) |
 | GET | `/lines/:id` | — | detalhe: `shape` [[lat,lng]], `lengthM`, `durationMin`, `stops[]` com `nextArrival` |
 | GET | `/stops` | `q`, `sort=name\|distance\|lines`, `lat`, `lng`, `limit` | pontos de parada |
-| GET | `/stops/:id` | — | linhas da parada com `arrivals` (próximas 3) e `timetable` do dia |
+| GET | `/stops/:id` | — | linhas da parada com `arrivals` (próximas 3), `timetable` do dia, `firstAtStop`/`lastAtStop` (RF68 — primeiro e último ônibus neste ponto, já somando os minutos até a parada) e `inMaintenance` |
 
 ## Favoritos, viagens e dashboard 🔒 (US11, US12)
 | Método | Rota | Corpo/parâmetros | Descrição |
@@ -61,6 +61,7 @@ Senha: 8 a 128 caracteres, com letras e números. Limite de 30 tentativas a cada
 | POST | `/me/trips` | `{ lineId, originStopId, destStopId }` | viagem realizada (1 trecho) |
 | POST | `/me/trips/planned` | `{ legs: [{ lineId, originStopId, destStopId }] (1–3), walkMin }` | guarda uma opção do planejador |
 | POST | `/me/trips/:id/complete` | — | planejada → realizada |
+| POST | `/me/trips/:id/outcome` | `{ outcome: ok\|missed\|wrong_bus, distanceM? }` | RF81 — resultado do embarque ao encerrar a viagem ativa; `ok` marca como realizada e grava a distância real (> 0); devolve a viagem + `pointsAwarded` (+1, máx. 3/dia) |
 | DELETE | `/me/trips/:id` | — | apaga (204) |
 
 ## Notificações e alertas 🔒 (US17, US18, US20)
@@ -110,3 +111,73 @@ Limite geral: 120 escritas por minuto por usuário (429).
 | `POST /api/v1/dev/monitor/tick` | roda a verificação do monitor na hora |
 
 Só existem fora de produção e só respondem ao próprio computador (sem proxy, Host `localhost` e sem pedidos de outro site).
+
+---
+
+# Sprint 3 (v1.0.0)
+
+Toda resposta traz o cabeçalho `X-Network-Version`: muda quando o admin altera linhas, paradas, horários ou
+manutenções. O app compara com a versão guardada e recarrega os dados da rede (ADR-009).
+
+## 2FA e sessões (US55, RF63)
+| Método | Rota | Corpo | Descrição |
+|---|---|---|---|
+| POST | `/auth/login` | `{ email, password }` | com 2FA ativo: `{ mfaRequired: true, mfaToken }` (5 min); admin sem 2FA: `{ mfaSetupRequired: true, mfaToken }` (token só para configurar o 2FA) |
+| POST | `/auth/mfa/verify` | `{ mfaToken, code }` ou `{ mfaToken, recoveryCode }` | `{ token, user }` · 401 código inválido · 429 após 5 erros |
+| GET | `/me/mfa/status` 🔒 | — | `{ enabled, recoveryCodesLeft }` |
+| POST | `/me/mfa/setup` 🔒 | — | `{ secret, otpauthUrl, qrDataUrl }` |
+| POST | `/me/mfa/enable` 🔒 | `{ code }` | `{ recoveryCodes[10], session? }` (admin no primeiro acesso recebe a sessão) |
+| POST | `/me/mfa/disable` 🔒 | `{ password, code }` | 204 (admin não pode desligar) |
+| POST | `/me/mfa/recovery-codes` 🔒 | `{ password, code }` | novos códigos (os antigos deixam de valer) |
+| GET | `/me/sessions` 🔒 | — | aparelhos conectados (`current: true` na sessão atual) |
+| DELETE | `/me/sessions/:id` 🔒 | — | encerra um aparelho |
+| POST | `/me/sessions/revoke-others` 🔒 | — | encerra todos os outros |
+
+## Conta e personalização 🔒 (US39, US40, US43, US44, US54, US56, RF47, RF48, RF61, RF65)
+| Método | Rota | Descrição |
+|---|---|---|
+| GET/PATCH | `/me/preferences` | tema, unidade (km/mi), economia de dados, provedor de mapa, voz, horário do resumo diário — sincronizadas entre aparelhos (US54) |
+| POST | `/me/onboarded` | marca o tutorial como visto (US56) |
+| PATCH | `/me/favorites/:lineId` | `{ icon, color }` — estilo do favorito (RF47) |
+| GET | `/me/places/suggestions` | lugares recentes e frequentes (origens/destinos das viagens) (RF65) |
+| GET/PUT/DELETE | `/me/emergency-contact` | contato de emergência `{ name, phone }` (RF61) |
+
+## Recursos do passageiro
+| Método | Rota | Descrição |
+|---|---|---|
+| GET | `/fares` | tarifas vigentes por zona/tipo de serviço (US41) |
+| GET/POST | `/me/cards` 🔒 | cartões de transporte; o número é guardado só como HMAC + 4 últimos dígitos; no app, o número é lido pela câmera (código de barras ou QR) ou digitado (US49) |
+| GET/DELETE | `/me/cards/:id` 🔒 | detalhe (saldo simulado, últimos 4 dígitos) / remover |
+| POST | `/me/cards/:id/recharge` 🔒 | `{ amountCents }` — recarga simulada (sem pagamento real) |
+| GET/POST | `/me/routes` 🔒 | rotas personalizadas (até 20, 2–15 paradas na ordem) (US52) |
+| GET/PUT/DELETE | `/me/routes/:id` 🔒 | detalhe/edição |
+| GET/POST | `/me/suggestions` 🔒 | sugestões de melhoria (categoria, texto, linha/parada opcionais) (RF42, RF43) |
+| GET | `/me/points` 🔒 | pontos, nível, conquistas e extrato (US57) |
+| GET | `/ranking` | `period=month\|all` — top 20 com nome abreviado (US57) |
+| GET | `/pois` | `lat`, `lng`, `radius` (100–10.000 m, padrão 1500), `category` — lugares de interesse do mais perto ao mais longe (RF25) |
+| GET | `/stops/:id/photos` | fotos aprovadas do ponto |
+| POST | `/stops/:id/photos` 🔒 | multipart `photo` (JPEG/PNG/WebP até 5 MB; redimensionada, EXIF removido; fica pendente de moderação) (US48, RF41) |
+| GET | `/media/:file` | arquivo da foto (só aprovadas, ou do próprio autor/admin) |
+| POST | `/usage` | `{ kind: qr_scan\|voice_search, stopId? }` — métricas de uso |
+| GET | `/p/:code` | link do QR do ponto: abre o app ou a página do ponto (US45) |
+
+## Painel administrativo 🔒 (US32, RQ-ADM-MOBILE — perfil `admin` + 2FA; demais usuários recebem 403)
+Prefixo `/admin`. Toda escrita grava na auditoria (sem senhas, tokens, códigos ou números de cartão).
+
+| Método | Rota | Descrição |
+|---|---|---|
+| GET | `/admin/overview` | KPIs do dia (usuários, viagens, denúncias abertas, fotos pendentes, ônibus em circulação) |
+| GET/POST | `/admin/lines` | lista (busca, status, paginação) e criação com paradas e horários (US33) |
+| GET/PUT/DELETE | `/admin/lines/:id` | detalhe, edição, arquivamento (soft delete; favoritos são preservados) |
+| GET | `/admin/lines/:id/impact` | quantos favoritos/alertas/rotas usam a linha antes de arquivar |
+| GET/POST, PUT/DELETE | `/admin/stops`, `/admin/stops/:id` | paradas (US33) |
+| GET | `/admin/stops/:id/qr`, `/admin/stops/qr-sheet` | QR do ponto (PNG/SVG) e folha para impressão (US45) |
+| POST | `/admin/import/csv` | `?dryRun=1\|0` (padrão 1), multipart com os campos `paradas`, `linhas`, `linha_paradas` (ao menos um, 2 MB cada) — resumo e erros por linha; `dryRun=0` grava numa transação (US34, `docs/CSV.md`) |
+| GET | `/admin/import/templates/:file` | modelos CSV |
+| GET/POST, PUT/DELETE | `/admin/maintenance`, `/admin/maintenance/:id` | manutenções programadas (desvio/suspensão) que avisam quem usa a linha (US38) |
+| GET/POST | `/admin/announcements` | comunicados para todos, por linha ou por região (US37, RF75) |
+| POST | `/admin/announcements/preview` | quantas pessoas vão receber |
+| GET | `/admin/reports/usage`, `/admin/reports/ratings` | relatórios por período, com exportação CSV (US35, US36, RF37) |
+| GET/PATCH | `/admin/moderation/reports[/:id]`, `/photos[/:id]`, `/suggestions[/:id]` | moderação (denúncias, fotos, sugestões) |
+| GET/POST, PUT | `/admin/fares`, `/admin/fares/:id` | zonas tarifárias (código, nome, tarifa em centavos) (US41) |
+| GET | `/admin/audit` | log de auditoria filtrável (RF63) |

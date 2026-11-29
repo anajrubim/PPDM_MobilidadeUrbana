@@ -41,6 +41,12 @@ const schema = z.object({
   /** US29 — endereço público dos links de compartilhamento (ex.: https://mobilidade.app/s). Vazio = o host da requisição. */
   PUBLIC_SHARE_URL: z.string().optional().default(''),
   /** US17/US18 — a cada quantos segundos o monitor procura atrasos e ônibus chegando (0 = desligado). */
+  /** US55 — chave AES-256-GCM (32 bytes em base64) que cifra o segredo do 2FA no banco. Obrigatória em produção. */
+  MFA_ENC_KEY: z.string().refine((v) => Buffer.from(v, 'base64').length === 32, 'MFA_ENC_KEY precisa ter 32 bytes em base64'),
+  /** US49 — chave do HMAC do número do cartão (o número inteiro nunca é guardado). Obrigatória em produção. */
+  CARD_HASH_KEY: z.string().min(16, 'CARD_HASH_KEY precisa ter 16+ caracteres'),
+  /** US48 — pasta das fotos enviadas pelos usuários. */
+  UPLOAD_DIR: z.string().default('./uploads'),
   MONITOR_INTERVAL_S: z.coerce.number().int().min(0).max(3600).default(30),
 });
 
@@ -53,6 +59,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     // Em produção o segredo é obrigatório; em desenvolvimento há um padrão para facilitar
     JWT_SECRET: env.JWT_SECRET ?? (isProd ? undefined : 'dev-only-secret-change-me-0123456789abcdef'),
     FORCE_HTTPS: env.FORCE_HTTPS ?? (isProd ? 'true' : undefined),
+    MFA_ENC_KEY: env.MFA_ENC_KEY ?? (isProd ? undefined : Buffer.alloc(32, 'dev-only-mfa-key').toString('base64')),
+    CARD_HASH_KEY: env.CARD_HASH_KEY ?? (isProd ? undefined : 'dev-only-card-hash-key-change-me'),
   };
   const parsed = schema.safeParse(withDefaults);
   if (parsed.success && isProd && !parsed.data.PUBLIC_SHARE_URL) {

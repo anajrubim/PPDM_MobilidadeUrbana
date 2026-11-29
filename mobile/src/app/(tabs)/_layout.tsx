@@ -2,7 +2,7 @@ import { Redirect } from 'expo-router';
 import { Tabs } from 'expo-router/js-tabs';
 import { Icon, type IconName } from '../../components/Icon';
 import { useApp } from '../../lib/app-state';
-import { theme } from '../../lib/theme';
+import { useTheme } from '../../lib/theme';
 
 function tab(icon: IconName) {
   function TabIcon({ color }: { color: unknown }) {
@@ -13,6 +13,7 @@ function tab(icon: IconName) {
 
 /** Abas principais. Sem login, volta para a tela de entrada. */
 export default function TabsLayout() {
+  const theme = useTheme();
   const { user } = useApp();
   if (!user) return <Redirect href="/login" />;
   return (

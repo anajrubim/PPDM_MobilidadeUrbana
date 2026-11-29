@@ -7,13 +7,16 @@ import { PlacePicker } from '../components/PlacePicker';
 import { Button, Card, Chip, Divider, Empty, ErrorNote, LineBadge, Loading, Pill, Screen, SuccessNote, T } from '../components/ui';
 import { api, errorText } from '../lib/api';
 import { useApp } from '../lib/app-state';
-import { delayLabel, isTomorrow, minutesLabel, PLAN_TAG_LABEL } from '../lib/format';
+import { delayLabel, formatMoney, isTomorrow, minutesLabel, PLAN_TAG_LABEL } from '../lib/format';
 import { formatDistance, toLatLng } from '../lib/geo';
 import { useCurrentLocation } from '../lib/location';
 import { useOnline } from '../lib/network';
 import { queryClient, useApi } from '../lib/query';
+import { activeTripStore } from '../lib/active-trip-store';
+import { planFromOption } from '../lib/active-trip';
+import { usePreferences } from '../lib/preferences';
 import { useSingleFlight } from '../lib/single-flight';
-import { theme } from '../lib/theme';
+import { useTheme } from '../lib/theme';
 import type { BusLeg, PlanOption, PlanPlace, PlanResult, StopDetail } from '../lib/types';
 
 const WHEN = [
@@ -32,8 +35,10 @@ function placeQuery(side: 'from' | 'to', p: PlanPlace) {
 
 /** US15 — planejar viagem com baldeação; US26 — tempo estimado de cada opção. */
 export default function Plan() {
-  const params = useLocalSearchParams<{ toStopId?: string; fromStopId?: string }>();
+  const theme = useTheme();
+  const params = useLocalSearchParams<{ toStopId?: string; fromStopId?: string; toLat?: string; toLng?: string; toLabel?: string; toQuery?: string }>();
   const { user } = useApp();
+  const { prefs } = usePreferences();
   const online = useOnline();
   const { position } = useCurrentLocation();
   // undefined = a pessoa ainda não escolheu: usa o ponto vindo de outra tela ou a localização atual
@@ -50,13 +55,20 @@ export default function Plan() {
   const asPlace = (s?: StopDetail): PlanPlace | null => (s ? { stopId: s.id, name: s.name, lat: s.lat, lng: s.lng } : null);
   const here: PlanPlace | null = position ? { name: 'Minha localização', lat: position.latitude, lng: position.longitude } : null;
   const from = fromSel !== undefined ? fromSel : params.fromStopId ? asPlace(fromStop.data) : here;
-  const to = toSel !== undefined ? toSel : asPlace(toStop.data);
+  // Destino por coordenadas (Lugares próximos, comando de voz "como chegar em…")
+  const toCoord: PlanPlace | null =
+    params.toLat && params.toLng && Number.isFinite(Number(params.toLat)) && Number.isFinite(Number(params.toLng))
+      ? { name: params.toLabel || 'Destino', lat: Number(params.toLat), lng: Number(params.toLng) }
+      : null;
+  const to = toSel !== undefined ? toSel : (asPlace(toStop.data) ?? toCoord);
 
   const chooseWhen = (minutes: number) => {
     setWhen(minutes);
     setAt(minutes ? isoIn(minutes) : null);
   };
-  const path = from && to ? `/plan?${placeQuery('from', from)}&${placeQuery('to', to)}${at ? `&at=${encodeURIComponent(at)}` : ''}` : null;
+  // US41 — "minha zona" entra quando não há localização (a tarifa usa a maior zona da viagem)
+  const zone = !position && prefs.fareZoneId ? `&zoneId=${prefs.fareZoneId}` : '';
+  const path = from && to ? `/plan?${placeQuery('from', from)}&${placeQuery('to', to)}${at ? `&at=${encodeURIComponent(at)}` : ''}${zone}` : null;
   const plan = useApi<PlanResult>(path);
   const options = plan.data?.options ?? [];
 
@@ -73,7 +85,7 @@ export default function Plan() {
           <View style={{ flex: 1 }}>
             <PlacePicker label="Origem" value={from} onChange={setFrom} here={position} dot="fill" />
             <Divider />
-            <PlacePicker label="Destino" value={to} onChange={setTo} here={position} dot="ring" autoFocus={!params.toStopId} />
+            <PlacePicker label="Destino" value={to} onChange={setTo} here={position} dot="ring" autoFocus={!params.toStopId && !toCoord} initialText={params.toQuery} />
           </View>
           <Pressable accessibilityRole="button" accessibilityLabel="Inverter origem e destino" hitSlop={8} onPress={swap} style={{ padding: 8 }}>
             <Icon name="refresh" size={20} color={theme.colors.primary} />
@@ -101,7 +113,15 @@ export default function Plan() {
             {options.length === 1 ? '1 opção encontrada' : `${options.length} opções encontradas`}
           </T>
           {options.map((o, i) => (
-            <OptionCard key={o.id} option={o} best={i === 0} open={open === o.id} onToggle={() => setOpen(open === o.id ? null : o.id)} loggedIn={!!user} />
+            <OptionCard
+              key={o.id}
+              option={o}
+              best={i === 0}
+              open={open === o.id}
+              onToggle={() => setOpen(open === o.id ? null : o.id)}
+              loggedIn={!!user}
+              destination={to}
+            />
           ))}
           <T v="caption" center style={{ marginTop: 6 }}>
             Tempo estimado = caminhada + espera + viagem, com o atraso atual dos ônibus.
@@ -113,6 +133,7 @@ export default function Plan() {
 }
 
 function Steps({ o }: { o: PlanOption }) {
+  const theme = useTheme();
   return (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 }}>
       {o.legs.map((l, i) => (
@@ -132,7 +153,22 @@ function Steps({ o }: { o: PlanOption }) {
   );
 }
 
-function OptionCard({ option: o, best, open, onToggle, loggedIn }: { option: PlanOption; best: boolean; open: boolean; onToggle: () => void; loggedIn: boolean }) {
+function OptionCard({
+  option: o,
+  best,
+  open,
+  onToggle,
+  loggedIn,
+  destination,
+}: {
+  option: PlanOption;
+  best: boolean;
+  open: boolean;
+  onToggle: () => void;
+  loggedIn: boolean;
+  destination: PlanPlace;
+}) {
+  const theme = useTheme();
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -198,6 +234,7 @@ function OptionCard({ option: o, best, open, onToggle, loggedIn }: { option: Pla
           {isTomorrow(o.departAt) ? 'Amanhã · ' : ''}Sair às <T v="small" color={theme.colors.text} style={{ fontFamily: theme.font.bold }}>{o.departAt}</T> · chegar às{' '}
           <T v="small" color={theme.colors.text} style={{ fontFamily: theme.font.bold }}>{o.arriveAt}</T>
           {o.walkM > 0 ? ` · ${formatDistance(o.walkM)} a pé` : ''}
+          {o.costCents != null && o.costCents > 0 ? ` · ${formatMoney(o.costCents)}` : ''}
         </T>
       </Pressable>
 
@@ -233,6 +270,26 @@ function OptionCard({ option: o, best, open, onToggle, loggedIn }: { option: Pla
           )}
           {error && <ErrorNote message={error} />}
           {saved && <SuccessNote message="Viagem guardada no seu histórico como planejada." />}
+          {o.costCents != null && (
+            <T v="caption">
+              {o.costCents > 0
+                ? `Tarifa estimada ${formatMoney(o.costCents)} (maior zona da viagem; baldeação em até 2 h sem custo extra).`
+                : 'Sem tarifa: trajeto a pé.'}
+            </T>
+          )}
+          <Button
+            title="Iniciar viagem"
+            icon="play"
+            onPress={() => {
+              activeTripStore.set({
+                plan: planFromOption(o.legs, { name: destination.name, lat: destination.lat, lng: destination.lng }),
+                busLegs: bus.map((l) => ({ lineId: l.line.id, originStopId: l.from.id, destStopId: l.to.id })),
+                walkMin: o.walkMin,
+                title: `Até ${destination.name}`,
+              });
+              router.push('/trip/active');
+            }}
+          />
           <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
             {bus[0] && (
               <Button

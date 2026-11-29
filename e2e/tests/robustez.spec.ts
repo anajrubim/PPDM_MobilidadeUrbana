@@ -53,8 +53,8 @@ test('duplo clique no cadastro cria uma conta só; nome invisível é recusado',
   await page.getByRole('button', { name: 'Criar minha conta' }).filter({ visible: true }).dblclick();
   await expect(page).toHaveURL(/\/home$/);
   expect(posts).toHaveLength(1);
-  // Logado, a tela de login volta para o início
-  await page.goto('/login');
+  // Logado, a tela de login volta para o início (o app redireciona durante o carregamento: espera só a navegação começar)
+  await page.goto('/login', { waitUntil: 'commit' });
   await expect(page).toHaveURL(/\/home$/);
 });
 

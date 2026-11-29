@@ -37,10 +37,14 @@ run_backup() {
     return 1
   fi
   mv "$tmp" "$file"
+  # US48 — fotos dos pontos (volume "uploads" montado em /uploads, somente leitura)
+  if [ -d /uploads ]; then
+    tar czf "$DIR/${DB}-${stamp}-uploads.tar.gz" -C /uploads . && log "ok: fotos em ${DB}-${stamp}-uploads.tar.gz" || log "AVISO: falha ao copiar as fotos"
+  fi
   size="$(du -h "$file" | cut -f1)"
   log "ok: $file ($size)"
   # Retenção: apaga os mais antigos que BACKUP_KEEP_DAYS (só arquivos deste banco)
-  find "$DIR" -maxdepth 1 -name "${DB}-*.dump" -type f -mtime +"$KEEP_DAYS" -print -delete | sed 's/^/[backup] removido (antigo): /'
+  find "$DIR" -maxdepth 1 \( -name "${DB}-*.dump" -o -name "${DB}-*-uploads.tar.gz" \) -type f -mtime +"$KEEP_DAYS" -print -delete | sed 's/^/[backup] removido (antigo): /'
   if [ -n "${BACKUP_POST_CMD:-}" ]; then
     sh -c "$BACKUP_POST_CMD" backup "$file" || log "AVISO: BACKUP_POST_CMD falhou"
   fi

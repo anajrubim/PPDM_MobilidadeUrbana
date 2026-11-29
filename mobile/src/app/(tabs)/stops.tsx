@@ -1,25 +1,34 @@
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { FlatList, TextInput, View } from 'react-native';
+import { FlatList, Pressable, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon } from '../../components/Icon';
 import { Card, Chip, Empty, ErrorNote, Loading, T } from '../../components/ui';
+import { VoiceButton } from '../../components/VoiceButton';
 import { formatDistance } from '../../lib/geo';
 import { useCurrentLocation } from '../../lib/location';
 import { OFFLINE_PATHS, searchStopsOffline } from '../../lib/offline';
 import { cached, useApi } from '../../lib/query';
-import { theme } from '../../lib/theme';
+import { useTheme } from '../../lib/theme';
 import type { StopSummary } from '../../lib/types';
 
 type Sort = 'distance' | 'name' | 'lines';
 
 /** US08 — lista de pontos de parada: busca por nome e ordenação (perto de mim, A–Z, mais linhas). */
 export default function Stops() {
+  const theme = useTheme();
   const insets = useSafeAreaInsets();
   const { position, status } = useCurrentLocation();
   const [sort, setSort] = useState<Sort>('distance');
-  const [text, setText] = useState('');
-  const [q, setQ] = useState('');
+  const params0 = useLocalSearchParams<{ q?: string }>();
+  const [text, setText] = useState(params0.q ?? '');
+  const [q, setQ] = useState(params0.q ?? '');
+  // Busca vinda de outra tela (comando de voz "ponto …"): ajusta durante o render, sem efeito extra
+  const [seenQ, setSeenQ] = useState(params0.q);
+  if (params0.q !== seenQ) {
+    setSeenQ(params0.q);
+    if (params0.q) setText(params0.q);
+  }
   useEffect(() => {
     const id = setTimeout(() => setQ(text.trim()), 250);
     return () => clearTimeout(id);
@@ -66,7 +75,7 @@ export default function Stops() {
         </View>
       </Card>
     ),
-    [],
+    [theme.colors.primary, theme.colors.tint],
   );
 
   return (
@@ -106,6 +115,11 @@ export default function Stops() {
             maxLength={60}
             style={{ flex: 1, paddingVertical: 12, fontFamily: theme.font.medium, fontSize: 14.5, color: theme.colors.text }}
           />
+          <VoiceButton context="stops" onText={setText} />
+          {/* US45 — ler o QR Code do ponto */}
+          <Pressable accessibilityRole="button" accessibilityLabel="Ler QR Code do ponto" hitSlop={10} onPress={() => router.push('/scan')}>
+            <Icon name="qr" size={20} color={theme.colors.primary} />
+          </Pressable>
         </View>
         <View style={{ flexDirection: 'row', gap: 8, paddingVertical: 12 }}>
           <Chip label="Perto de mim" icon="target" active={sort === 'distance'} onPress={() => setSort('distance')} />

@@ -123,7 +123,7 @@ jobs:
           npm ci --prefix backend
           npm ci --prefix mobile
           npm ci --prefix e2e
-          npx --prefix e2e playwright install --with-deps chromium
+          npx --prefix e2e playwright install --with-deps chromium webkit
       - name: Banco, certificado e dados de demonstração
         run: |
           cp backend/.env.example backend/.env
@@ -132,10 +132,11 @@ jobs:
       - name: Sobe a API e o app web
         run: |
           (cd backend && npm run dev > ../api.log 2>&1 &)
-          (cd mobile && EXPO_OFFLINE=1 npx expo start --web --port 8081 > ../app.log 2>&1 &)
+          (cd mobile && EXPO_OFFLINE=1 npx expo export -p web > ../app.log 2>&1)
+          (cd e2e && node serve-web.mjs >> ../app.log 2>&1 &)
           npx --yes wait-on@8 -t 180000 http://localhost:3333/api/v1/health http://localhost:8081
           curl -s http://localhost:8081 > /dev/null
-      - name: Testes E2E
+      - name: Testes E2E (desktop, Pixel 7 e iPhone 13)
         working-directory: e2e
         run: npx playwright test
       - uses: actions/upload-artifact@v4

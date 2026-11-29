@@ -1,16 +1,18 @@
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { TransitMap } from '../components/map';
-import { Button, Card, Divider, ErrorNote, Row, Screen, SuccessNote, T } from '../components/ui';
+import { AlertBanner, Button, Card, Divider, ErrorNote, Row, Screen, SuccessNote, T } from '../components/ui';
 import { errorText } from '../lib/api';
 import { ask } from '../lib/dialog';
+import { offlineStale } from '../lib/network-version';
 import { downloadForOffline, forgetOfflineDownload, offlineSavedAt, type DownloadProgress } from '../lib/offline';
 import { useOnline } from '../lib/network';
 import { clearPersistedCache, queryClient } from '../lib/query';
-import { theme } from '../lib/theme';
+import { useTheme } from '../lib/theme';
 
 /** US27 — dados para usar sem internet; US28 — cache das imagens do mapa. */
 export default function Offline() {
+  const theme = useTheme();
   const online = useOnline();
   const [savedAt, setSavedAt] = useState<string | null>(null);
   const [progress, setProgress] = useState<DownloadProgress | null>(null);
@@ -19,8 +21,10 @@ export default function Offline() {
   const [tiles, setTiles] = useState<{ cached: number; network: number } | null>(null);
   const [clearTiles, setClearTiles] = useState(0);
 
+  const [stale, setStale] = useState(false);
   useEffect(() => {
     void offlineSavedAt().then(setSavedAt);
+    void offlineStale.get().then(setStale);
   }, []);
 
   const download = async () => {
@@ -30,6 +34,8 @@ export default function Offline() {
       const r = await downloadForOffline(setProgress);
       setDone(`${r.lines} linhas e ${r.stops} pontos com horários salvos no aparelho.`);
       setSavedAt(await offlineSavedAt());
+      await offlineStale.clear();
+      setStale(false);
     } catch (e) {
       setError(errorText(e));
     } finally {
@@ -69,6 +75,7 @@ export default function Offline() {
         Baixe a rede inteira (linhas, trajetos, pontos e horários) para consultar tudo sem internet. Sem conexão, os próximos horários são calculados no
         aparelho pela programação.
       </T>
+      {stale && savedAt && <AlertBanner kind="detour" title="A rede de linhas mudou" message="Linhas ou paradas foram atualizadas. Baixe de novo para ter os dados mais recentes sem internet." />}
       {error && <ErrorNote message={error} />}
       {done && <SuccessNote message={done} />}
       <Button

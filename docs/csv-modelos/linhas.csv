@@ -1,0 +1,2 @@
+﻿numero;nome;origem;destino;tipo_servico;cor;primeira_saida;ultima_saida;intervalo_min;status
+901;Praça Nova - Terminal;Praça Nova;Terminal Central;normal;#2E86C1;05:30;22:30;20;ativa

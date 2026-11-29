@@ -9,22 +9,23 @@ import { ask, notify } from '../lib/dialog';
 import { timeAgo } from '../lib/format';
 import { routeFor } from '../lib/notifications';
 import { queryClient, useApi } from '../lib/query';
-import { theme } from '../lib/theme';
+import { useTheme, type Theme } from '../lib/theme';
 import type { AppNotification, NotificationList, NotificationType } from '../lib/types';
 
-const LOOK: Record<NotificationType, { icon: IconName; bg: string; fg: string }> = {
+const lookOf = (theme: Theme): Record<NotificationType, { icon: IconName; bg: string; fg: string }> => ({
   delay: { icon: 'clock', bg: theme.colors.amberTint, fg: theme.colors.amberDeep },
   service_alert: { icon: 'wrench', bg: theme.colors.redTint, fg: theme.colors.redDeep },
   proximity: { icon: 'target', bg: theme.colors.purpleTint, fg: theme.colors.purple },
   report: { icon: 'check', bg: theme.colors.greenTint, fg: theme.colors.greenDeep },
   share: { icon: 'share', bg: theme.colors.tint, fg: theme.colors.primary },
   system: { icon: 'bell', bg: theme.colors.tint, fg: theme.colors.primary },
-};
+});
 
 const PAGE = 30;
 
 /** US17/US18/US25 — alertas recebidos; US20 — histórico de notificações. */
 export default function Notifications() {
+  const theme = useTheme();
   const [tab, setTab] = useState<'new' | 'all'>('new');
   const unread = useApi<NotificationList>('/me/notifications?unread=true&limit=100', { refetchInterval: 20_000 });
   const history = useInfiniteQuery({
@@ -91,7 +92,7 @@ export default function Notifications() {
       {items.length > 0 && (
         <Card style={{ paddingVertical: 2 }}>
           {items.map((n, i) => {
-            const look = LOOK[n.type] ?? LOOK.system;
+            const look = lookOf(theme)[n.type] ?? lookOf(theme).system;
             return (
               <Pressable
                 key={n.id}

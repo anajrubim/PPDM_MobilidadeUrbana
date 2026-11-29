@@ -1,4 +1,5 @@
 import { LEAFLET_CSS, LEAFLET_JS } from './leaflet-assets';
+import { DATA_SAVER_MAX_ZOOM, MAP_PROVIDERS, providerChain, resolveProvider, type TileProvider } from './providers';
 
 /**
  * Página do mapa (Leaflet + tiles do OpenStreetMap, sem chave de API).
@@ -13,20 +14,19 @@ export const TILE_CACHE_NAME = 'mu-tiles-v1';
 /** ~1.500 tiles ≈ 25 MB: cobre a cidade nos zooms usados pelo app. */
 export const MAX_CACHED_TILES = 1500;
 
-export const TILE_PROVIDERS = [
-  {
-    url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-    attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
-    maxZoom: 19,
-  },
-  {
-    url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
-    attribution: 'Mapa © Esri · dados © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
-    maxZoom: 19,
-  },
-];
+/** Provedores padrão (OSM e, se falhar, Esri) — mantido para compatibilidade. */
+export const TILE_PROVIDERS = MAP_PROVIDERS.filter((p) => p.id === 'osm' || p.id === 'esri').map(({ url, attribution, maxZoom }) => ({ url, attribution, maxZoom }));
 
-const MAP_SCRIPT = `
+export interface MapHtmlOptions {
+  /** US44 — provedor escolhido (ou "auto"). */
+  provider?: string | null;
+  /** US39 — tema escuro do app. */
+  dark?: boolean;
+  /** US43 — economia de dados. */
+  dataSaver?: boolean;
+}
+
+const mapScript = (providers: TileProvider[], cacheName: string, dataSaver: boolean) => `
 (function () {
   var send = function (msg) {
     if (window.ReactNativeWebView) window.ReactNativeWebView.postMessage(JSON.stringify(msg));
@@ -36,9 +36,11 @@ const MAP_SCRIPT = `
   // Cor vinda dos dados só entra no HTML se for #RRGGBB
   var color = function (c, fallback) { return /^#[0-9a-fA-F]{6}$/.test(c || '') ? c : fallback; };
   var map = L.map('map', { zoomControl: true, attributionControl: true }).setView([-23.19, -45.89], 13);
+  // Toque no mapa vazio (painel admin: posição da parada)
+  map.on('click', function (e) { send({ type: 'tap', lat: e.latlng.lat, lng: e.latlng.lng }); });
 
   // ---------- US28: cache de tiles no aparelho ----------
-  var CACHE = ${JSON.stringify(TILE_CACHE_NAME)}, MAX_TILES = ${MAX_CACHED_TILES};
+  var CACHE = ${JSON.stringify(cacheName)}, MAX_TILES = ${MAX_CACHED_TILES};
   var canCache = !!(window.caches && window.fetch && window.URL && URL.createObjectURL);
   var cacheP = canCache ? caches.open(CACHE).catch(function () { canCache = false; return null; }) : Promise.resolve(null);
   var stats = { cached: 0, network: 0 }, statsTimer = null, puts = 0;
@@ -81,7 +83,8 @@ const MAP_SCRIPT = `
     }
   });
   map.attributionControl.setPrefix(false);
-  var providers = ${JSON.stringify(TILE_PROVIDERS)};
+  var providers = ${JSON.stringify(providers.map(({ url, attribution, maxZoom }) => ({ url, attribution, maxZoom: dataSaver ? Math.min(maxZoom, DATA_SAVER_MAX_ZOOM) : maxZoom })))};
+  var saver = ${dataSaver ? 'true' : 'false'};
   var provider = 0, okTiles = 0, badTiles = 0, reported = null, base = null;
   var report = function () {
     var ok = okTiles > 0 || badTiles < 4;
@@ -94,7 +97,7 @@ const MAP_SCRIPT = `
     provider = i; okTiles = 0; badTiles = 0;
     if (base) map.removeLayer(base);
     var p = providers[i];
-    base = new CachedTiles(p.url, { maxZoom: p.maxZoom, attribution: p.attribution })
+    base = new CachedTiles(p.url, { maxZoom: p.maxZoom, attribution: p.attribution, subdomains: 'abcd', keepBuffer: saver ? 0 : 2, updateWhenIdle: saver })
       .on('tileload', function () { okTiles++; report(); })
       .on('tileerror', function () { badTiles++; report(); })
       .addTo(map);
@@ -118,8 +121,8 @@ const MAP_SCRIPT = `
 
   function fit(points) {
     if (!points.length) return;
-    if (points.length === 1) { map.setView(points[0], 16); return; }
-    map.fitBounds(L.latLngBounds(points), { padding: [28, 28], maxZoom: 16 });
+    if (points.length === 1) { map.setView(points[0], saver ? 15 : 16); return; }
+    map.fitBounds(L.latLngBounds(points), { padding: [28, 28], maxZoom: saver ? 15 : 16 });
   }
 
   function draw(state) {
@@ -184,8 +187,8 @@ const MAP_SCRIPT = `
 })();
 `;
 
-const MAP_CSS = `
-html, body, #map { height: 100%; margin: 0; padding: 0; background: #E8EEF2; }
+const mapCss = (dark: boolean) => `
+html, body, #map { height: 100%; margin: 0; padding: 0; background: ${dark ? '#17212B' : '#E8EEF2'}; }
 body { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
 body.offline #map { background-color: #E8EEF2; background-image: linear-gradient(#F4F7F9 2px, transparent 2px), linear-gradient(90deg, #F4F7F9 2px, transparent 2px); background-size: 46px 46px; }
 body.offline .note { display: block; }
@@ -205,7 +208,12 @@ body.offline .note { display: block; }
 /** `</script>` dentro do Leaflet embutido fecharia a tag antes da hora. */
 const safeScript = (js: string) => js.replace(/<\/script/gi, '<\\/script');
 
-export function buildMapHtml(): string {
+export function buildMapHtml(opts: MapHtmlOptions = {}): string {
+  const chosen = resolveProvider(opts.provider, !!opts.dark);
+  // Cache de tiles separado por provedor (US28 + US44)
+  const cacheName = chosen.id === 'osm' ? TILE_CACHE_NAME : `${TILE_CACHE_NAME}-${chosen.id}`;
+  const MAP_SCRIPT = mapScript(providerChain(chosen), cacheName, !!opts.dataSaver);
+  const MAP_CSS = mapCss(!!opts.dark) + (opts.dark ? '.leaflet-container .leaflet-control-attribution{background:rgba(23,33,43,.85);color:#A9B6C2}.leaflet-control-attribution a{color:#6FB1DE}.leaflet-bar a{background:#1E2A36;color:#E8EEF2;border-color:#2A3846}' : '');
   return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <base target="_blank">
@@ -214,5 +222,10 @@ export function buildMapHtml(): string {
 <script>${safeScript(LEAFLET_JS)}</script><script>${MAP_SCRIPT}</script></body></html>`;
 }
 
-let cached: string | null = null;
-export const mapHtml = () => (cached ??= buildMapHtml());
+const cache = new Map<string, string>();
+export function mapHtml(opts: MapHtmlOptions = {}): string {
+  const key = `${opts.provider ?? 'auto'}|${opts.dark ? 1 : 0}|${opts.dataSaver ? 1 : 0}`;
+  let html = cache.get(key);
+  if (!html) cache.set(key, (html = buildMapHtml(opts)));
+  return html;
+}

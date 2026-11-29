@@ -1,9 +1,10 @@
 import { Pressable } from 'react-native';
-import { theme } from '../../lib/theme';
+import { useTheme } from '../../lib/theme';
 import { Icon } from '../Icon';
 
 /** US10 — volta o mapa para a posição atual. */
 export function LocateButton({ onPress }: { onPress: () => void }) {
+  const theme = useTheme();
   return (
     <Pressable
       accessibilityRole="button"

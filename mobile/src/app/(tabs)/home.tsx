@@ -3,15 +3,19 @@ import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { Icon } from '../../components/Icon';
 import { AlertBanner, Card, ErrorNote, Hero, LineBadge, Loading, SectionTitle, T } from '../../components/ui';
 import { useApp } from '../../lib/app-state';
-import { dayLabel, greeting, initials, minutesLabel, uniqueAlerts } from '../../lib/format';
+import { useDataSaver } from '../../lib/data-saver';
+import { useToggleFavorite } from '../../lib/favorites';
+import { dayLabel, formatMoney, greeting, initials, minutesLabel, uniqueAlerts } from '../../lib/format';
 import { formatDistance } from '../../lib/geo';
 import { useCurrentLocation } from '../../lib/location';
 import { cached, useApi } from '../../lib/query';
-import { theme } from '../../lib/theme';
+import { useTheme } from '../../lib/theme';
 import type { Dashboard } from '../../lib/types';
+import type { IconName } from '../../components/Icon';
 
 /** US12 — dashboard: resumo das viagens, linhas favoritas e próximas partidas; Sprint 2: planejar (US15), avisos (US17) e notificações (US20). */
 export default function Home() {
+  const theme = useTheme();
   const { user } = useApp();
   const { position } = useCurrentLocation();
   // Posição arredondada (~100 m): andar alguns metros não cria outra consulta (nem pisca a tela)
@@ -24,6 +28,8 @@ export default function Home() {
   });
   const d = dash.data;
   const month = d?.trips.last30Days;
+  const saver = useDataSaver();
+  const { mutate: toggleFavorite } = useToggleFavorite();
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.colors.bg }}>
@@ -132,6 +138,16 @@ export default function Home() {
         </Hero>
 
         <View style={{ padding: 20, gap: 8 }}>
+          {saver && (
+            <Pressable accessibilityRole="button" onPress={() => router.push('/preferences')}>
+              <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center', backgroundColor: theme.colors.tint, borderRadius: 10, padding: 10 }}>
+                <Icon name="download" size={16} color={theme.colors.primary} />
+                <T v="small" color={theme.colors.primary} style={{ flex: 1 }}>
+                  Economia de dados ativa: atualizações menos frequentes e mapa mais leve.
+                </T>
+              </View>
+            </Pressable>
+          )}
           {dash.isLoading && <Loading />}
           {dash.error && !d && <ErrorNote message="Não foi possível carregar o resumo." onRetry={() => void dash.refetch()} />}
           {/* US17 — avisos de atraso/itinerário nas favoritas */}
@@ -159,6 +175,32 @@ export default function Home() {
           )}
           {d?.favorites.map((f) => {
             const next = d.nextDepartures.find((n) => n.line.id === f.id);
+            // US33 — favorita de linha excluída pelo admin
+            if (f.archived) {
+              return (
+                <Card key={f.id} style={{ marginBottom: 8, opacity: 0.8 }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                    <LineBadge code={f.code} color={theme.colors.textFaint} size="lg" />
+                    <View style={{ flex: 1 }}>
+                      <T v="h3" numberOfLines={1}>
+                        {f.name}
+                      </T>
+                      <T v="small" color={theme.colors.red}>
+                        Linha desativada
+                      </T>
+                    </View>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={`Remover ${f.code} das favoritas`}
+                      hitSlop={8}
+                      onPress={() => toggleFavorite({ id: f.id, isFavorite: true })}
+                    >
+                      <Icon name="trash" size={20} color={theme.colors.red} />
+                    </Pressable>
+                  </View>
+                </Card>
+              );
+            }
             return (
               <Card
                 key={f.id}
@@ -167,11 +209,34 @@ export default function Home() {
                 style={{ marginBottom: 8 }}
               >
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-                  <LineBadge code={f.code} color={f.color} size="lg" />
+                  <View>
+                    <LineBadge code={f.code} color={f.favoriteColor ?? f.color} size="lg" />
+                    {f.favoriteIcon && (
+                      <View
+                        style={{
+                          position: 'absolute',
+                          right: -6,
+                          bottom: -6,
+                          backgroundColor: theme.colors.surface,
+                          borderRadius: 10,
+                          padding: 2,
+                          borderWidth: 1,
+                          borderColor: theme.colors.border,
+                        }}
+                      >
+                        <Icon name={f.favoriteIcon as IconName} size={14} color={f.favoriteColor ?? f.color} />
+                      </View>
+                    )}
+                  </View>
                   <View style={{ flex: 1 }}>
                     <T v="h3" numberOfLines={1}>
                       {f.name}
                     </T>
+                    {f.inMaintenance && (
+                      <T v="caption" color={theme.colors.amberDeep}>
+                        Em manutenção
+                      </T>
+                    )}
                     <T v="small" numberOfLines={1}>
                       {next ? `Ponto ${next.stop.name}` : f.operating ? 'Sem previsão' : 'Fora de operação'}
                     </T>
@@ -193,6 +258,24 @@ export default function Home() {
               </Card>
             );
           })}
+
+          {/* RF77 — economia estimada no mês em relação ao carro */}
+          {d?.savings && d.savings.trips > 0 && (
+            <Card style={{ marginTop: 8, backgroundColor: theme.colors.greenTint, borderColor: theme.colors.greenTint }}>
+              <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
+                <Icon name="sparkle" size={22} color={theme.colors.greenDeep} />
+                <View style={{ flex: 1 }}>
+                  <T v="h3" color={theme.colors.greenDeep}>
+                    Neste mês você economizou ~{formatMoney(d.savings.moneyCents)}
+                    {d.savings.minutes > 0 ? ` e ${minutesLabel(d.savings.minutes)}` : ''}
+                  </T>
+                  <T v="caption" color={theme.colors.greenDeep}>
+                    Estimativa vs. carro em {d.savings.trips} {d.savings.trips === 1 ? 'viagem' : 'viagens'} (R$ 0,90/km, 25 km/h no pico, estacionamento).
+                  </T>
+                </View>
+              </View>
+            </Card>
+          )}
 
           <SectionTitle>Viagens recentes</SectionTitle>
           {d && d.trips.recent.length === 0 && <T v="small">Nenhuma viagem ainda. Abra uma linha e toque em “Registrar viagem”.</T>}
@@ -226,7 +309,7 @@ export default function Home() {
                 { icon: 'route', label: 'Planejar', href: '/plan' },
                 { icon: 'history', label: 'Histórico', href: '/history' },
                 { icon: 'target', label: 'Alertas', href: '/alerts' },
-                { icon: 'share', label: 'Compartilhar', href: '/share' },
+                { icon: 'qr', label: 'Ler QR', href: '/scan' },
               ] as const
             ).map((s) => (
               <Pressable

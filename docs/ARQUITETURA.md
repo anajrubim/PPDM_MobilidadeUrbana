@@ -1,4 +1,4 @@
-# Arquitetura (Sprint 2)
+# Arquitetura (Sprint 3 — v1.0.0)
 
 ```
 ┌────────────────────────────┐        HTTPS (3443) / HTTP (3333)       ┌──────────────────────────┐
@@ -43,6 +43,21 @@ Novas tabelas (migração `002_sprint2.sql`): `service_alerts`, `notifications`,
 `line_ratings`, `reports`, `report_supports`, `location_shares`; `trips` ganhou `kind`, `legs`, `transfers`,
 `walk_min`, `completed_at`; `users` ganhou as preferências de notificação.
 
+### Sprint 3
+| Módulo | Responsabilidade |
+|---|---|
+| `modules/auth/mfa.ts`, `lib/totp.ts`, `lib/secret-box.ts` | US55 — 2FA TOTP (segredo cifrado com AES-256-GCM), códigos de recuperação, obrigatório para admin ([ADR-006](adr/ADR-006-2fa-totp.md)) |
+| `modules/me/account.ts` | sessões por aparelho, preferências sincronizadas (US54), tutorial, estilo dos favoritos, lugares, contato de emergência |
+| `modules/admin` | US32–US38 — linhas e paradas (soft delete), CSV com simulação, manutenções, comunicados, relatórios, moderação, tarifas, QR, auditoria ([ADR-005](adr/ADR-005-painel-admin-no-app.md), [ADR-008](adr/ADR-008-escrita-na-rede.md)) |
+| `lib/audit.ts` | RF63 — auditoria de toda escrita do admin e de eventos de segurança, com campos sensíveis removidos |
+| `modules/transit/network.ts` | cache da rede recarregado por `LISTEN network_changed`; versão no cabeçalho `X-Network-Version` ([ADR-009](adr/ADR-009-sincronizacao.md)) |
+| `modules/fares` | US41/RF77 — zonas e tarifas com vigência; custo no planejador ([ADR-011](adr/ADR-011-regra-tarifaria.md)) |
+| `modules/cards`, `modules/media`, `modules/routes`, `modules/suggestions`, `modules/gamification`, `modules/places` | cartões (HMAC), fotos (sharp, sem EXIF), rotas personalizadas, sugestões, pontos e ranking, pontos de interesse |
+
+Novas tabelas (migração `003_sprint3.sql`): `fare_zones`, `mfa_recovery_codes`, `user_preferences`, `sessions`,
+`audit_log`, `usage_events`, `announcements`, `custom_routes`, `custom_route_stops`, `stop_photos`, `suggestions`,
+`transport_cards`, `points_ledger`, `pois`, `emergency_contacts`.
+
 ## App (`mobile/`)
 - **Expo SDK 57 / React Native 0.86 / Expo Router** (rotas por arquivo em `src/app`).
 - **Android nativo:** `mobile/android/` (gerado por `expo prebuild`, versionado) abre no Android Studio e gera APK
@@ -57,6 +72,10 @@ Novas tabelas (migração `002_sprint2.sql`): `service_alerts`, `notifications`,
 - **Sprint 2:** cache persistente no aparelho e modo offline ([ADR-004](adr/ADR-004-offline.md)); notificações do
   sistema com `expo-notifications` (`components/NotificationsBridge.tsx`); ônibus ao vivo e cache de tiles no mapa;
   compartilhamento pela folha do sistema (`Share`); Android mínimo 7.0 ([ADR-001](adr/ADR-001-android-minimo.md)).
+- **Sprint 3:** painel admin dentro do app (`src/app/admin`, abas no celular e barra lateral no computador);
+  viagem ativa com máquina de estados pura (`lib/active-trip.ts`, [ADR-010](adr/ADR-010-viagem-ativa.md));
+  câmera/QR, voz, fala, brilho e fotos com módulos do Expo ([ADR-007](adr/ADR-007-recursos-nativos.md));
+  tema escuro e preferências sincronizadas; economia de dados (`lib/data-saver.ts`); fila offline para escritas.
 
 ## Qualidade e entrega (US14)
 - Git com histórico por funcionalidade e tags `v0.1.0-sprint1` (na pasta da Sprint 1) e `v0.2.0-sprint2`.

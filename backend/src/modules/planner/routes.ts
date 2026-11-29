@@ -5,8 +5,10 @@ import { badRequest, notFound } from '../../lib/errors.js';
 import { idParam, parse } from '../../lib/http.js';
 import type { Services } from '../realtime/services.js';
 import { clockFor } from '../realtime/simulation.js';
-import type { NetworkCache, Network } from '../transit/network.js';
+import { maskLines, type NetworkCache, type Network } from '../transit/network.js';
 import { planTrips, type Place } from './planner.js';
+import { itineraryCost, listZones } from '../fares/fares.js';
+import { trackUsage } from '../../lib/usage.js';
 
 const lat = z.coerce.number().min(-90).max(90);
 const lng = z.coerce.number().min(-180).max(180);
@@ -23,6 +25,8 @@ const querySchema = z.object({
   toLabel: label,
   /** Horário de saída (ISO 8601). Padrão: agora. */
   at: z.iso.datetime({ offset: true }).optional(),
+  /** US41 — "minha zona": usada quando a parada não tem zona definida. */
+  zoneId: idParam.optional(),
 });
 
 function placeFrom(net: Network, side: 'from' | 'to', q: z.infer<typeof querySchema>): Place {
@@ -54,8 +58,14 @@ export function plannerRoutes(deps: Deps, cache: NetworkCache, services: Service
     if (at.getTime() < now.getTime() - 60 * 60_000 || at.getTime() > now.getTime() + 24 * 60 * 60_000) {
       throw badRequest('Escolha um horário entre agora e as próximas 24 horas');
     }
-    const extra = await services.alerts.extraDelay(at);
-    const options = planTrips(net, from, to, clockFor(at), extra);
+    const [extra, maintenance] = await Promise.all([services.alerts.extraDelay(at), services.alerts.maintenanceLines(at)]);
+    // US38 — linha em manutenção no horário escolhido não entra nas opções
+    const zones = await listZones(deps.db);
+    const options = planTrips(maskLines(net, maintenance), from, to, clockFor(at), extra).map((o) => ({
+      ...o,
+      costCents: itineraryCost(net, zones, o, q.zoneId),
+    }));
+    trackUsage(deps.db, deps.logger, { userId: req.user?.id, kind: 'plan' });
     res.json({
       data: {
         from: from.kind === 'stop' ? { stopId: from.stop.id, name: from.stop.name, lat: from.stop.lat, lng: from.stop.lng } : { name: from.label, lat: from.pos[0], lng: from.pos[1] },
